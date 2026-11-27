@@ -287,13 +287,13 @@ private struct NothingPlaying: View {
 
 // MARK: router
 
-struct EntryView: View {
+/// Picks the layout for a family. Split from `EntryView` so the preview tool can pass a family explicitly.
+struct EntryContent: View {
     let entry: TrackEntry
-    @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var scheme
+    let family: WidgetFamily
+    let palette: Palette
 
     var body: some View {
-        let palette = Palette(scheme)
         if let track = entry.track {
             switch family {
             case .systemSmall: SmallView(entry: entry, track: track, palette: palette)
@@ -303,5 +303,15 @@ struct EntryView: View {
         } else {
             NothingPlaying(palette: palette)
         }
+    }
+}
+
+struct EntryView: View {
+    let entry: TrackEntry
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        EntryContent(entry: entry, family: family, palette: Palette(scheme))
     }
 }

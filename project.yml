@@ -63,6 +63,25 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.priyanshu.tideline.widget
+  # Renders the real widget views to PNGs without Notification Center: scripts/preview.sh
+  TidelinePreview:
+    type: tool
+    platform: macOS
+    sources:
+      - Tools/Preview
+      - Widget/Views.swift
+      - Widget/Provider.swift
+      - Widget/Intents.swift
+      - App/PanelView.swift
+      - App/PlaybackModel.swift
+      - App/SpotifyClient.swift
+      - App/ArtService.swift
+      - App/LyricsService.swift
+    dependencies:
+      - package: TidelineCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.priyanshu.tideline.preview
 schemes:
   Tideline:
     build:
