@@ -38,6 +38,17 @@ public struct NowPlaying: Codable, Equatable {
         return min(max(positionMs + elapsed, 0), max(durationMs, 0))
     }
 
+    /// The state straight after a play/pause tap: flipped, with the position frozen or resumed from `now`.
+    /// Used to update the UI before Spotify confirms. Stopped stays stopped.
+    public func togglingPlayback(at now: Date) -> NowPlaying {
+        guard state != .stopped else { return self }
+        var copy = self
+        copy.positionMs = positionMs(at: now)
+        copy.positionAt = now
+        copy.state = state == .playing ? .paused : .playing
+        return copy
+    }
+
     /// Wall-clock time at which position 0 would have been, for timer-based progress views.
     public var progressStart: Date { positionAt.addingTimeInterval(-Double(positionMs) / 1000) }
     public var progressEnd: Date { progressStart.addingTimeInterval(Double(durationMs) / 1000) }

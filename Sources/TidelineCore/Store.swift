@@ -30,4 +30,12 @@ public enum Store {
     public static func readLyrics(from url: URL = TidelinePaths.lyricsFile) -> LyricsFile? {
         read(LyricsFile.self, from: url)
     }
+
+    /// Flips play/pause in `now.json` right away. The widget calls this from its button so the very next
+    /// timeline reload already shows the new state, before the host has talked to Spotify.
+    @discardableResult
+    public static func togglePlayPause(at now: Date = Date(), url: URL = TidelinePaths.nowFile) -> Bool {
+        guard let current = readNowPlaying(from: url), current.state != .stopped else { return false }
+        return (try? write(current.togglingPlayback(at: now), to: url)) != nil
+    }
 }
