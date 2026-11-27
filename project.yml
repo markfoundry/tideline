@@ -24,6 +24,9 @@ targets:
     sources: [App]
     dependencies:
       - package: TidelineCore
+        product: TidelineCore
+      - package: TidelineCore
+        product: TidelineUI
       - target: TidelineWidget
         embed: true
     info:
@@ -48,6 +51,9 @@ targets:
     sources: [Widget]
     dependencies:
       - package: TidelineCore
+        product: TidelineCore
+      - package: TidelineCore
+        product: TidelineUI
     info:
       path: Widget/Info.plist
       properties:
@@ -58,7 +64,7 @@ targets:
       path: Widget/TidelineWidget.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+        com.apple.security.temporary-exception.files.home-relative-path.read-write:
           - /Library/Application Support/Tideline/
     settings:
       base:
@@ -79,6 +85,9 @@ targets:
       - App/LyricsService.swift
     dependencies:
       - package: TidelineCore
+        product: TidelineCore
+      - package: TidelineCore
+        product: TidelineUI
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.priyanshu.tideline.preview
