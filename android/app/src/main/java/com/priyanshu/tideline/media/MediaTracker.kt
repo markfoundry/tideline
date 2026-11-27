@@ -1,0 +1,343 @@
+package com.priyanshu.tideline.media
+
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.util.Log
+import androidx.glance.appwidget.updateAll
+import com.priyanshu.tideline.Prefs
+import com.priyanshu.tideline.core.LyricTimeline
+import com.priyanshu.tideline.core.LyricsFile
+import com.priyanshu.tideline.core.NowPlaying
+import com.priyanshu.tideline.core.PlaybackState
+import com.priyanshu.tideline.data.ArtProcessor
+import com.priyanshu.tideline.data.LyricsRepository
+import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.widget.TidelineWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URL
+import android.media.session.PlaybackState as AndroidPlaybackState
+
+/**
+ * Follows the player's media session and keeps [TidelineStore] and the widget up to date. Mirrors the
+ * macOS PlaybackModel: one widget update per new track (after its art and lyrics are in), an instant
+ * optimistic path for play/pause, and re-reads shortly after a change while the player settles.
+ */
+class MediaTracker(context: Context) {
+    private val app = context.applicationContext
+    private val manager = app.getSystemService(MediaSessionManager::class.java)
+    private val component = ComponentName(app, NowPlayingListener::class.java)
+    private val handler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val lyricsRepository = LyricsRepository(app)
+
+    private var controllers: List<MediaController> = emptyList()
+    private var refreshWork: Runnable? = null
+    private var settleWork: List<Runnable> = emptyList()
+    private var tickerJob: Job? = null
+    private var artJob: Job? = null
+    private var lyricsJob: Job? = null
+    private var lastPublish = 0L
+
+    // A new track is published once, when its art and lyrics are in, not three times.
+    private var holding = false
+    private var holdToken = 0
+    private var awaitingArt = false
+    private var awaitingLyrics = false
+
+    private val callback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: AndroidPlaybackState?) = requestRefresh()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = requestRefresh()
+        override fun onSessionDestroyed() = requestRefresh()
+    }
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
+        setControllers(list.orEmpty())
+    }
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_ON) {
+                updateWidget()
+                restartTicker()
+            } else {
+                tickerJob?.cancel()
+            }
+        }
+    }
+
+    fun start() {
+        TidelineStore.init(app)
+        runCatching {
+            manager.addOnActiveSessionsChangedListener(sessionsListener, component)
+            setControllers(manager.getActiveSessions(component))
+        }.onFailure { Log.e(TAG, "MediaTracker.start: ${it.message}") }
+        app.registerReceiver(screenReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }, Context.RECEIVER_NOT_EXPORTED)
+        Log.i(TAG, "MediaTracker.start: started")
+    }
+
+    fun stop() {
+        runCatching { manager.removeOnActiveSessionsChangedListener(sessionsListener) }
+        runCatching { app.unregisterReceiver(screenReceiver) }
+        controllers.forEach { it.unregisterCallback(callback) }
+        controllers = emptyList()
+        tickerJob?.cancel()
+        scope.coroutineContext[Job]?.cancel()
+    }
+
+    /** Called when settings change (for example "any player"). */
+    fun reselect() = requestRefresh()
+
+    // region sessions
+
+    private fun setControllers(list: List<MediaController>) {
+        controllers.forEach { it.unregisterCallback(callback) }
+        controllers = list
+        list.forEach { it.registerCallback(callback, handler) }
+        val summary = list.joinToString { it.packageName }
+        Log.i(TAG, "MediaTracker.setControllers: sessions=[$summary]")
+        requestRefresh()
+    }
+
+    private fun requestRefresh(delayMs: Long = 80) {
+        refreshWork?.let(handler::removeCallbacks)
+        val work = Runnable { refresh() }
+        refreshWork = work
+        handler.postDelayed(work, delayMs)
+    }
+
+    /** The player keeps settling its position for a moment after a change, so read it again a few times. */
+    private fun scheduleSettleReads() {
+        settleWork.forEach(handler::removeCallbacks)
+        settleWork = listOf(500L, 1500L, 3000L).map { delay ->
+            Runnable { refresh() }.also { handler.postDelayed(it, delay) }
+        }
+    }
+
+    // endregion
+
+    // region reading
+
+    private fun refresh() {
+        val controller = ControllerPicker.pick(controllers, Prefs.anyPlayer(app))
+        val metadata = controller?.metadata
+        val playback = controller?.playbackState
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        val stateCode = playback?.state ?: AndroidPlaybackState.STATE_NONE
+        if (controller == null || metadata == null || playback == null || title.isNullOrBlank() ||
+            stateCode == AndroidPlaybackState.STATE_NONE || stateCode == AndroidPlaybackState.STATE_STOPPED
+        ) {
+            clearTrack()
+            return
+        }
+
+        val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
+        val album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
+        val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        val trackId = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID) ?: "$title|$artist|$duration"
+        val position = playback.position.coerceAtLeast(0)
+        // Wall-clock time the player's position was valid: now, minus how stale its update is.
+        val anchor = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - playback.lastPositionUpdateTime)
+        val state = if (stateCode == AndroidPlaybackState.STATE_PLAYING ||
+            stateCode == AndroidPlaybackState.STATE_BUFFERING
+        ) PlaybackState.PLAYING else PlaybackState.PAUSED
+
+        val previous = TidelineStore.nowPlaying
+        val sameTrack = previous?.trackId == trackId
+        val next = NowPlaying(
+            trackId = trackId, title = title, artist = artist, album = album, durationMs = duration,
+            positionMs = position, positionAtMs = anchor, state = state,
+            speed = playback.playbackSpeed.takeIf { it > 0f } ?: 1f,
+            artVersion = if (sameTrack) previous.artVersion else 0,
+        )
+        val drift = if (sameTrack) kotlin.math.abs(next.positionMs - previous.positionAt(anchor)) else 0
+        val stateChanged = previous?.state != next.state
+        Log.i(TAG, "MediaTracker.refresh: pkg=${controller.packageName} sameTrack=$sameTrack state=$state drift=${drift}ms")
+        TidelineStore.setNowPlaying(next)
+
+        when {
+            !sameTrack -> beginTrack(next, metadata)
+            holding -> Unit
+            stateChanged -> {
+                publish()
+                scheduleSettleReads()
+            }
+            drift > DRIFT_PUBLISH_MS && SystemClock.elapsedRealtime() - lastPublish > 1000 -> publish()
+        }
+        restartTicker()
+    }
+
+    private fun clearTrack() {
+        if (TidelineStore.nowPlaying == null) return
+        holding = false
+        tickerJob?.cancel()
+        TidelineStore.setNowPlaying(null)
+        TidelineStore.setLyrics(null)
+        ArtProcessor.clear(app)
+        updateWidget()
+    }
+
+    // endregion
+
+    // region new track
+
+    private fun beginTrack(track: NowPlaying, metadata: MediaMetadata) {
+        TidelineStore.setLyrics(null)
+        awaitingLyrics = true
+        awaitingArt = true
+        holding = true
+        holdToken += 1
+        val token = holdToken
+        loadLyrics(track)
+        loadArt(track, metadata)
+        handler.postDelayed({ endHold(token) }, HOLD_TIMEOUT_MS)
+        scheduleSettleReads()
+    }
+
+    private fun endHold(token: Int) {
+        if (!holding || token != holdToken) return
+        holding = false
+        publish()
+    }
+
+    private fun publishWhenReady() {
+        if (!holding) return publish()
+        if (!awaitingArt && !awaitingLyrics) {
+            holding = false
+            publish()
+        }
+    }
+
+    private fun loadLyrics(track: NowPlaying) {
+        lyricsJob?.cancel()
+        lyricsJob = scope.launch {
+            val file: LyricsFile = lyricsRepository.lyrics(track)
+            if (TidelineStore.nowPlaying?.trackId != track.trackId) return@launch
+            awaitingLyrics = false
+            TidelineStore.setLyrics(file)
+            publishWhenReady()
+        }
+    }
+
+    private fun loadArt(track: NowPlaying, metadata: MediaMetadata) {
+        artJob?.cancel()
+        artJob = scope.launch {
+            Log.i(TAG, "MediaTracker.loadArt: metadata keys=${metadataKeys(metadata)}")
+            val bitmap = withContext(Dispatchers.IO) { artBitmap(metadata) }
+            if (TidelineStore.nowPlaying?.trackId != track.trackId) return@launch
+            awaitingArt = false
+            val current = TidelineStore.nowPlaying ?: return@launch
+            if (bitmap != null) {
+                val version = withContext(Dispatchers.IO) { ArtProcessor.process(app, bitmap) }
+                TidelineStore.setNowPlaying(current.copy(artVersion = version))
+            } else {
+                ArtProcessor.clear(app)
+                TidelineStore.setNowPlaying(current.copy(artVersion = 0))
+            }
+            publishWhenReady()
+        }
+    }
+
+    private fun metadataKeys(metadata: MediaMetadata): String = metadata.keySet().sorted().joinToString(",")
+
+    /** The bitmap if the player supplies one, otherwise whatever its art URI points at. */
+    private fun artBitmap(metadata: MediaMetadata): Bitmap? {
+        listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            .firstNotNullOfOrNull { metadata.getBitmap(it) }?.let { return it }
+        val uri = listOf(
+            MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI,
+            MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
+        ).firstNotNullOfOrNull { metadata.getString(it) } ?: return null
+        return runCatching {
+            val parsed = Uri.parse(uri)
+            val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
+                URL(uri).openStream()
+            } else {
+                app.contentResolver.openInputStream(parsed)
+            }
+            stream?.use(BitmapFactory::decodeStream)
+        }.getOrNull()
+    }
+
+    // endregion
+
+    // region widget
+
+    private fun publish() {
+        lastPublish = SystemClock.elapsedRealtime()
+        updateWidget()
+        restartTicker()
+    }
+
+    private fun updateWidget() {
+        scope.launch { runCatching { TidelineWidget().updateAll(app) } }
+    }
+
+    /**
+     * Re-draws the widget at most once per lyric-line change (and every few seconds for the progress bar),
+     * only while playing and the screen is on.
+     */
+    private fun restartTicker() {
+        tickerJob?.cancel()
+        val power = app.getSystemService(PowerManager::class.java)
+        if (TidelineStore.nowPlaying?.state != PlaybackState.PLAYING || power?.isInteractive == false) return
+        tickerJob = scope.launch {
+            while (isActive) {
+                val track = TidelineStore.nowPlaying ?: break
+                if (track.state != PlaybackState.PLAYING) break
+                val untilLine = LyricTimeline.msUntilNextLine(track, TidelineStore.syncedLines(), System.currentTimeMillis())
+                delay((untilLine ?: PROGRESS_MS).coerceIn(MIN_TICK_MS, PROGRESS_MS))
+                updateWidget()
+            }
+        }
+    }
+
+    // endregion
+
+    private companion object {
+        const val TAG = "Tideline"
+        const val HOLD_TIMEOUT_MS = 1200L
+        const val DRIFT_PUBLISH_MS = 600L
+        const val PROGRESS_MS = 5000L
+        const val MIN_TICK_MS = 1200L
+    }
+}
+
+/** One tracker per process, started and stopped by the notification listener. */
+object TrackerHolder {
+    @Volatile
+    var tracker: MediaTracker? = null
+        private set
+
+    @Synchronized
+    fun start(context: Context) {
+        if (tracker == null) tracker = MediaTracker(context).also { it.start() }
+    }
+
+    @Synchronized
+    fun stop() {
+        tracker?.stop()
+        tracker = null
+    }
+}

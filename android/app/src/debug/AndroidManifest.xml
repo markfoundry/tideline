@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: a fake media session so the app can be tested without Spotify. -->
+        <activity
+            android:name=".debug.FakePlayerActivity"
+            android:exported="true"
+            android:label="Tideline fake player" />
+    </application>
+</manifest>

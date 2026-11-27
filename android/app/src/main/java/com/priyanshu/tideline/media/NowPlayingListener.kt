@@ -1,16 +1,24 @@
 package com.priyanshu.tideline.media
 
+import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import android.util.Log
 
-/** The system binds this once the user grants notification access. It is how we may read media sessions. */
+/**
+ * The system binds this once the user grants notification access, which is what lets us read media
+ * sessions. It posts nothing and needs no foreground notification.
+ */
 class NowPlayingListener : NotificationListenerService() {
     override fun onListenerConnected() {
         Log.i(TAG, "NowPlayingListener.onListenerConnected: connected")
+        TrackerHolder.start(applicationContext)
     }
 
     override fun onListenerDisconnected() {
         Log.i(TAG, "NowPlayingListener.onListenerDisconnected: disconnected")
+        TrackerHolder.stop()
+        // Ask the system to bind us again (it may have been killed for memory).
+        runCatching { requestRebind(ComponentName(this, NowPlayingListener::class.java)) }
     }
 
     private companion object {
