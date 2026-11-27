@@ -1,0 +1,71 @@
+# Tideline for Android
+
+The Android version of Tideline: a Spotify home-screen widget with track info, controls and synced lyrics, plus a full-screen lyrics view. Same glass look and the same lyrics source ([LRCLIB](https://lrclib.net)) as the Mac app.
+
+![widget](../docs/android-widget-large.png)
+![cover widget](../docs/android-widget-cover.png)
+
+- **Widget** (small, medium, large): art, title, artist, progress, previous / play-pause / next, and the current lyric line (large shows the lines around it). Tracks with no synced lyrics get a full-bleed cover layout instead of an empty area.
+- **Lyrics screen**: tap the widget. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
+- **Settings** (the app icon): notification access status, "any player" switch (Spotify only by default), battery hint, add-widget button.
+
+![lyrics](../docs/android-lyrics.png)
+
+## Install
+
+You need a phone with USB debugging or wireless debugging on, and Android Studio installed (it provides the JDK and the SDK).
+
+```bash
+android/scripts/install.sh
+```
+
+It builds a release APK, signs it with the debug key (personal use, no keystore in the repo) and installs it on the connected phone. No phone connected: it only builds and prints the APK path.
+
+Wireless debugging: Settings, Developer options, Wireless debugging, Pair device with pairing code, then:
+
+```bash
+adb pair <ip>:<pairing-port>
+adb connect <ip>:<connect-port>
+```
+
+Then on the phone, once:
+
+1. **Notification access.** Open Tideline, tap Grant access, switch Tideline on. Android only shows what is playing to apps with this permission. Tideline uses it for media sessions only.
+2. **Greyed-out switch?** Android 13+ blocks notification access for apps installed outside the Play Store. Settings, Apps, Tideline, the three dots at the top right, Allow restricted settings. Then grant access again.
+3. **Battery.** Settings, Apps, Tideline, Battery, Unrestricted. Samsung's battery manager otherwise freezes the app and the widget stops moving.
+4. **Widget.** Tap Add widget in the app, or touch and hold the home screen, Widgets, Tideline.
+
+## How it works
+
+- `NowPlayingListener` is a notification listener that does nothing except give the app access to media sessions. `MediaTracker` watches the Spotify session (`com.spotify.music`), works out the playback position from the player's timestamp, and writes one state per track to `filesDir` once art and lyrics are in (it waits up to 1.2 s so the first draw is not half empty).
+- `ArtProcessor` prepares a sharp cover and a pre-blurred backdrop, because widgets cannot blur and have a hard bitmap memory cap.
+- The widget (Jetpack Glance) redraws on each lyric line and every few seconds for the progress bar, only while playing and the screen is on. Play/pause flips the stored state first and redraws, then tells Spotify, so the button changes at once.
+- Lyric timing is the same as the Mac app: lines show 250 ms early (a late line reads as lag, an early one does not).
+
+## Limits
+
+- A widget is a set of images, not a live view: it cannot animate or blur. The lyric line changes, it does not glide. The lyrics screen does glide.
+- Spotify only by default. "Any player" in settings also follows YouTube Music, browsers and others, but lyric matching depends on the app reporting a clean title and artist.
+- Spotify's ad breaks report odd metadata, so the widget may show the ad until the next song.
+
+## Develop
+
+```bash
+cd android
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew assembleDebug testDebugUnitTest lintDebug
+```
+
+- `core/` is plain Kotlin (models, LRC parser, lyric timeline, JSON) with JVM tests. Everything else depends on it.
+- The debug build has `FakePlayerActivity`, which publishes a fake media session so you can see the widget with no Spotify:
+  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget). On an emulator, grant the listener first:
+  `adb shell cmd notification allow_listener com.priyanshu.tideline/com.priyanshu.tideline.media.NowPlayingListener`.
+- Release is **not minified** on purpose. R8 strips constructors that WorkManager (used by Glance) and Room create by reflection, and the widget then never leaves its loading spinner. The keep rules are in `app/proguard-rules.pro` if you want to try again.
+- Glance gotchas that cost time: during an active session `update()` does not re-run `provideGlance`, so the widget reads a revision key from its state and `refresh()` bumps it. `ActionCallback` classes need a public no-argument constructor.
+
+## Troubleshooting
+
+- **Widget says Nothing playing while music plays.** Notification access is off (check the app), or the app is battery-restricted, or Spotify's own "Show on lock screen / notification" media controls are disabled so it publishes no media session.
+- **Widget stuck on a spinner.** You installed a minified build. Use `install.sh`.
+- **Lyrics wrong or missing.** LRCLIB has no synced lyrics for the track. The cover layout shows instead. Matching uses title, artist and duration (within 2 s).
+- Logs: `adb logcat -s Tideline`. The first real Spotify session logs its metadata keys (`MediaTracker.loadArt`).

@@ -10,6 +10,8 @@ A macOS Notification Center widget for Spotify: track info, controls and lyrics.
 
 ![panel](docs/preview-panel-dark.png)
 
+**On Android?** There is an Android app in [`android/`](android/README.md): the same widget and lyrics, as a home-screen widget.
+
 ## Install
 
 Needs macOS 14+, Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and the Spotify desktop app.
