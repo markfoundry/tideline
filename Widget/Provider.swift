@@ -25,6 +25,13 @@ struct TrackEntry: TimelineEntry {
     }
 }
 
+extension TrackEntry {
+    /// No synced lyrics: let the cover art fill the widget instead of leaving an empty lyrics area.
+    func usesCover(family: WidgetFamily) -> Bool {
+        track != nil && !hasSyncedLyrics && family != .systemSmall
+    }
+}
+
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> TrackEntry { .sample }
 

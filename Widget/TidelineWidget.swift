@@ -5,7 +5,7 @@ struct NowPlayingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TidelineNowPlaying", provider: Provider()) { entry in
             EntryView(entry: entry)
-                .containerBackground(for: .widget) { Backdrop(art: entry.art) }
+                .containerBackground(for: .widget) { WidgetBackdrop(entry: entry) }
         }
         .configurationDisplayName("Now Playing")
         .description("The Spotify track, controls and lyrics.")
