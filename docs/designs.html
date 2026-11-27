@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mode="color">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify widget designs</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+:root{--bg:#0d0e13;--tx:#eceef4;--tx2:#9298ad;--line:#242838;--card:#151720;--ok:#58e08f;--warn:#f2c14e;--no:#ff7a7a;--wall:linear-gradient(135deg,#1a1f3d 0%,#3b2a63 55%,#6a3a62 100%)}
+html[data-theme=light]{--bg:#f3f4f8;--tx:#14161e;--tx2:#5a6075;--line:#dcdfe9;--card:#fff;--ok:#118a48;--warn:#9a6a00;--no:#c43232;--wall:linear-gradient(135deg,#cfe2ff 0%,#f4d9ee 55%,#ffe6cc 100%)}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:32px 16px 80px}
+.page{max-width:1120px;margin:0 auto}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--tx2);margin:0 0 20px;max-width:70ch}
+.bar-top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:26px}
+.seg-ctl{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg-ctl button{all:unset;cursor:pointer;padding:6px 12px;font-size:13px;color:var(--tx2)}
+.seg-ctl button[aria-pressed=true]{background:var(--tx);color:var(--bg)}
+.bar-top label{font-size:12px;color:var(--tx2);margin-right:6px;text-transform:uppercase;letter-spacing:.06em}
+section.dir{margin:0 0 44px}
+.dir h2{font-size:21px;margin:0;letter-spacing:-.01em}
+.dir h2 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--tx);color:var(--bg);font-size:16px;margin-right:10px}
+.blurb{color:var(--tx2);margin:6px 0 14px;max-width:78ch}
+.stage{background:var(--wall);border-radius:22px;padding:26px;display:flex;flex-wrap:nowrap;gap:18px;align-items:flex-start;overflow-x:auto}
+.feas{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.feas li{font-size:12.5px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 11px;color:var(--tx2)}
+.feas li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--ok)}
+.feas li.mid::before{background:var(--warn)}
+.feas li.no::before{background:var(--no)}
+.limits{border:1px dashed var(--line);border-radius:14px;padding:16px 18px;background:var(--card)}
+.limits h3{margin:0 0 6px;font-size:15px}
+.limits ul{margin:0;padding-left:18px;color:var(--tx2);font-size:14px}
+.limits li{margin:3px 0}
+.pick{margin-top:30px;font-size:16px}
+
+/* ---------- widget base ---------- */
+.wgt{position:relative;overflow:hidden;flex:none;border-radius:24px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;box-shadow:0 14px 34px rgba(0,0,0,.28),0 0 0 .5px rgba(255,255,255,.14)}
+.wgt *{box-sizing:border-box;margin:0}
+.wgt.s{width:170px;height:170px}
+.wgt.m{width:364px;height:170px}
+.wgt.l{width:364px;height:382px}
+.wgt.p{width:364px;height:440px}
+html[data-mode=tinted] .wgt{filter:grayscale(1) contrast(1.06) brightness(1.04)}
+.ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.between{justify-content:space-between}
+.end{align-items:flex-end}
+.grow{flex:1;min-width:0}
+.ic{display:block}
+.ic svg{display:block;width:100%;height:100%;fill:currentColor}
+.btn{display:grid;place-items:center;border-radius:50%;flex:none}
+.art{position:relative;overflow:hidden;flex:none;background:radial-gradient(circle at 68% 30%,#ffd98a 0 13%,transparent 14%),linear-gradient(165deg,#ff7e5f 0%,#d6408f 50%,#3d2a86 100%)}
+.art::after{content:"";position:absolute;left:-15%;right:-15%;bottom:-18%;height:48%;background:linear-gradient(#2b1f63,#150f36);border-radius:50% 50% 0 0/80% 80% 0 0}
+.src{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.02em}
+.src i{width:6px;height:6px;border-radius:50%;background:#1ed760}
+
+/* ---------- A Glass ---------- */
+.a{--fg:#fff;--fg2:rgba(255,255,255,.68);--veil:rgba(24,18,52,.46);--chip:rgba(255,255,255,.22);--acc:#ffc2dd;color:var(--fg)}
+html[data-theme=light] .a{--fg:#1c1830;--fg2:rgba(28,24,48,.62);--veil:rgba(255,255,255,.6);--chip:rgba(28,24,48,.1);--acc:#c0246d}
+.a .bgart{position:absolute;inset:-40px;filter:blur(30px) saturate(1.5)}
+.a .bgart .art{position:absolute;inset:0}
+.a .veil{position:absolute;inset:0;background:var(--veil);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.a .in{position:relative;height:100%}
+.a .t{font-weight:650;font-size:14.5px;letter-spacing:-.01em}
+.a .s2{font-size:12px;color:var(--fg2)}
+.a .ly{font-size:13px;font-weight:650;color:var(--acc)}
+.a .btn{background:var(--chip);backdrop-filter:blur(8px)}
+.a .bar{height:4px;border-radius:4px;background:var(--chip);overflow:hidden}
+.a .bar i{display:block;height:100%;background:var(--fg);border-radius:4px}
+.a .times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--fg2);margin-top:4px;font-variant-numeric:tabular-nums}
+.a .ctl{display:flex;align-items:center;justify-content:center;gap:22px}
+.a .ctl .ic{width:24px;height:24px}
+.a .ctl .pp{width:42px;height:42px;padding:11px;border-radius:50%;background:var(--fg);color:var(--veil);color:#201a3a}
+html[data-theme=light] .a .ctl .pp{color:#fff}
+.a .lyr p{font-size:15px;line-height:1.28;font-weight:650;color:var(--fg2);margin:4px 0;opacity:.8}
+.a .lyr p.cur{font-size:20px;font-weight:760;color:var(--fg);opacity:1}
+
+/* ---------- B Full-bleed ---------- */
+.b{color:#fff;--acc:#ffd98a}
+.b .art{position:absolute;inset:0}
+.b .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,30,.10) 0%,rgba(10,6,30,0) 32%,rgba(10,6,30,.78) 100%)}
+.b .in{position:relative;height:100%}
+.b .t{font-size:16px;font-weight:760;letter-spacing:-.015em;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.b .s2{font-size:12.5px;color:rgba(255,255,255,.78)}
+.b .ly{font-size:13px;font-weight:650;color:var(--acc);margin-bottom:3px}
+.b .btn{background:rgba(255,255,255,.24);backdrop-filter:blur(10px);color:#fff}
+.b .pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.22);backdrop-filter:blur(12px);border-radius:999px;padding:5px 8px}
+.b .pill .ic{width:22px;height:22px}
+.b .pill .pp{width:34px;height:34px;padding:8px;border-radius:50%;background:#fff;color:#2a1c58}
+.b .edge{position:absolute;left:0;right:0;bottom:0;height:3.5px;background:rgba(255,255,255,.25)}
+.b .edge i{display:block;height:100%;background:#fff}
+.b .lyr p{font-size:18px;line-height:1.18;font-weight:760;color:rgba(255,255,255,.5);margin:5px 0;letter-spacing:-.01em}
+.b .lyr p.cur{font-size:27px;font-weight:820;color:#fff;line-height:1.1;letter-spacing:-.02em;text-shadow:0 2px 14px rgba(0,0,0,.3)}
+.b .chip{font-size:10.5px;font-weight:650;background:rgba(0,0,0,.28);backdrop-filter:blur(8px);padding:3px 9px;border-radius:999px}
+
+/* ---------- C Typeset ---------- */
+.c{--bg:#f5efe3;--fg:#1b1712;--fg2:rgba(27,23,18,.56);--ac:#d6451b;--rule:rgba(27,23,18,.2);background:var(--bg);color:var(--fg);border-radius:22px}
+html[data-theme=dark] .c{--bg:#16130f;--fg:#f3ebdd;--fg2:rgba(243,235,221,.54);--ac:#ff7a4d;--rule:rgba(243,235,221,.2)}
+.c .serif{font-family:ui-serif,"New York",Georgia,serif}
+.c .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg2)}
+.c .in{height:100%;padding:16px}
+.c .tt{font-weight:600;letter-spacing:-.02em;line-height:1.03}
+.c .hair{position:relative;height:1px;background:var(--rule);flex:1}
+.c .hair i{position:absolute;left:0;top:-.5px;height:2px;background:var(--ac)}
+.c .ly{font-style:italic;color:var(--fg2)}
+.c .g{display:flex;align-items:center;gap:14px;color:var(--fg)}
+.c .g .ic{width:18px;height:18px}
+.c .g .pp{width:34px;height:34px;padding:9px;border-radius:50%;border:1.2px solid var(--fg)}
+.c .lyr{padding-left:15px}
+.c .lyr p{position:relative;font-family:ui-serif,"New York",Georgia,serif;font-size:19px;line-height:1.2;color:var(--fg2);margin:5px 0}
+.c .lyr p.cur{color:var(--fg);font-weight:600;font-size:21px}
+.c .lyr p.cur::before{content:"";position:absolute;left:-15px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.c .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ac);margin-right:6px}
+
+/* ---------- D Deck ---------- */
+.d{--bg:#e7e2d6;--fg:#1e1d1a;--fg2:#6d675a;--lcd:#d3dbbb;--lcdfg:#27301f;--key:#f7f3ea;--keyfg:#1e1d1a;--or:#ff5a1f;--off:rgba(30,29,26,.16);background:var(--bg);color:var(--fg);border-radius:20px}
+html[data-theme=dark] .d{--bg:#26272c;--fg:#ecebe6;--fg2:#8b8c93;--lcd:#14110a;--lcdfg:#ffb53d;--key:#3b3c44;--keyfg:#ecebe6;--off:rgba(255,255,255,.14)}
+.d .in{height:100%;padding:12px}
+.d .lcd{background:var(--lcd);color:var(--lcdfg);border-radius:9px;padding:8px 10px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;line-height:1.38;text-transform:uppercase;letter-spacing:.04em;box-shadow:inset 0 2px 6px rgba(0,0,0,.38)}
+.d .lcd .dim{opacity:.62}
+.d .key{width:36px;height:36px;padding:9px;border-radius:11px;background:var(--key);color:var(--keyfg);box-shadow:0 2px 0 rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+.d .key.or{width:58px;height:42px;padding:11px 18px;background:var(--or);color:#fff;box-shadow:0 2px 0 #b53a0a,inset 0 1px 0 rgba(255,255,255,.4)}
+.d .keys{display:flex;align-items:center;justify-content:center;gap:10px}
+.d .sg{display:flex;gap:2px;height:7px}
+.d .sg i{flex:1;border-radius:1px;background:var(--off)}
+.d .sg i.on{background:var(--or)}
+.d .lab{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);font-weight:700}
+.d .lcd p.cur{background:var(--lcdfg);color:var(--lcd);margin:1px -6px;padding:0 6px;border-radius:3px}
+.d .lcd p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d .art{border-radius:8px;box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--off)}
+
+/* ---------- companion panel (Glass style) ---------- */
+.a.p .lyr{-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.a.p .lyr p{font-size:17px}
+.a.p .lyr p.cur{font-size:25px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Spotify widget for Notification Center</h1>
+  <p class="sub">4 directions, each in small, medium and large (the sizes the Notification Center panel offers: about 170x170, 364x170 and 364x382 pt, extra large is desktop only, to be confirmed in the spike). Same invented track in all of them. Toggle theme, render mode and play state up top. Reply with a letter, or mix ("B small, C large").</p>
+
+  <div class="bar-top">
+    <span><label>Theme</label><span class="seg-ctl" data-key="theme"><button data-v="dark">Dark</button><button data-v="light">Light</button></span></span>
+    <span><label>Render</label><span class="seg-ctl" data-key="mode"><button data-v="color">Full color</button><button data-v="tinted">Monochrome (tinted / unfocused)</button></span></span>
+    <span><label>State</label><span class="seg-ctl" data-key="state"><button data-v="playing">Playing</button><button data-v="paused">Paused</button></span></span>
+  </div>
+
+  <div id="dirs"></div>
+
+  <section class="dir">
+    <div class="limits">
+      <h3>What no design can do (WidgetKit limits)</h3>
+      <ul>
+        <li>No sliders or gestures. Only buttons (prev, play/pause, next) and links. Progress is read-only, no scrubbing, no volume slider.</li>
+        <li>No scrolling and no custom animation. No spinning vinyl, no smooth karaoke scroll. Lyrics in a widget are best effort: current line plus the next ones, advancing on scheduled timeline entries, and a pause or seek needs a reload.</li>
+        <li>The progress bar can self-advance only as a system bar or timer text. A custom drawn bar (like D's segments) steps on reloads.</li>
+        <li>Album art cannot be fetched inside the widget. The host app downloads it to a shared folder first.</li>
+        <li>macOS 26 renders widgets monochrome when tinted or unfocused. Check each design in that mode (toggle above).</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="pick"><b>Pick:</b> A, B, C or D (or a mix), and say if the companion lyrics panel is a yes.</p>
+</div>
+
+<script>
+const D={title:"Slow Tide Signal",artist:"Halcyon Static",album:"Low Orbit Summer",elapsed:"1:42",total:"3:48",pct:45,cur:3,
+lyrics:["Streetlights hum a borrowed tune","Your window glows a quiet blue","I keep the radio turned down low","So only the two of us know","Every wave that left the shore","Comes back softer than before","We count the boats along the bay","Pretend the night won't fade away","Hold the signal, hold it slow"]};
+const S={theme:"dark",mode:"color",state:"playing"};
+const I={
+ prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2.2v14H6zM20 5.5v13L9.5 12z"/></svg>',
+ next:'<svg viewBox="0 0 24 24"><path d="M15.8 5H18v14h-2.2zM4 5.5v13L14.5 12z"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><path d="M7.5 4.8v14.4c0 .6.7 1 1.2.6l11-7.2c.5-.3.5-1 0-1.3L8.7 4.2c-.5-.4-1.2 0-1.2.6z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>'};
+const pp=()=>S.state==="playing"?I.pause:I.play;
+const ic=(k,c)=>`<span class="ic ${c||''}">${k}</span>`;
+const cur=()=>D.lyrics[D.cur];
+const lines=(a,b)=>D.lyrics.slice(a,b).map((t,i)=>`<p class="${a+i===D.cur?'cur':''}">${t}</p>`).join("");
+const bar=()=>`<div class="bar"><i style="width:${D.pct}%"></i></div><div class="times"><span>${D.elapsed}</span><span>-${"2:06"}</span></div>`;
+const ctl=()=>`<div class="ctl">${ic(I.prev)}${ic(pp(),'pp')}${ic(I.next)}</div>`;
+const src=()=>`<span class="src"><i></i>Spotify</span>`;
+const art=(w,r)=>`<div class="art" style="width:${w}px;height:${w}px;border-radius:${r}px"></div>`;
+const glassBg=()=>`<div class="bgart"><div class="art"></div></div><div class="veil"></div>`;
+const seg=()=>{const n=26,on=Math.round(n*D.pct/100);return `<div class="sg">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join("")}</div>`};
+const keys=()=>`<div class="keys"><span class="btn key">${ic(I.prev)}</span><span class="btn key or">${ic(pp())}</span><span class="btn key">${ic(I.next)}</span></div>`;
+const hairTimes=()=>`<span class="mono">${D.elapsed}</span><div class="hair"><i style="width:${D.pct}%"></i></div><span class="mono">3:48</span>`;
+
+const T={
+a:{
+ s:()=>`${glassBg()}<div class="in col between" style="padding:14px">
+   <div class="row between">${art(56,13)}${src()}</div>
+   <div class="row between end" style="gap:8px"><div class="grow"><p class="t ellip">${D.title}</p><p class="s2 ellip">${D.artist}</p></div><span class="btn" style="width:36px;height:36px;padding:9px">${ic(pp())}</span></div></div>`,
+ m:()=>`${glassBg()}<div class="in row" style="padding:14px;gap:14px;align-items:stretch">${art(142,17)}
+   <div class="col grow between"><div><p class="t ellip">${D.title}</p><p class="s2 ellip">${D.artist}</p></div>
+   <p class="ly ellip">${cur()}</p><div>${bar()}</div>${ctl()}</div></div>`,
+ l:()=>`${glassBg()}<div class="in col" style="padding:16px">
+   <div class="row" style="gap:13px">${art(78,15)}<div class="grow"><p class="t ellip" style="font-size:17px">${D.title}</p><p class="s2 ellip">${D.artist}</p><p class="s2 ellip" style="opacity:.8">${D.album}</p></div>${src()}</div>
+   <div class="lyr grow col" style="justify-content:center">${lines(D.cur-1,D.cur+4)}</div>
+   ${bar()}<div style="margin-top:12px">${ctl()}</div></div>`,
+ p:()=>`${glassBg()}<div class="in col" style="padding:18px">
+   <div class="row" style="gap:12px">${art(46,10)}<div class="grow"><p class="t ellip">${D.title}</p><p class="s2 ellip">${D.artist}</p></div>${src()}</div>
+   <div class="lyr grow col" style="justify-content:center;margin:6px -4px">${lines(D.cur-2,D.cur+5)}</div>
+   ${bar()}<div style="margin-top:12px">${ctl()}</div></div>`
+},
+b:{
+ s:()=>`<div class="art"></div><div class="scrim"></div><div class="in col between" style="padding:14px">
+   <div class="row between"><span class="chip">Spotify</span><span class="btn" style="width:34px;height:34px;padding:9px">${ic(pp())}</span></div>
+   <div><p class="t ellip">${D.title}</p><p class="s2 ellip">${D.artist}</p></div></div>
+   <div class="edge"><i style="width:${D.pct}%"></i></div>`,
+ m:()=>`<div class="art"></div><div class="scrim"></div><div class="in col between" style="padding:14px 14px 16px">
+   <div class="row between"><span class="chip">Spotify</span></div>
+   <div class="row between end" style="gap:10px"><div class="grow"><p class="ly ellip">${cur()}</p><p class="t ellip" style="font-size:18px">${D.title}</p><p class="s2 ellip">${D.artist}</p></div>
+   <div class="pill">${ic(I.prev)}${ic(pp(),'pp')}${ic(I.next)}</div></div></div>
+   <div class="edge"><i style="width:${D.pct}%"></i></div>`,
+ l:()=>`<div class="art"></div><div class="scrim" style="background:linear-gradient(180deg,rgba(10,6,30,.12) 0%,rgba(10,6,30,.35) 35%,rgba(10,6,30,.86) 100%)"></div><div class="in col" style="padding:16px 16px 18px">
+   <div class="row between"><span class="chip">Spotify · ${D.album}</span></div>
+   <div class="lyr grow col" style="justify-content:flex-end">${lines(D.cur-1,D.cur+3)}</div>
+   <div class="row between end" style="margin-top:14px;gap:10px"><div class="grow"><p class="t ellip">${D.title}</p><p class="s2 ellip">${D.artist}</p></div>
+   <div class="pill">${ic(I.prev)}${ic(pp(),'pp')}${ic(I.next)}</div></div></div>
+   <div class="edge"><i style="width:${D.pct}%"></i></div>`
+},
+c:{
+ s:()=>`<div class="in col between">
+   <div class="row between"><span class="mono"><span class="dot"></span>Now playing</span><div class="art" style="width:26px;height:26px;border-radius:4px"></div></div>
+   <div><p class="tt serif" style="font-size:25px">${D.title}</p><p class="mono" style="margin-top:7px">${D.artist}</p></div>
+   <div class="row" style="gap:10px"><span class="mono">${D.elapsed}</span><div class="hair"><i style="width:${D.pct}%"></i></div><span class="g"><span class="btn" style="width:30px;height:30px;padding:8px;border:1.2px solid var(--fg)">${ic(pp())}</span></span></div></div>`,
+ m:()=>`<div class="in col between">
+   <div class="row between"><span class="mono"><span class="dot"></span>Now playing · Spotify</span><div class="art" style="width:34px;height:34px;border-radius:4px"></div></div>
+   <div><p class="tt serif ellip" style="font-size:28px">${D.title}</p><p class="mono" style="margin-top:5px">${D.artist}</p></div>
+   <p class="ly serif ellip" style="font-size:14.5px">“${cur()}”</p>
+   <div class="row" style="gap:10px">${hairTimes()}<span class="g" style="gap:11px;margin-left:6px">${ic(I.prev)}${ic(pp(),'pp')}${ic(I.next)}</span></div></div>`,
+ l:()=>`<div class="in col">
+   <div class="row between"><span class="mono"><span class="dot"></span>Now playing · Spotify</span><div class="art" style="width:34px;height:34px;border-radius:4px"></div></div>
+   <p class="tt serif" style="font-size:33px;margin-top:12px">${D.title}</p><p class="mono" style="margin-top:7px">${D.artist} · ${D.album}</p>
+   <div class="hair" style="flex:none;margin:14px 0 6px"></div>
+   <div class="lyr grow col" style="justify-content:center">${lines(D.cur-1,D.cur+3)}</div>
+   <div class="row" style="gap:10px">${hairTimes()}</div>
+   <div class="g" style="justify-content:center;gap:26px;margin-top:12px">${ic(I.prev)}${ic(pp(),'pp')}${ic(I.next)}</div></div>`
+},
+d:{
+ s:()=>`<div class="in col between">
+   <div class="lcd"><p class="ellip dim">▶ Spotify</p><p style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${D.title}</p></div>
+   ${seg()}${keys()}</div>`,
+ m:()=>`<div class="in row" style="gap:12px;align-items:stretch">${art(146,8)}
+   <div class="col grow between"><div class="lcd"><p class="ellip">${D.title}</p><p class="ellip dim">${D.artist}</p><p class="ellip">♪ ${cur()}</p></div>
+   <div><div class="row between" style="margin-bottom:5px"><span class="lab">${D.elapsed}</span><span class="lab">3:48</span></div>${seg()}</div>${keys()}</div></div>`,
+ l:()=>`<div class="in col" style="gap:11px">
+   <div class="row" style="gap:12px;align-items:stretch">${art(86,8)}<div class="lcd grow"><p>${D.title}</p><p class="dim">${D.artist}</p><p class="dim">${D.album}</p></div></div>
+   <div class="lcd grow col" style="justify-content:center;font-size:12px;line-height:1.55">${lines(D.cur-1,D.cur+4)}</div>
+   <div><div class="row between" style="margin-bottom:5px"><span class="lab">${D.elapsed}</span><span class="lab">3:48</span></div>${seg()}</div>${keys()}</div>`
+}};
+
+const DIRS=[
+ {k:"a",n:"Glass",blurb:"Art blurred into a frosted backdrop, native Tahoe feel. Safest choice, looks like it ships with macOS. Medium shows the current lyric line, large shows the current line plus the next three.",
+  f:[["","Blurred art backdrop is a built-in widget background"],["","SF fonts and system materials, no custom fonts"],["mid","Monochrome mode flattens the art, still reads fine"],["","Lowest build cost"]]},
+ {k:"b",n:"Full-bleed",blurb:"The album art is the widget. Text sits on a gradient scrim. Most expressive per track since every song brings its own look. Large turns the lyrics into big poster type.",
+  f:[["","Cheapest to build, art is just a background image"],["","Scrim keeps text readable on any cover"],["mid","Light/dark theme barely matters, the art decides the mood"],["mid","Monochrome mode loses most of the punch"]]},
+ {k:"c",n:"Typeset",blurb:"Editorial: big serif title, mono labels, hairline progress, almost no art. Calm, text-first, and the lyrics get the most room. Reads well even when the system tints it.",
+  f:[["","SF Serif (New York) and SF Mono are built in"],["","Best monochrome / tinted result of the four"],["mid","Art is just a small chip, feels less like Spotify"],["","Static layout, nothing animated to lose"]]},
+ {k:"d",n:"Deck",blurb:"A little hardware player: LCD readout, segmented LED progress, tactile keys. Most personality. Light shell and dark shell both work.",
+  f:[["mid","Keys can look tactile but get no custom pressed state"],["mid","Segmented bar steps on reloads, it cannot self-advance like the system bar"],["","LCD lyric rows are plain text, easy to build"],["no","Press feedback and key travel from the mock are not possible"]]}
+];
+const root=document.getElementById("dirs");
+DIRS.forEach(d=>{
+  root.insertAdjacentHTML("beforeend",`<section class="dir" id="dir-${d.k}"><h2><b>${d.k.toUpperCase()}</b>${d.n}</h2><p class="blurb">${d.blurb}</p>
+   <div class="stage"><div class="wgt ${d.k} s" data-d="${d.k}" data-s="s"></div><div class="wgt ${d.k} m" data-d="${d.k}" data-s="m"></div><div class="wgt ${d.k} l" data-d="${d.k}" data-s="l"></div></div>
+   <ul class="feas">${d.f.map(([c,t])=>`<li class="${c}">${t}</li>`).join("")}</ul></section>`);
+});
+root.insertAdjacentHTML("beforeend",`<section class="dir" id="dir-p"><h2><b>+</b>Companion lyrics panel (not a widget)</h2>
+  <p class="blurb">A widget cannot do smooth, synced karaoke lyrics. This is the plan for them: a menu-bar popover or floating panel that the same helper app drives, line by line, in sync with the track. Shown in the Glass style, it would follow whichever direction you pick.</p>
+  <div class="stage"><div class="wgt a p" data-d="a" data-s="p"></div></div>
+  <ul class="feas"><li>Real-time synced lyrics from LRCLIB, no widget limits</li><li>Click the widget to open it</li><li class="mid">Optional, say if you want it in v1</li></ul></section>`);
+
+function render(){
+  document.documentElement.dataset.theme=S.theme;document.documentElement.dataset.mode=S.mode;
+  document.querySelectorAll(".wgt").forEach(w=>{w.innerHTML=T[w.dataset.d][w.dataset.s]();});
+  document.querySelectorAll(".seg-ctl").forEach(c=>c.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(S[c.dataset.key]===b.dataset.v))));
+}
+document.querySelectorAll(".seg-ctl").forEach(c=>c.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[c.dataset.key]=b.dataset.v;render();}));
+const q=new URLSearchParams(location.search);
+S.theme=q.get("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
+S.mode=q.get("mode")||S.mode;S.state=q.get("state")||S.state;
+render();
+const only=q.get("only");
+if(only){document.querySelectorAll("section.dir,.limits,.pick,.sub,h1").forEach(s=>{if(s.id!=="dir-"+only)s.style.display="none";});}
+</script>
+</body>
+</html>
