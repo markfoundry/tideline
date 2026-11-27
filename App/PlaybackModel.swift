@@ -12,6 +12,9 @@ final class PlaybackModel: ObservableObject {
     @Published private(set) var accessDenied = false
 
     static let widgetKind = "TidelineNowPlaying"
+    /// How long a new track waits for its art and lyrics before the widget is updated anyway.
+    private static let holdTimeout: TimeInterval = 1.2
+
     private let client = SpotifyClient()
     private let lyricsService = LyricsService()
     private let log = Logger(subsystem: "com.priyanshu.tideline", category: "model")
@@ -19,6 +22,16 @@ final class PlaybackModel: ObservableObject {
     private var commandObserver: DarwinCommandObserver?
     private var lyricsTask: Task<Void, Never>?
     private var artTask: Task<Void, Never>?
+    private var refreshWork: DispatchWorkItem?
+    private var settleWork: [DispatchWorkItem] = []
+    private var lastPublish = Date.distantPast
+
+    /// A new track is published once, when its art and lyrics are in, so the widget renders one clean
+    /// change instead of three (info, then art, then lyrics).
+    private var holding = false
+    private var holdToken = 0
+    private var awaitingArt = false
+    private var awaitingLyrics = false
 
     init() {}
 
@@ -49,13 +62,14 @@ final class PlaybackModel: ObservableObject {
     }
 
     @objc private func spotifyChanged(_ note: Notification) {
-        log.info("PlaybackModel.spotifyChanged: event")
-        refresh()
+        let keys = (note.userInfo?.keys.map { "\($0)" } ?? []).sorted().joined(separator: ",")
+        log.info("PlaybackModel.spotifyChanged: keys=\(keys, privacy: .public)")
+        requestRefresh()
     }
 
     @objc private func appLaunchedOrQuit(_ note: Notification) {
         let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-        if app?.bundleIdentifier == SpotifyClient.bundleID { refresh() }
+        if app?.bundleIdentifier == SpotifyClient.bundleID { requestRefresh() }
     }
 
     // MARK: commands
@@ -63,28 +77,58 @@ final class PlaybackModel: ObservableObject {
     func handle(_ command: DarwinCommand) {
         log.info("PlaybackModel.handle: \(command.rawValue, privacy: .public)")
         switch command {
-        case .playPause: send("playpause")
-        case .next: send("next track")
-        case .previous: send("previous track")
+        case .playPause: togglePlayPause()
+        case .next: skip("next track")
+        case .previous: skip("previous track")
         case .ping: break
         }
     }
 
-    func send(_ verb: String) {
+    /// Flips the state here and in the widget first, then asks Spotify. The buttons feel instant and
+    /// the settle reads below correct anything Spotify disagrees with.
+    func togglePlayPause() {
+        if !holding, let current = nowPlaying, current.state != .stopped {
+            let flipped = current.togglingPlayback(at: Date())
+            nowPlaying = flipped
+            updatePolling(for: flipped.state)
+            publish()
+        }
+        client.command("playpause")
+        scheduleSettleReads()
+    }
+
+    func skip(_ verb: String) {
         client.command(verb)
-        // Spotify posts its own change event; this is a safety net in case it is late.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.refresh() }
+        scheduleSettleReads()
     }
 
     func seek(toMs ms: Int) {
         client.seek(toMs: ms)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.refresh() }
+        scheduleSettleReads()
     }
 
     // MARK: reading Spotify
 
     func refresh() {
         client.read { [weak self] result in self?.apply(result) }
+    }
+
+    /// Coalesces bursts: Spotify often posts two events for one change.
+    private func requestRefresh(after delay: TimeInterval = 0.08) {
+        refreshWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.refresh() }
+        refreshWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// Spotify's reported position keeps settling for a moment after a change, so read it again a few times.
+    private func scheduleSettleReads() {
+        settleWork.forEach { $0.cancel() }
+        settleWork = [0.5, 1.5, 3.0].map { delay in
+            let work = DispatchWorkItem { [weak self] in self?.refresh() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+            return work
+        }
     }
 
     private func apply(_ result: Result<SpotifyReading?, SpotifyError>) {
@@ -103,29 +147,60 @@ final class PlaybackModel: ObservableObject {
     }
 
     private func update(with reading: SpotifyReading) {
-        let now = Date()
         let previous = nowPlaying
         let sameTrack = previous?.trackID == reading.trackID
         var next = NowPlaying(trackID: reading.trackID, title: reading.title, artist: reading.artist, album: reading.album,
-                              durationMs: reading.durationMs, positionMs: reading.positionMs, positionAt: now,
+                              durationMs: reading.durationMs, positionMs: reading.positionMs, positionAt: reading.sampledAt,
                               state: reading.state, artFile: sameTrack ? previous?.artFile : nil)
         if let url = reading.artworkURL, !sameTrack, ArtService.exists(ArtService.fileName(for: url)) {
             next.artFile = ArtService.fileName(for: url)
         }
 
-        let drift = sameTrack ? abs(reading.positionMs - (previous?.positionMs(at: now) ?? 0)) : 0
-        let material = !sameTrack || previous?.state != next.state || drift > 1500
+        let predicted = previous?.positionMs(at: reading.sampledAt) ?? 0
+        let drift = sameTrack ? abs(reading.positionMs - predicted) : 0
+        let stateChanged = previous?.state != next.state
+        log.info("PlaybackModel.update: sameTrack=\(sameTrack) state=\(next.state.rawValue, privacy: .public) drift=\(drift)ms")
         nowPlaying = next
         updatePolling(for: next.state)
-        guard material else { return }
 
         if !sameTrack {
-            lyrics = nil
-            art = next.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
-            loadLyrics(for: next)
-            loadArt(from: reading.artworkURL)
+            beginTrack(next, artworkURL: reading.artworkURL)
+        } else if holding {
+            return
+        } else if stateChanged {
+            publish()
+            scheduleSettleReads()
+        } else if drift > 600, Date().timeIntervalSince(lastPublish) > 1 {
+            publish()
         }
+    }
+
+    private func beginTrack(_ track: NowPlaying, artworkURL: URL?) {
+        lyrics = nil
+        art = track.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
+        awaitingLyrics = true
+        awaitingArt = artworkURL != nil && track.artFile == nil
+        holding = true
+        holdToken += 1
+        let token = holdToken
+        loadLyrics(for: track)
+        if awaitingArt { loadArt(from: artworkURL) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdTimeout) { [weak self] in self?.endHold(token) }
+        scheduleSettleReads()
+    }
+
+    private func endHold(_ token: Int) {
+        guard holding, token == holdToken else { return }
+        holding = false
         publish()
+    }
+
+    private func publishWhenReady() {
+        guard holding else { return publish() }
+        if !awaitingArt && !awaitingLyrics {
+            holding = false
+            publish()
+        }
     }
 
     private func clearTrack() {
@@ -133,6 +208,7 @@ final class PlaybackModel: ObservableObject {
         nowPlaying = nil
         lyrics = nil
         art = nil
+        holding = false
         updatePolling(for: .stopped)
         removeSharedFiles()
         WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
@@ -154,17 +230,20 @@ final class PlaybackModel: ObservableObject {
         guard let url else { return }
         let trackID = nowPlaying?.trackID
         artTask = Task { [weak self] in
-            guard let name = await ArtService.fetch(url) else { return }
+            let name = await ArtService.fetch(url)
             await self?.finishArt(name, trackID: trackID)
         }
     }
 
     @MainActor
-    private func finishArt(_ name: String, trackID: String?) {
+    private func finishArt(_ name: String?, trackID: String?) {
         guard !Task.isCancelled, nowPlaying?.trackID == trackID else { return }
-        nowPlaying?.artFile = name
-        art = NSImage(contentsOf: TidelinePaths.artFile(named: name))
-        publish()
+        awaitingArt = false
+        if let name {
+            nowPlaying?.artFile = name
+            art = NSImage(contentsOf: TidelinePaths.artFile(named: name))
+        }
+        publishWhenReady()
     }
 
     private func loadLyrics(for track: NowPlaying) {
@@ -178,9 +257,10 @@ final class PlaybackModel: ObservableObject {
     @MainActor
     private func finishLyrics(_ file: LyricsFile, trackID: String) {
         guard !Task.isCancelled, nowPlaying?.trackID == trackID else { return }
+        awaitingLyrics = false
         lyrics = file
         try? Store.write(file, to: TidelinePaths.lyricsFile)
-        publish()
+        publishWhenReady()
     }
 
     // MARK: widget
@@ -192,6 +272,7 @@ final class PlaybackModel: ObservableObject {
         } catch {
             log.error("PlaybackModel.publish: write failed \(error.localizedDescription, privacy: .public)")
         }
+        lastPublish = Date()
         WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
     }
 

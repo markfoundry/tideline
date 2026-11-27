@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import TidelineCore
+import TidelineUI
 import WidgetKit
 
 // Usage: TidelinePreview <output dir>
@@ -38,9 +39,9 @@ let sizes: [(String, WidgetFamily, CGSize)] = [
 ]
 
 func render(_ entry: TrackEntry, family: WidgetFamily, size: CGSize, scheme: ColorScheme, to url: URL) {
-    let view = EntryContent(entry: entry, family: family, palette: Palette(scheme))
+    let view = EntryContent(entry: entry, family: family, mode: .fullColor, scheme: scheme)
         .frame(width: size.width, height: size.height)
-        .background { Backdrop(art: entry.art) }
+        .background { Backdrop(entry: entry, family: family, mode: .fullColor) }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(20)
         .background(scheme == .dark ? Color(red: 0.16, green: 0.12, blue: 0.3) : Color(red: 0.85, green: 0.89, blue: 1))
@@ -48,6 +49,7 @@ func render(_ entry: TrackEntry, family: WidgetFamily, size: CGSize, scheme: Col
     let host = NSHostingView(rootView: view)
     host.frame = NSRect(x: 0, y: 0, width: size.width + 40, height: size.height + 40)
     host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
     rep.size = host.bounds.size
     host.cacheDisplay(in: host.bounds, to: rep)
@@ -64,6 +66,8 @@ for (name, family, size) in sizes {
     }
     render(entry(state: .paused, withLyrics: false, withArt: false), family: family, size: size, scheme: .dark,
            to: out.appendingPathComponent("\(name)-dark-nolyrics-noart.png"))
+    render(entry(state: .playing, withLyrics: false, withArt: true), family: family, size: size, scheme: .dark,
+           to: out.appendingPathComponent("\(name)-dark-nolyrics-art.png"))
 }
 render(.nothing(at: Date()), family: .systemMedium, size: CGSize(width: 364, height: 170), scheme: .dark,
        to: out.appendingPathComponent("empty-dark.png"))
@@ -82,10 +86,21 @@ for scheme in [ColorScheme.dark, .light] {
     let host = NSHostingView(rootView: view)
     host.frame = NSRect(origin: .zero, size: PanelView.size)
     host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+    host.layoutSubtreeIfNeeded()
     if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
         rep.size = host.bounds.size
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("panel-\(scheme == .dark ? "dark" : "light").png"))
     }
+}
+let noLyrics = PlaybackModel(preview: panelTrack, lyrics: .none(trackID: "sample"), art: makeArt())
+let noLyricsHost = NSHostingView(rootView: PanelView(model: noLyrics).environment(\.colorScheme, .dark))
+noLyricsHost.frame = NSRect(origin: .zero, size: PanelView.size)
+noLyricsHost.layoutSubtreeIfNeeded()
+if let rep = noLyricsHost.bitmapImageRepForCachingDisplay(in: noLyricsHost.bounds) {
+    rep.size = noLyricsHost.bounds.size
+    noLyricsHost.cacheDisplay(in: noLyricsHost.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("panel-dark-nolyrics.png"))
 }
 print("Wrote previews to \(out.path)")

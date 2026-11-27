@@ -1,5 +1,6 @@
 import SwiftUI
 import TidelineCore
+import TidelineUI
 
 private func clock(_ ms: Int) -> String {
     let total = max(ms, 0) / 1000
@@ -7,18 +8,20 @@ private func clock(_ ms: Int) -> String {
 }
 
 /// The companion lyrics panel: live, line-by-line synced lyrics, which a widget cannot do.
+/// Colours, backdrop, art, buttons and type come from TidelineUI so it matches the widget.
 struct PanelView: View {
     @ObservedObject var model: PlaybackModel
+    @Environment(\.colorScheme) private var scheme
 
     static let size = CGSize(width: 364, height: 440)
-    @Environment(\.colorScheme) private var scheme
+    private var palette: GlassPalette { GlassPalette(scheme) }
 
     var body: some View {
         Group {
             if let track = model.nowPlaying {
                 VStack(alignment: .leading, spacing: 10) {
                     header(track)
-                    LyricsList(model: model, track: track)
+                    LyricsArea(model: model, track: track, palette: palette)
                     progress(track)
                     controls(track)
                 }
@@ -28,80 +31,46 @@ struct PanelView: View {
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        // A background never changes the layout size. As a ZStack sibling the oversized art image
-        // widened the panel and pushed the content off the left edge.
-        .background { backdrop }
-        .clipped()
-    }
-
-    private var backdrop: some View {
-        ZStack {
-            if let art = model.art {
-                Image(nsImage: art).resizable().scaledToFill()
-                    .frame(width: Self.size.width, height: Self.size.height)
-                    .scaleEffect(1.25).blur(radius: 40).saturation(1.5)
-            } else {
-                LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
-            }
-            Rectangle().fill(.ultraThinMaterial)
-        }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .foregroundStyle(palette.fg)
+        // A background never changes the layout size (see GlassBackdrop).
+        .background { GlassBackdrop(art: model.art) }
         .clipped()
     }
 
     private func header(_ track: NowPlaying) -> some View {
         HStack(spacing: 12) {
-            artwork(size: 46, radius: 10)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(track.title).font(.system(size: 14.5, weight: .semibold)).lineLimit(1)
-                Text(track.artist).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-            }
+            ArtworkImage(art: model.art, size: 46, radius: 11)
+            TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
             Spacer(minLength: 0)
-        }
-    }
-
-    @ViewBuilder
-    private func artwork(size: CGFloat, radius: CGFloat) -> some View {
-        if let art = model.art {
-            Image(nsImage: art).resizable().scaledToFill().frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        } else {
-            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.quaternary).frame(width: size, height: size)
+            SourceTag(palette: palette)
         }
     }
 
     private func progress(_ track: NowPlaying) -> some View {
         TimelineView(.animation(minimumInterval: 0.5, paused: track.state != .playing)) { context in
             VStack(spacing: 4) {
-                ProgressBar(fraction: track.fraction(at: context.date))
+                GlassProgressBar(fraction: track.fraction(at: context.date), palette: palette)
                 HStack {
                     Text(clock(track.positionMs(at: context.date)))
                     Spacer()
                     Text("-" + clock(track.durationMs - track.positionMs(at: context.date)))
                 }
-                .font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.secondary)
+                .font(.system(size: 10.5).monospacedDigit()).foregroundStyle(palette.fg2)
             }
         }
     }
 
     private func controls(_ track: NowPlaying) -> some View {
-        HStack(spacing: 26) {
-            Spacer()
-            control("backward.fill", size: 20) { model.send("previous track") }
-            Button { model.send("playpause") } label: {
-                Image(systemName: track.state == .playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 18)).frame(width: 42, height: 42)
-                    .background(Circle().fill(Color.primary))
-                    .foregroundStyle(scheme == .dark ? Color(white: 0.1) : Color.white)
+        HStack(spacing: 24) {
+            Button { model.skip("previous track") } label: { Image(systemName: "backward.fill").font(.system(size: 17)) }
+            Button { model.togglePlayPause() } label: {
+                PlayFace(playing: track.state == .playing, palette: palette)
             }
-            .buttonStyle(.plain)
-            control("forward.fill", size: 20) { model.send("next track") }
-            Spacer()
+            Button { model.skip("next track") } label: { Image(systemName: "forward.fill").font(.system(size: 17)) }
         }
-    }
-
-    private func control(_ symbol: String, size: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: size)) }.buttonStyle(.plain)
+        .buttonStyle(.plain)
+        .foregroundStyle(palette.fg)
+        .frame(maxWidth: .infinity)
     }
 
     private var emptyState: some View {
@@ -111,100 +80,153 @@ struct PanelView: View {
             Text(model.accessDenied
                  ? "System Settings > Privacy & Security > Automation > Tideline > Spotify"
                  : "Play something in Spotify.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.caption).foregroundStyle(palette.fg2).multilineTextAlignment(.center)
         }
         .padding(30)
     }
 }
 
-private struct ProgressBar: View {
-    let fraction: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.18))
-                Capsule().fill(Color.primary).frame(width: proxy.size.width * min(max(fraction, 0), 1))
-            }
-        }
-        .frame(height: 4)
-    }
-}
-
-private struct LyricsList: View {
+/// Synced lyrics, plain lyrics, or (when there are none) the cover art, cross-fading between them.
+private struct LyricsArea: View {
     @ObservedObject var model: PlaybackModel
     let track: NowPlaying
+    let palette: GlassPalette
+
+    private enum Mode: Equatable {
+        case synced, plain, cover(String)
+    }
+
+    private var mode: Mode {
+        guard let lyrics = model.lyrics else { return .cover("Looking for lyrics…") }
+        if lyrics.instrumental { return .cover("Instrumental") }
+        if lyrics.lines.isEmpty { return .cover("No lyrics for this track") }
+        return lyrics.synced ? .synced : .plain
+    }
 
     var body: some View {
-        Group {
-            if let lyrics = model.lyrics {
-                if lyrics.instrumental {
-                    message("Instrumental")
-                } else if lyrics.lines.isEmpty {
-                    message("No lyrics found")
-                } else if lyrics.synced {
-                    synced(lyrics.lines)
-                } else {
-                    plain(lyrics.lines)
-                }
-            } else {
-                message("Looking for lyrics…")
+        ZStack {
+            switch mode {
+            case .synced:
+                SyncedLyrics(lines: model.lyrics?.lines ?? [], track: track, palette: palette) { model.seek(toMs: $0) }
+                    .id(model.lyrics?.trackID)
+                    .transition(.opacity)
+            case .plain: plain(model.lyrics?.lines ?? []).transition(.opacity)
+            case .cover(let caption): cover(caption).transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.4), value: mode)
         .frame(maxHeight: .infinity)
     }
 
-    private func message(_ text: String) -> some View {
-        Text(text).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private func cover(_ caption: String) -> some View {
+        GeometryReader { proxy in
+            ArtworkImage(art: model.art, size: min(proxy.size.width, proxy.size.height), radius: 22)
+                .overlay(alignment: .bottomLeading) {
+                    Text(caption).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(.black.opacity(0.3), in: Capsule())
+                        .padding(12)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
     }
 
     private func plain(_ lines: [LyricLine]) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(lines.indices, id: \.self) { index in
-                    Text(lines[index].text).font(.system(size: 16, weight: .semibold)).foregroundStyle(.secondary)
+                    Text(lines[index].text)
+                        .font(.system(size: GlassType.lyricOther + 1, weight: .semibold)).foregroundStyle(palette.fg2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    private func synced(_ lines: [LyricLine]) -> some View {
-        ScrollViewReader { proxy in
-            TimelineView(.animation(minimumInterval: 0.2, paused: track.state != .playing)) { context in
-                let current = LyricTimeline.currentIndex(in: lines, at: track.positionMs(at: context.date))
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(lines.indices, id: \.self) { index in
-                            line(lines[index], isCurrent: index == current).id(index)
-                        }
-                    }
-                    .padding(.vertical, 90)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .onChange(of: current) { _, new in
-                    guard let new else { return }
-                    withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(new, anchor: .center) }
-                }
-                .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
+private struct RowHeights: PreferenceKey {
+    static var defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// Karaoke-style lyrics. All lines sit in one column that is moved by exactly the amount that puts the
+/// current line in the middle, with one animation, so the old line eases up and the next one arrives.
+///
+/// Earlier versions rebuilt a ScrollView on a timer and resized the text, which read as every line being
+/// repainted. Now a clock only works out WHICH line is current; the view updates (and animates) only
+/// when that index changes.
+private struct SyncedLyrics: View {
+    let lines: [LyricLine]
+    let track: NowPlaying
+    let palette: GlassPalette
+    let onSeek: (Int) -> Void
+
+    @State private var current: Int?
+    @State private var heights: [Int: CGFloat] = [:]
+    @State private var animate = false
+    private let spacing: CGFloat = 14
+    private var measured: Bool { heights.count == lines.count }
+
+    var body: some View {
+        GeometryReader { proxy in
+            VStack(alignment: .leading, spacing: spacing) {
+                ForEach(lines.indices, id: \.self) { index in row(index) }
             }
+            .frame(width: proxy.size.width, alignment: .topLeading)
+            .offset(y: offset(in: proxy.size.height))
+            .opacity(measured ? 1 : 0)
+            .animation(animate ? .easeInOut(duration: 0.6) : nil, value: current)
+            .animation(.easeIn(duration: 0.3), value: measured)
         }
+        .clipped()
         .mask(LinearGradient(stops: [
-            .init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-            .init(color: .black, location: 0.82), .init(color: .clear, location: 1),
+            .init(color: .clear, location: 0), .init(color: .black, location: 0.2),
+            .init(color: .black, location: 0.8), .init(color: .clear, location: 1),
         ], startPoint: .top, endPoint: .bottom))
+        .onPreferenceChange(RowHeights.self) { heights = $0 }
+        .background { clock }
+        .onAppear { DispatchQueue.main.async { animate = true } }
     }
 
-    private func line(_ line: LyricLine, isCurrent: Bool) -> some View {
-        Button { model.seek(toMs: line.startMs) } label: {
-            Text(line.text.isEmpty ? "♪" : line.text)
-                .font(.system(size: isCurrent ? 24 : 17, weight: isCurrent ? .bold : .semibold))
-                .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
+    /// Polls cheaply, but only writes `current` when the line actually changes.
+    private var clock: some View {
+        TimelineView(.animation(minimumInterval: 0.15, paused: track.state != .playing)) { context in
+            Color.clear.onChange(of: index(at: context.date), initial: true) { _, new in current = new }
+        }
+    }
+
+    private func index(at date: Date) -> Int? {
+        LyricTimeline.currentIndex(in: lines, at: track.positionMs(at: date) + LyricTimeline.displayLeadMs)
+    }
+
+    private func offset(in height: CGFloat) -> CGFloat {
+        guard measured else { return 0 }
+        guard let current else { return height * 0.55 }
+        var top: CGFloat = 0
+        for index in 0..<current { top += (heights[index] ?? 0) + spacing }
+        return height / 2 - (top + (heights[current] ?? 0) / 2)
+    }
+
+    /// One font size for every line. The current line is scaled and brightened, never resized, so moving
+    /// to the next line does not re-flow the text. Lines dim with distance, like Apple Music.
+    private func row(_ index: Int) -> some View {
+        let isCurrent = index == current
+        let distance = current.map { abs(index - $0) } ?? index + 1
+        return Button { onSeek(lines[index].startMs) } label: {
+            Text(lines[index].text.isEmpty ? "♪" : lines[index].text)
+                .font(.system(size: GlassType.panelLine, weight: .bold))
+                .foregroundStyle(isCurrent ? palette.fg : palette.fg2)
+                .opacity(isCurrent ? 1 : max(0.3, 0.75 - 0.15 * Double(distance)))
+                .scaleEffect(isCurrent ? 1.1 : 1, anchor: .leading)
                 .multilineTextAlignment(.leading)
+                .padding(.trailing, 34)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(.easeInOut(duration: 0.25), value: isCurrent)
         }
         .buttonStyle(.plain)
+        .background(GeometryReader { proxy in
+            Color.clear.preference(key: RowHeights.self, value: [index: proxy.size.height])
+        })
     }
 }

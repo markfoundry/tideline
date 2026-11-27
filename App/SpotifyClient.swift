@@ -11,6 +11,9 @@ struct SpotifyReading: Equatable {
     var positionMs: Int
     var state: PlaybackState
     var artworkURL: URL?
+    /// Midpoint of the AppleScript call. Spotify sampled the position somewhere inside it, so this is a
+    /// better anchor than the time the reply arrived.
+    var sampledAt: Date
 }
 
 enum SpotifyError: Error {
@@ -25,6 +28,7 @@ final class SpotifyClient {
     static let bundleID = "com.spotify.client"
     private let queue = DispatchQueue(label: "com.priyanshu.tideline.applescript")
     private let log = Logger(subsystem: "com.priyanshu.tideline", category: "spotify")
+    private var compiledRead: NSAppleScript?
 
     var isRunning: Bool {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty
@@ -65,7 +69,12 @@ final class SpotifyClient {
     }
 
     private func readSync() -> Result<SpotifyReading?, SpotifyError> {
-        switch run(Self.readSource) {
+        let started = Date()
+        let script = compiledRead ?? NSAppleScript(source: Self.readSource)
+        compiledRead = script
+        let result = run(script)
+        let sampledAt = Date(timeIntervalSince1970: (started.timeIntervalSince1970 + Date().timeIntervalSince1970) / 2)
+        switch result {
         case .failure(let error): return .failure(error)
         case .success(let text):
             if text == "stopped" { return .success(nil) }
@@ -77,13 +86,17 @@ final class SpotifyClient {
             let state = PlaybackState(rawValue: parts[0]) ?? .paused
             return .success(SpotifyReading(trackID: parts[1], title: parts[2], artist: parts[3], album: parts[4],
                                            durationMs: duration, positionMs: position, state: state,
-                                           artworkURL: URL(string: parts[7])))
+                                           artworkURL: URL(string: parts[7]), sampledAt: sampledAt))
         }
     }
 
     private func run(_ source: String) -> Result<String, SpotifyError> {
+        run(NSAppleScript(source: source))
+    }
+
+    private func run(_ script: NSAppleScript?) -> Result<String, SpotifyError> {
         var errorInfo: NSDictionary?
-        let descriptor = NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
+        let descriptor = script?.executeAndReturnError(&errorInfo)
         if let errorInfo {
             let code = errorInfo[NSAppleScript.errorNumber] as? Int ?? 0
             log.error("SpotifyClient.run: AppleScript error code=\(code)")
