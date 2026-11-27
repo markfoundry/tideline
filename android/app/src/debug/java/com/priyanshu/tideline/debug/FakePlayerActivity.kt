@@ -1,6 +1,8 @@
 package com.priyanshu.tideline.debug
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -17,6 +19,7 @@ import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.core.LyricLine
 import com.priyanshu.tideline.core.LyricsFile
 import com.priyanshu.tideline.data.LyricsRepository
+import com.priyanshu.tideline.widget.TidelineWidgetReceiver
 
 /**
  * Debug-only stand-in for Spotify: publishes a media session with invented metadata and lyrics, so the
@@ -61,6 +64,11 @@ class FakePlayerActivity : Activity() {
             isActive = true
         }
         publishState()
+        if (intent.getBooleanExtra("pin", false)) {
+            val manager = AppWidgetManager.getInstance(this)
+            val pinned = manager.requestPinAppWidget(ComponentName(this, TidelineWidgetReceiver::class.java), null, null)
+            Log.i("Tideline", "FakePlayerActivity.onCreate: requestPinAppWidget=$pinned")
+        }
         Log.i("Tideline", "FakePlayerActivity.onCreate: session active mode=$mode")
     }
 
