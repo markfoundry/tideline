@@ -1,0 +1,58 @@
+import AppKit
+import TidelineCore
+import WidgetKit
+
+struct TrackEntry: TimelineEntry {
+    let date: Date
+    let track: NowPlaying?
+    let art: NSImage?
+    let lyrics: LyricWindow
+    let hasSyncedLyrics: Bool
+
+    static func nothing(at date: Date) -> TrackEntry {
+        TrackEntry(date: date, track: nil, art: nil, lyrics: .empty, hasSyncedLyrics: false)
+    }
+
+    static var sample: TrackEntry {
+        let now = Date()
+        let track = NowPlaying(trackID: "sample", title: "Slow Tide Signal", artist: "Halcyon Static",
+                               album: "Low Orbit Summer", durationMs: 228_000, positionMs: 102_000,
+                               positionAt: now, state: .paused)
+        let window = LyricWindow(previous: "I keep the radio turned down low", current: "So only the two of us know",
+                                 next: ["Every wave that left the shore", "Comes back softer than before",
+                                        "We count the boats along the bay"])
+        return TrackEntry(date: now, track: track, art: nil, lyrics: window, hasSyncedLyrics: true)
+    }
+}
+
+struct Provider: TimelineProvider {
+    func placeholder(in context: Context) -> TrackEntry { .sample }
+
+    func getSnapshot(in context: Context, completion: @escaping (TrackEntry) -> Void) {
+        completion(context.isPreview ? .sample : entries(now: Date()).first ?? .nothing(at: Date()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<TrackEntry>) -> Void) {
+        let now = Date()
+        let all = entries(now: now)
+        if let track = Store.readNowPlaying(), track.state == .playing {
+            // Reload when the track should have ended. The host also reloads on every Spotify event.
+            let end = max(track.progressEnd.addingTimeInterval(2), now.addingTimeInterval(60))
+            completion(Timeline(entries: all, policy: .after(end)))
+        } else {
+            completion(Timeline(entries: all, policy: .never))
+        }
+    }
+
+    private func entries(now: Date) -> [TrackEntry] {
+        guard let track = Store.readNowPlaying(), track.state != .stopped else { return [.nothing(at: now)] }
+        let lyrics = Store.readLyrics()
+        let art = track.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
+        let usable = (lyrics?.synced == true && lyrics?.trackID == track.trackID) ? lyrics?.lines ?? [] : []
+        return TimelinePlanner.plan(now: now, track: track, lyrics: lyrics).map { step in
+            TrackEntry(date: step.date, track: track, art: art,
+                       lyrics: LyricTimeline.window(lines: usable, index: step.lineIndex, next: 3),
+                       hasSyncedLyrics: !usable.isEmpty)
+        }
+    }
+}
