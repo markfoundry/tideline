@@ -15,6 +15,7 @@ object Json {
         .put("positionAtMs", value.positionAtMs)
         .put("state", value.state.name.lowercase())
         .put("speed", value.speed.toDouble())
+        .put("source", value.source)
         .put("artVersion", value.artVersion)
         .toString()
 
@@ -30,6 +31,7 @@ object Json {
             positionAtMs = o.getLong("positionAtMs"),
             state = PlaybackState.valueOf(o.getString("state").uppercase()),
             speed = o.optDouble("speed", 1.0).toFloat(),
+            source = o.optString("source"),
             artVersion = o.optLong("artVersion", 0),
         )
     }.getOrNull()

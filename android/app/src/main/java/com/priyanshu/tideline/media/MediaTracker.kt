@@ -16,7 +16,6 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
-import androidx.glance.appwidget.updateAll
 import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricsFile
@@ -147,6 +146,8 @@ class MediaTracker(context: Context) {
         if (controller == null || metadata == null || playback == null || title.isNullOrBlank() ||
             stateCode == AndroidPlaybackState.STATE_NONE || stateCode == AndroidPlaybackState.STATE_STOPPED
         ) {
+            Log.i(TAG, "MediaTracker.refresh: no track controller=${controller?.packageName} " +
+                "sessions=${controllers.size} anyPlayer=${Prefs.anyPlayer(app)} state=$stateCode title=$title")
             clearTrack()
             return
         }
@@ -169,6 +170,7 @@ class MediaTracker(context: Context) {
             trackId = trackId, title = title, artist = artist, album = album, durationMs = duration,
             positionMs = position, positionAtMs = anchor, state = state,
             speed = playback.playbackSpeed.takeIf { it > 0f } ?: 1f,
+            source = appLabel(controller.packageName),
             artVersion = if (sameTrack) previous.artVersion else 0,
         )
         val drift = if (sameTrack) kotlin.math.abs(next.positionMs - previous.positionAt(anchor)) else 0
@@ -259,6 +261,11 @@ class MediaTracker(context: Context) {
         }
     }
 
+    private fun appLabel(packageName: String): String = runCatching {
+        val info = app.packageManager.getApplicationInfo(packageName, 0)
+        app.packageManager.getApplicationLabel(info).toString()
+    }.getOrDefault(packageName)
+
     private fun metadataKeys(metadata: MediaMetadata): String = metadata.keySet().sorted().joinToString(",")
 
     /** The bitmap if the player supplies one, otherwise whatever its art URI points at. */
@@ -291,7 +298,7 @@ class MediaTracker(context: Context) {
     }
 
     private fun updateWidget() {
-        scope.launch { runCatching { TidelineWidget().updateAll(app) } }
+        scope.launch { runCatching { TidelineWidget.refresh(app) } }
     }
 
     /**

@@ -41,7 +41,7 @@ class NowPlayingTest {
 
     @Test
     fun jsonRoundTrips() {
-        val value = track(4000).copy(artVersion = 7, speed = 1.5f)
+        val value = track(4000).copy(artVersion = 7, speed = 1.5f, source = "Spotify")
         assertEquals(value, Json.decodeNowPlaying(Json.encode(value)))
         val lyrics = LyricsFile("t", synced = true, lines = listOf(LyricLine(1000, "a"), LyricLine(2000, "")))
         assertEquals(lyrics, Json.decodeLyrics(Json.encode(lyrics)))

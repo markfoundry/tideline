@@ -15,6 +15,8 @@ data class NowPlaying(
     val positionAtMs: Long,
     val state: PlaybackState,
     val speed: Float = 1f,
+    /** Display name of the player, for example Spotify. */
+    val source: String = "",
     /** Bumped whenever the art files on disk are replaced, so the widget knows to reload them. */
     val artVersion: Long = 0,
 ) {
