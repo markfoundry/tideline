@@ -1,6 +1,5 @@
 import AppKit
 import os
-import ServiceManagement
 import SwiftUI
 import TidelineCore
 
@@ -9,8 +8,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = PlaybackModel()
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
+    private var settingsWindow: NSWindow?
+    private var lyricsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Prefs.registerDefaults()
         try? FileManager.default.createDirectory(at: TidelinePaths.dataDir, withIntermediateDirectories: true)
 
         popover.behavior = .transient
@@ -23,6 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(statusClicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem = item
+        applyMenuBarVisibility()
+        NotificationCenter.default.addObserver(self, selector: #selector(applyMenuBarVisibility),
+                                               name: UserDefaults.didChangeNotification, object: nil)
 
         model.start()
         log.notice("AppDelegate.applicationDidFinishLaunching: launched")
@@ -30,6 +35,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         model.stop()
+    }
+
+    /// Opening Tideline again (Spotlight, Applications) shows settings. With the icon hidden and no Dock
+    /// icon, this is the only way back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return false
+    }
+
+    @objc private func applyMenuBarVisibility() {
+        let visible = Prefs.showMenuBarIcon
+        statusItem?.isVisible = visible
+        if !visible { popover.performClose(nil) }
+    }
+
+    private func showSettings() {
+        if settingsWindow == nil {
+            let controller = NSHostingController(rootView: SettingsView { [weak self] in self?.showLyricsWindow() })
+            let window = NSWindow(contentViewController: controller)
+            window.title = "Tideline"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// The lyrics panel as a normal floating window, for when the menu bar icon is hidden.
+    private func showLyricsWindow() {
+        if lyricsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: PanelView(model: model)))
+            window.title = "Tideline lyrics"
+            window.styleMask = [.titled, .closable]
+            window.isMovableByWindowBackground = true
+            window.level = .floating
+            window.isReleasedWhenClosed = false
+            window.setContentSize(PanelView.size)
+            window.center()
+            lyricsWindow = window
+        }
+        model.refresh()
+        lyricsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc private func statusClicked(_ sender: NSStatusBarButton) {
@@ -50,9 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(withTitle: "Allow Spotify access…", action: #selector(openAutomationSettings), keyEquivalent: "").target = self
             menu.addItem(.separator())
         }
+        let icon = menu.addItem(withTitle: "Show in menu bar", action: #selector(toggleMenuBarIcon), keyEquivalent: "")
+        icon.target = self
+        icon.state = Prefs.showMenuBarIcon ? .on : .off
         let login = menu.addItem(withTitle: "Launch at login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        login.state = LaunchAtLogin.isEnabled ? .on : .off
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Tideline", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem?.menu = menu
@@ -60,16 +113,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.menu = nil
     }
 
+    @objc private func toggleMenuBarIcon() {
+        Prefs.showMenuBarIcon.toggle()
+        guard !Prefs.showMenuBarIcon, !UserDefaults.standard.bool(forKey: Prefs.hiddenNoteShownKey) else { return }
+        UserDefaults.standard.set(true, forKey: Prefs.hiddenNoteShownKey)
+        let alert = NSAlert()
+        alert.messageText = "Tideline is hidden from the menu bar"
+        alert.informativeText = "The widget keeps working. To bring the icon back, open Tideline again from Spotlight or Applications."
+        alert.runModal()
+    }
+
     @objc private func toggleLaunchAtLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            log.error("AppDelegate.toggleLaunchAtLogin: \(error.localizedDescription, privacy: .public)")
-        }
+        LaunchAtLogin.set(!LaunchAtLogin.isEnabled)
     }
 
     @objc private func openAutomationSettings() {
