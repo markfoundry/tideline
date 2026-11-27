@@ -1,10 +1,18 @@
 package com.priyanshu.tideline.widget
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -13,8 +21,9 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -36,46 +45,84 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.priyanshu.tideline.MainActivity
 import com.priyanshu.tideline.R
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlaybackState
-import com.priyanshu.tideline.ui.LyricsActivity
+import com.priyanshu.tideline.ui.Glass
+import com.priyanshu.tideline.media.ControllerPicker
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 
 private enum class Layout { SMALL, MEDIUM, LARGE }
+
+/** Tapping the widget opens the player it shows (Spotify unless "any player" picked another), else Tideline. */
+private fun playerIntent(context: Context, track: NowPlaying?): Intent {
+    val packages = context.packageManager
+    val player = track?.sourcePackage.orEmpty().ifEmpty { ControllerPicker.SPOTIFY }
+    return packages.getLaunchIntentForPackage(player)
+        ?: packages.getLaunchIntentForPackage(ControllerPicker.SPOTIFY)
+        ?: Intent(context, MainActivity::class.java)
+}
+
+/**
+ * Samsung's launcher reports a widget bigger than it shows it (`hsResizeRatio`, 0.83 on a Galaxy S24) and
+ * the user's font size shrinks sp text on top of that. Both are undone here so every size below is the size
+ * the user actually sees.
+ */
+private class UiScale(val k: Float, val fontScale: Float, val dark: Boolean)
+
+private val LocalScale = staticCompositionLocalOf { UiScale(1f, 1f, false) }
+
+@Composable
+private fun dp(visibleDp: Float): Dp = (visibleDp * LocalScale.current.k).dp
+
+@Composable
+private fun sp(visibleSp: Float): TextUnit = (visibleSp * LocalScale.current.k / LocalScale.current.fontScale).sp
+
+private const val HS_RESIZE_RATIO = "hsResizeRatio"
 
 private fun clock(ms: Long): String {
     val total = max(ms, 0) / 1000
     return "%d:%02d".format(total / 60, total % 60)
 }
 
+// Glance has no LocalConfiguration, so the font scale and night mode are read from the context.
+@SuppressLint("LocalContextConfigurationRead")
 @Composable
 fun TidelineContent(data: WidgetData) {
-    val size = LocalSize.current
     val context = LocalContext.current
+    val ratio = LocalAppWidgetOptions.current.getFloat(HS_RESIZE_RATIO, 1f).takeIf { it in 0.5f..1f } ?: 1f
+    val fontScale = context.resources.configuration.fontScale.coerceIn(0.5f, 1f)
+    val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val width = LocalSize.current.width * ratio
+    val height = LocalSize.current.height * ratio
     val layout = when {
-        size.height >= 200.dp -> Layout.LARGE
-        size.width >= 200.dp -> Layout.MEDIUM
-        else -> Layout.SMALL
+        width < 200.dp -> Layout.SMALL
+        height >= 150.dp -> Layout.LARGE
+        else -> Layout.MEDIUM
     }
     val track = data.track
-    // No lyrics: let the cover art fill the widget instead of leaving an empty lyrics area.
-    val cover = track != null && !data.hasSyncedLyrics && layout != Layout.SMALL
+    // No lyrics: let the cover art fill the widget instead of leaving an empty lyrics area. The small
+    // layout is always cover style, because there is no room for lyrics in it anyway.
+    val cover = track != null && (layout == Layout.SMALL || (!data.hasSyncedLyrics && layout != Layout.SMALL))
 
-    Box(
-        modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
-            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-            .clickable(actionStartActivity(Intent(context, LyricsActivity::class.java))),
-    ) {
-        if (cover) CoverBackdrop(data.art) else GlassBackdrop(data.backdrop)
-        when {
-            track == null -> NothingPlaying()
-            cover && layout == Layout.LARGE -> CoverLarge(track)
-            cover -> CoverMedium(track, tall = size.height >= 150.dp)
-            layout == Layout.SMALL -> SmallLayout(track, data)
-            layout == Layout.LARGE -> LargeLayout(track, data)
-            else -> MediumLayout(track, data, tall = size.height >= 150.dp)
+    CompositionLocalProvider(LocalScale provides UiScale(1f / ratio, fontScale, dark)) {
+        Box(
+            modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
+                .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+                .clickable(actionStartActivity(remember(track?.sourcePackage) { playerIntent(context, track) })),
+        ) {
+            if (cover) CoverBackdrop(data.art) else GlassBackdrop(data.backdrop)
+            when {
+                track == null -> NothingPlaying()
+                layout == Layout.SMALL -> SmallLayout(track, data, width.value)
+                cover && layout == Layout.LARGE -> CoverLarge(track, data, roomy = height >= 240.dp)
+                cover -> CoverMedium(track, data.lyricsEnabled)
+                layout == Layout.LARGE -> LargeLayout(track, data, roomy = height >= 240.dp)
+                else -> MediumLayout(track, data, height.value)
+            }
         }
     }
 }
@@ -100,43 +147,51 @@ private fun CoverBackdrop(art: Bitmap?) {
 
 // region pieces
 
+@Composable
 private fun text(color: ColorProvider, size: Float, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
+    TextStyle(color = color, fontSize = sp(size), fontWeight = weight)
 
 @Composable
-private fun ArtImage(art: Bitmap?, size: Dp, radius: Dp) {
+private fun ArtImage(art: Bitmap?, side: Float, radius: Float) {
     val image = art?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.art_placeholder)
-    Image(image, null, GlanceModifier.size(size).cornerRadius(radius), contentScale = ContentScale.Crop)
+    Image(image, null, GlanceModifier.size(dp(side)).cornerRadius(dp(radius)), contentScale = ContentScale.Crop)
 }
 
 @Composable
 private fun SourceTag(track: NowPlaying, color: ColorProvider) {
     if (track.source.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.size(6.dp).cornerRadius(3.dp).background(GlassColors.spotifyGreen)) {}
-        Spacer(GlanceModifier.width(4.dp))
-        Text(track.source, style = text(color, 10f, FontWeight.Medium), maxLines = 1)
+        Box(GlanceModifier.size(dp(7f)).cornerRadius(dp(3.5f)).background(GlassColors.spotifyGreen)) {}
+        Spacer(GlanceModifier.width(dp(4f)))
+        Text(track.source, style = text(color, 11f, FontWeight.Medium), maxLines = 1)
     }
 }
 
 @Composable
-private fun TitleBlock(track: NowPlaying, fg: ColorProvider, fg2: ColorProvider, titleSize: Float = 14f, showAlbum: Boolean = false) {
+private fun Chip(label: String) {
+    Box(GlanceModifier.background(GlassColors.onArtChipBg).cornerRadius(dp(11f)).padding(horizontal = dp(9f), vertical = dp(3f))) {
+        Text(label, style = text(GlassColors.onArt, 11f, FontWeight.Medium), maxLines = 1)
+    }
+}
+
+@Composable
+private fun TitleBlock(track: NowPlaying, fg: ColorProvider, fg2: ColorProvider, titleSize: Float = 16f, showAlbum: Boolean = false) {
     Column {
-        Text(track.title, style = text(fg, titleSize, FontWeight.Medium), maxLines = 1)
-        Text(track.artist, style = text(fg2, 12f), maxLines = 1)
-        if (showAlbum) Text(track.album, style = text(fg2, 12f), maxLines = 1)
+        Text(track.title, style = text(fg, titleSize, FontWeight.Bold), maxLines = 1)
+        Text(track.artist, style = text(fg2, 13f), maxLines = 1)
+        if (showAlbum) Text(track.album, style = text(fg2, 13f), maxLines = 1)
     }
 }
 
 @Composable
-private fun Glyph(@DrawableRes icon: Int, tint: ColorProvider, size: Dp) {
-    Image(ImageProvider(icon), null, GlanceModifier.size(size), colorFilter = ColorFilter.tint(tint))
+private fun Glyph(@DrawableRes icon: Int, tint: ColorProvider, side: Float) {
+    Image(ImageProvider(icon), null, GlanceModifier.size(dp(side)), colorFilter = ColorFilter.tint(tint))
 }
 
 @Composable
-private fun PlayButton(playing: Boolean, diameter: Dp, fill: ColorProvider, icon: ColorProvider) {
+private fun PlayButton(playing: Boolean, diameter: Float, fill: ColorProvider, icon: ColorProvider) {
     Box(
-        modifier = GlanceModifier.size(diameter).cornerRadius(diameter / 2).background(fill)
+        modifier = GlanceModifier.size(dp(diameter)).cornerRadius(dp(diameter / 2)).background(fill)
             .clickable(actionRunCallback<PlayPauseAction>()),
         contentAlignment = Alignment.Center,
     ) {
@@ -145,31 +200,41 @@ private fun PlayButton(playing: Boolean, diameter: Dp, fill: ColorProvider, icon
 }
 
 @Composable
-private fun SideButton(@DrawableRes icon: Int, tint: ColorProvider, action: androidx.glance.action.Action) {
-    Box(GlanceModifier.size(36.dp).clickable(action), contentAlignment = Alignment.Center) { Glyph(icon, tint, 22.dp) }
+private fun SideButton(@DrawableRes icon: Int, tint: ColorProvider, action: Action, box: Float = 40f) {
+    Box(GlanceModifier.size(dp(box)).clickable(action), contentAlignment = Alignment.Center) { Glyph(icon, tint, box * 0.6f) }
 }
 
 @Composable
-private fun Controls(playing: Boolean, fg: ColorProvider, fill: ColorProvider, icon: ColorProvider, playSize: Dp = 40.dp) {
+private fun Controls(
+    playing: Boolean, fg: ColorProvider, fill: ColorProvider, icon: ColorProvider,
+    playSize: Float = 44f, sideBox: Float = 40f,
+) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-        SideButton(R.drawable.ic_prev, fg, actionRunCallback<PreviousAction>())
-        Spacer(GlanceModifier.width(12.dp))
+        SideButton(R.drawable.ic_prev, fg, actionRunCallback<PreviousAction>(), sideBox)
+        Spacer(GlanceModifier.width(dp(14f)))
         PlayButton(playing, playSize, fill, icon)
-        Spacer(GlanceModifier.width(12.dp))
-        SideButton(R.drawable.ic_next, fg, actionRunCallback<NextAction>())
+        Spacer(GlanceModifier.width(dp(14f)))
+        SideButton(R.drawable.ic_next, fg, actionRunCallback<NextAction>(), sideBox)
     }
 }
 
 @Composable
-private fun Progress(track: NowPlaying, nowMs: Long, fg: ColorProvider, track2: ColorProvider, times: Boolean, timeColor: ColorProvider) {
+private fun ProgressBar(track: NowPlaying, nowMs: Long, onArt: Boolean, times: Boolean) {
+    val dark = LocalScale.current.dark
+    val fill = (if (onArt) androidx.compose.ui.graphics.Color.White else Glass.fg(dark)).toArgb()
+    val trackColor = (if (onArt) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.3f) else Glass.chip(dark)).toArgb()
+    val timeColor = if (onArt) GlassColors.onArt2 else GlassColors.fg2
     Column(GlanceModifier.fillMaxWidth()) {
-        LinearProgressIndicator(progress = track.fraction(nowMs), modifier = GlanceModifier.fillMaxWidth(), color = fg, backgroundColor = track2)
+        Image(
+            ImageProvider(progressBitmap(track.fraction(nowMs), fill, trackColor)), null,
+            GlanceModifier.fillMaxWidth().height(dp(4f)), contentScale = ContentScale.FillBounds,
+        )
         if (times) {
             val position = track.positionAt(nowMs)
-            Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
-                Text(clock(position), style = text(timeColor, 10f), maxLines = 1)
+            Row(GlanceModifier.fillMaxWidth().padding(top = dp(3f))) {
+                Text(clock(position), style = text(timeColor, 11f), maxLines = 1)
                 Spacer(GlanceModifier.defaultWeight())
-                Text("-" + clock(track.durationMs - position), style = text(timeColor, 10f), maxLines = 1)
+                Text("-" + clock(track.durationMs - position), style = text(timeColor, 11f), maxLines = 1)
             }
         }
     }
@@ -178,152 +243,128 @@ private fun Progress(track: NowPlaying, nowMs: Long, fg: ColorProvider, track2: 
 @Composable
 private fun NothingPlaying() {
     Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-        Glyph(R.drawable.ic_note, GlassColors.fg, 26.dp)
-        Spacer(GlanceModifier.height(6.dp))
-        Text("Nothing playing", style = text(GlassColors.fg, 13f, FontWeight.Medium))
-        Text("Open Spotify", style = text(GlassColors.fg2, 11f))
+        Glyph(R.drawable.ic_note, GlassColors.fg, 28f)
+        Spacer(GlanceModifier.height(dp(6f)))
+        Text("Nothing playing", style = text(GlassColors.fg, 14f, FontWeight.Medium))
+        Text("Open Spotify", style = text(GlassColors.fg2, 12f))
     }
 }
 
 // endregion
 
-// region glass layouts
+// region layouts
 
+/** About 2x2. Cover art fills the widget, with the title over it, like a classic album widget. */
 @Composable
-private fun SmallLayout(track: NowPlaying, data: WidgetData) {
-    Column(GlanceModifier.fillMaxSize().padding(10.dp)) {
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            ArtImage(data.art, 48.dp, 12.dp)
+private fun SmallLayout(track: NowPlaying, data: WidgetData, visibleWidth: Float) {
+    Column(GlanceModifier.fillMaxSize().padding(dp(12f))) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (visibleWidth >= 130f) Chip(track.source.ifEmpty { "Now playing" })
             Spacer(GlanceModifier.defaultWeight())
-            SourceTag(track, GlassColors.fg)
+            PlayButton(track.state == PlaybackState.PLAYING, 40f, GlassColors.onArt, GlassColors.onArtDark)
         }
         Spacer(GlanceModifier.defaultWeight())
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Column(GlanceModifier.defaultWeight()) {
-                TitleBlock(track, GlassColors.fg, GlassColors.fg2, titleSize = 13f)
-            }
-            PlayButton(track.state == PlaybackState.PLAYING, 34.dp, GlassColors.chip, GlassColors.fg)
+        Text(track.title, style = text(GlassColors.onArt, 16f, FontWeight.Bold), maxLines = 1)
+        Text(track.artist, style = text(GlassColors.onArt2, 13f), maxLines = 1)
+        data.lyrics.current?.let {
+            Text(it, modifier = GlanceModifier.padding(top = dp(4f)), style = text(GlassColors.onArt, 13f, FontWeight.Medium), maxLines = 2)
         }
     }
 }
 
+/** A wide, short widget (about 4x1): art, title, the current line and the controls. */
 @Composable
-private fun MediumLayout(track: NowPlaying, data: WidgetData, tall: Boolean) {
-    val side = if (tall) 110.dp else 88.dp
-    Row(GlanceModifier.fillMaxSize().padding(10.dp)) {
-        ArtImage(data.art, side, 14.dp)
-        Spacer(GlanceModifier.width(12.dp))
+private fun MediumLayout(track: NowPlaying, data: WidgetData, visibleHeight: Float) {
+    val short = visibleHeight < 100f
+    val inset = if (short) 8f else 10f
+    val side = min(visibleHeight - 2 * inset, 96f)
+    Row(GlanceModifier.fillMaxSize().padding(dp(inset))) {
+        ArtImage(data.art, side, 14f)
+        Spacer(GlanceModifier.width(dp(12f)))
         Column(GlanceModifier.defaultWeight().fillMaxSize()) {
-            TitleBlock(track, GlassColors.fg, GlassColors.fg2)
-            if (tall) {
-                // Room for the current line plus what comes next, dimmed by distance.
-                val center = data.lyrics.currentIndex ?: -1
-                data.lyrics.rows.filter { it.id >= center }.take(3).forEach { row ->
-                    val color = if (row.isCurrent) GlassColors.fg else GlassColors.fgFaded(max(0.4f, 0.8f - 0.2f * abs(row.id - center)))
-                    Text(
-                        row.text, modifier = GlanceModifier.padding(top = 3.dp),
-                        style = text(color, 12f, if (row.isCurrent) FontWeight.Bold else FontWeight.Medium), maxLines = 1,
-                    )
-                }
-            } else {
-                Text(
-                    data.lyrics.current ?: track.album, modifier = GlanceModifier.padding(top = 3.dp),
-                    style = text(if (data.lyrics.current == null) GlassColors.fg2 else GlassColors.fg, 12f, FontWeight.Medium),
-                    maxLines = 1,
-                )
-            }
+            Text(track.title, style = text(GlassColors.fg, 15f, FontWeight.Bold), maxLines = 1)
+            Text(
+                data.lyrics.current ?: track.artist,
+                style = text(if (data.lyrics.current == null) GlassColors.fg2 else GlassColors.fg, 13f, FontWeight.Medium), maxLines = 1,
+            )
             Spacer(GlanceModifier.defaultWeight())
-            if (tall) {
-                Progress(track, data.nowMs, GlassColors.fg, GlassColors.chip, times = false, timeColor = GlassColors.fg2)
-                Spacer(GlanceModifier.height(4.dp))
-            }
-            Controls(track.state == PlaybackState.PLAYING, GlassColors.fg, GlassColors.fg, GlassColors.onFg, playSize = 34.dp)
+            Controls(track.state == PlaybackState.PLAYING, GlassColors.fg, GlassColors.fg, GlassColors.onFg, playSize = 32f, sideBox = 32f)
         }
     }
 }
 
+/** About 4x2 and taller. Header, the lyric lines, a slim progress bar and the controls. */
 @Composable
-private fun LargeLayout(track: NowPlaying, data: WidgetData) {
-    // A 4x2 widget is about 220dp tall: drop the album line and the time labels so three lyric rows still fit.
-    val roomy = LocalSize.current.height >= 240.dp
-    Column(GlanceModifier.fillMaxSize().padding(12.dp)) {
+private fun LargeLayout(track: NowPlaying, data: WidgetData, roomy: Boolean) {
+    Column(GlanceModifier.fillMaxSize().padding(dp(14f))) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            ArtImage(data.art, if (roomy) 60.dp else 46.dp, if (roomy) 12.dp else 10.dp)
-            Spacer(GlanceModifier.width(10.dp))
+            ArtImage(data.art, if (roomy) 56f else 44f, 12f)
+            Spacer(GlanceModifier.width(dp(12f)))
             Column(GlanceModifier.defaultWeight()) {
-                TitleBlock(track, GlassColors.fg, GlassColors.fg2, titleSize = 15f, showAlbum = roomy)
+                TitleBlock(track, GlassColors.fg, GlassColors.fg2, showAlbum = roomy)
             }
             SourceTag(track, GlassColors.fg)
         }
         Column(GlanceModifier.defaultWeight().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val center = data.lyrics.currentIndex ?: -1
-            val rows = if (roomy) data.lyrics.rows else data.lyrics.rows.filter { it.id in (center - 1)..(center + 2) }
+            // Compact: the current line and the next two. Roomy: also the line before.
+            val rows = data.lyrics.rows.filter { it.id in (if (roomy) center - 1 else center)..(center + 2) }
             rows.forEach { row ->
-                val color = if (row.isCurrent) GlassColors.fg else GlassColors.fgFaded(max(0.35f, 0.85f - 0.2f * abs(row.id - center)))
+                val color = if (row.isCurrent) GlassColors.fg else GlassColors.fgFaded(max(0.4f, 0.85f - 0.2f * abs(row.id - center)))
                 Text(
-                    row.text, modifier = GlanceModifier.padding(vertical = 1.dp),
-                    style = text(color, if (row.isCurrent) 16f else 13f, if (row.isCurrent) FontWeight.Bold else FontWeight.Medium),
+                    row.text, modifier = GlanceModifier.padding(vertical = dp(1.5f)),
+                    style = text(color, if (row.isCurrent) (if (roomy) 18f else 17f) else (if (roomy) 14f else 13f), if (row.isCurrent) FontWeight.Bold else FontWeight.Medium),
                     maxLines = 1,
                 )
             }
         }
-        Progress(track, data.nowMs, GlassColors.fg, GlassColors.chip, times = roomy, timeColor = GlassColors.fg2)
-        Spacer(GlanceModifier.height(if (roomy) 6.dp else 4.dp))
-        Controls(track.state == PlaybackState.PLAYING, GlassColors.fg, GlassColors.fg, GlassColors.onFg, playSize = if (roomy) 40.dp else 34.dp)
+        ProgressBar(track, data.nowMs, onArt = false, times = roomy)
+        Spacer(GlanceModifier.height(dp(if (roomy) 6f else 4f)))
+        Controls(track.state == PlaybackState.PLAYING, GlassColors.fg, GlassColors.fg, GlassColors.onFg, playSize = if (roomy) 44f else 36f, sideBox = if (roomy) 40f else 32f)
     }
 }
 
-// endregion
-
-// region cover layouts (no lyrics)
-
+/** Wide and short, no lyrics: the cover fills it. */
 @Composable
-private fun Chip(label: String) {
-    Box(GlanceModifier.background(GlassColors.onArtChipBg).cornerRadius(10.dp).padding(horizontal = 8.dp, vertical = 2.dp)) {
-        Text(label, style = text(GlassColors.onArt, 10f, FontWeight.Medium), maxLines = 1)
-    }
-}
-
-@Composable
-private fun CoverMedium(track: NowPlaying, tall: Boolean) {
-    Column(GlanceModifier.fillMaxSize().padding(12.dp)) {
+private fun CoverMedium(track: NowPlaying, lyricsEnabled: Boolean) {
+    Column(GlanceModifier.fillMaxSize().padding(dp(12f))) {
         Row(GlanceModifier.fillMaxWidth()) {
             Chip(track.source.ifEmpty { "Now playing" })
             Spacer(GlanceModifier.defaultWeight())
-            Chip("No lyrics")
+            if (lyricsEnabled) Chip("No lyrics")
         }
         Spacer(GlanceModifier.defaultWeight())
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Column(GlanceModifier.defaultWeight()) {
-                TitleBlock(track, GlassColors.onArt, GlassColors.onArt2, titleSize = 16f)
+                TitleBlock(track, GlassColors.onArt, GlassColors.onArt2, titleSize = 17f)
             }
             Row(
-                GlanceModifier.background(GlassColors.onArtPill).cornerRadius(22.dp).padding(horizontal = 6.dp, vertical = 3.dp),
+                GlanceModifier.background(GlassColors.onArtPill).cornerRadius(dp(24f)).padding(horizontal = dp(6f), vertical = dp(3f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SideButton(R.drawable.ic_prev, GlassColors.onArt, actionRunCallback<PreviousAction>())
-                PlayButton(track.state == PlaybackState.PLAYING, 34.dp, GlassColors.onArt, GlassColors.onArtDark)
-                SideButton(R.drawable.ic_next, GlassColors.onArt, actionRunCallback<NextAction>())
+                SideButton(R.drawable.ic_prev, GlassColors.onArt, actionRunCallback<PreviousAction>(), 34f)
+                PlayButton(track.state == PlaybackState.PLAYING, 36f, GlassColors.onArt, GlassColors.onArtDark)
+                SideButton(R.drawable.ic_next, GlassColors.onArt, actionRunCallback<NextAction>(), 34f)
             }
         }
-        if (tall) Spacer(GlanceModifier.height(6.dp))
     }
 }
 
+/** About 4x2 and taller, no lyrics: the cover fills it, with title, progress and controls over it. */
 @Composable
-private fun CoverLarge(track: NowPlaying) {
-    Column(GlanceModifier.fillMaxSize().padding(14.dp)) {
+private fun CoverLarge(track: NowPlaying, data: WidgetData, roomy: Boolean) {
+    Column(GlanceModifier.fillMaxSize().padding(dp(14f))) {
         Row(GlanceModifier.fillMaxWidth()) {
             Chip(track.source.ifEmpty { "Now playing" })
             Spacer(GlanceModifier.defaultWeight())
-            Chip("No lyrics")
+            if (data.lyricsEnabled) Chip("No lyrics")
         }
         Spacer(GlanceModifier.defaultWeight())
-        TitleBlock(track, GlassColors.onArt, GlassColors.onArt2, titleSize = 20f, showAlbum = true)
-        Spacer(GlanceModifier.height(8.dp))
-        Progress(track, System.currentTimeMillis(), GlassColors.onArt, GlassColors.onArtChipBg, times = true, timeColor = GlassColors.onArt2)
-        Spacer(GlanceModifier.height(6.dp))
-        Controls(track.state == PlaybackState.PLAYING, GlassColors.onArt, GlassColors.onArt, GlassColors.onArtDark)
+        TitleBlock(track, GlassColors.onArt, GlassColors.onArt2, titleSize = 20f, showAlbum = roomy)
+        Spacer(GlanceModifier.height(dp(8f)))
+        ProgressBar(track, data.nowMs, onArt = true, times = roomy)
+        Spacer(GlanceModifier.height(dp(4f)))
+        Controls(track.state == PlaybackState.PLAYING, GlassColors.onArt, GlassColors.onArt, GlassColors.onArtDark, playSize = 40f, sideBox = 36f)
     }
 }
 

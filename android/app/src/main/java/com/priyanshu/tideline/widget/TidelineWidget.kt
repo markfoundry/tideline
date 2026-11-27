@@ -2,8 +2,6 @@ package com.priyanshu.tideline.widget
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
@@ -17,6 +15,7 @@ import androidx.glance.currentState
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricWindow
 import com.priyanshu.tideline.core.NowPlaying
+import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.data.TidelineStore
 
 /** Everything one draw of the widget needs, taken from the store at a single moment. */
@@ -26,14 +25,13 @@ data class WidgetData(
     val backdrop: Bitmap?,
     val lyrics: LyricWindow,
     val hasSyncedLyrics: Boolean,
+    val lyricsEnabled: Boolean,
     val nowMs: Long,
 )
 
 class TidelineWidget : GlanceAppWidget() {
-    // A few breakpoints, so resizing never wakes the app. The layout is picked from the bucket's size.
-    override val sizeMode = SizeMode.Responsive(
-        setOf(DpSize(110.dp, 110.dp), DpSize(250.dp, 110.dp), DpSize(250.dp, 160.dp), DpSize(250.dp, 200.dp)),
-    )
+    // The exact size the launcher gives each instance. The layout is chosen from it in WidgetContent.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         TidelineStore.init(context)
@@ -50,29 +48,18 @@ class TidelineWidget : GlanceAppWidget() {
             val track = TidelineStore.nowPlaying
             val version = track?.artVersion ?: -1L
             if (version != loadedVersion) {
-                art = decodeDownsampledWidgetBitmap(context, TidelineStore.artFile(context), 2, 250, 250)
-                backdrop = decodeDownsampledWidgetBitmap(context, TidelineStore.backdropFile(context), 2, 250, 250)
+                art = decodeDownsampledWidgetBitmap(context, TidelineStore.artFile(context), 2, ART_DP, ART_DP)
+                backdrop = decodeDownsampledWidgetBitmap(context, TidelineStore.backdropFile(context), 2, ART_DP, ART_DP)
                 loadedVersion = version
             }
-            val now = System.currentTimeMillis()
-            val lines = TidelineStore.syncedLines()
-            val index = track?.let { LyricTimeline.indexAt(it, lines, now) }
-            TidelineContent(
-                WidgetData(
-                    track = track,
-                    art = art,
-                    backdrop = backdrop,
-                    lyrics = LyricTimeline.window(lines, index, NEXT_LINES),
-                    hasSyncedLyrics = lines.isNotEmpty(),
-                    nowMs = now,
-                ),
-            )
+            TidelineContent(widgetData(context, track, art, backdrop, System.currentTimeMillis()))
         }
     }
 
     companion object {
         private val REVISION = longPreferencesKey("revision")
         private const val NEXT_LINES = 3
+        private const val ART_DP = 400
 
         /** Writes a new revision into every widget's state and redraws it. */
         suspend fun refresh(context: Context) {
@@ -83,6 +70,21 @@ class TidelineWidget : GlanceAppWidget() {
             }
         }
     }
+}
+
+/** Everything one draw needs, from the store's current state. Also used by the debug preview screen. */
+internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, backdrop: Bitmap?, nowMs: Long): WidgetData {
+    val lines = TidelineStore.syncedLines()
+    val index = track?.let { LyricTimeline.indexAt(it, lines, nowMs) }
+    return WidgetData(
+        track = track,
+        art = art,
+        backdrop = backdrop,
+        lyrics = LyricTimeline.window(lines, index, 3),
+        hasSyncedLyrics = lines.isNotEmpty(),
+        lyricsEnabled = Prefs.lyricsEnabled(context),
+        nowMs = nowMs,
+    )
 }
 
 class TidelineWidgetReceiver : GlanceAppWidgetReceiver() {

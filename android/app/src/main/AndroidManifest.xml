@@ -9,6 +9,11 @@
             <category android:name="android.intent.category.HOME" />
         </intent>
         <package android:name="com.spotify.music" />
+        <!-- "Any player" opens whichever app is playing; this lets us look up launchable apps without a broad permission. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

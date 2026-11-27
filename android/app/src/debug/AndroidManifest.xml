@@ -6,5 +6,9 @@
             android:name=".debug.FakePlayerActivity"
             android:exported="true"
             android:label="Tideline fake player" />
+        <activity
+            android:name=".debug.WidgetPreviewActivity"
+            android:exported="true"
+            android:label="Tideline widget preview" />
     </application>
 </manifest>
