@@ -22,7 +22,9 @@ android {
         release {
             // Personal sideload build: signed with the debug key so it installs. Never commit a keystore.
             signingConfig = signingConfigs.getByName("debug")
-            isMinifyEnabled = true
+            // Not minified on purpose: R8 strips constructors that WorkManager (used by Glance) and Room create by
+            // reflection, so widgets never leave the loading spinner. APK size does not matter for a sideload.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
