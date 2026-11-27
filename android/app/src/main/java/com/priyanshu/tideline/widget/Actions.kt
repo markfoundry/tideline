@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.media.PlayerControls
 import com.priyanshu.tideline.media.Transport
 
 // Glance creates these by reflection, so each needs a public no-argument constructor (kept in proguard-rules.pro).
@@ -15,10 +15,7 @@ import com.priyanshu.tideline.media.Transport
  */
 class PlayPauseAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        TidelineStore.init(context)
-        TidelineStore.togglePlayPause()
-        TidelineWidget.refresh(context)
-        Transport.playPause(context)
+        PlayerControls.togglePlayPause(context)
     }
 }
 

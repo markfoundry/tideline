@@ -5,6 +5,8 @@ import com.priyanshu.tideline.core.Json
 import com.priyanshu.tideline.core.LyricsFile
 import com.priyanshu.tideline.core.NowPlaying
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The state the widget draws. Held in memory and mirrored to files, so a widget callback that runs in a
@@ -21,6 +23,11 @@ object TidelineStore {
     var lyrics: LyricsFile? = null
         private set
 
+    private val revision = MutableStateFlow(0L)
+
+    /** Ticks on every change to [nowPlaying] or [lyrics], so a screen can re-read them. */
+    val changes: StateFlow<Long> get() = revision
+
     @Synchronized
     fun init(context: Context) {
         if (dir != null) return
@@ -36,6 +43,7 @@ object TidelineStore {
     @Synchronized
     fun setNowPlaying(value: NowPlaying?) {
         nowPlaying = value
+        revision.value += 1
         val file = dir?.let { File(it, NOW_FILE) } ?: return
         if (value == null) file.delete() else file.writeText(Json.encode(value))
     }
@@ -43,6 +51,7 @@ object TidelineStore {
     @Synchronized
     fun setLyrics(value: LyricsFile?) {
         lyrics = value
+        revision.value += 1
         val file = dir?.let { File(it, LYRICS_FILE) } ?: return
         if (value == null) file.delete() else file.writeText(Json.encode(value))
     }

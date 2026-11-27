@@ -3,11 +3,12 @@ package com.priyanshu.tideline.widget
 import androidx.compose.ui.graphics.Color
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider as FixedColorProvider
+import com.priyanshu.tideline.ui.Glass
 
 /** The same glass palette as the macOS app (Sources/TidelineUI/GlassTheme.swift), light and dark. */
 object GlassColors {
-    private val ink = Color(0xFF1C1730)
-    private val darkVeil = Color(0xFF171233)
+    private val ink = Glass.ink
+    private val darkVeil = Glass.darkVeil
 
     val fg = ColorProvider(day = ink, night = Color.White)
     val fg2 = ColorProvider(day = ink.copy(alpha = 0.62f), night = Color.White.copy(alpha = 0.68f))
