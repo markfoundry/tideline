@@ -30,18 +30,19 @@ final class SpotifyClient {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty
     }
 
+    // Avoid short variable names: `st` is a reserved word in AppleScript and fails to compile.
     private static let readSource = """
     tell application "Spotify"
-        set st to player state as string
-        if st is "stopped" then return "stopped"
-        set t to current track
-        set pos to round ((player position) * 1000)
-        set art to ""
+        set playerStatus to player state as string
+        if playerStatus is "stopped" then return "stopped"
+        set theTrack to current track
+        set positionMs to round ((player position) * 1000)
+        set artURL to ""
         try
-            set art to artwork url of t
+            set artURL to artwork url of theTrack
         end try
-        set head to st & tab & (id of t) & tab & (name of t) & tab & (artist of t)
-        return head & tab & (album of t) & tab & (duration of t) & tab & pos & tab & art
+        set headPart to playerStatus & tab & (id of theTrack) & tab & (name of theTrack) & tab & (artist of theTrack)
+        return headPart & tab & (album of theTrack) & tab & (duration of theTrack) & tab & positionMs & tab & artURL
     end tell
     """
 
