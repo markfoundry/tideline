@@ -5,6 +5,12 @@ public struct LyricWindow: Equatable {
     public var current: String?
     public var next: [String]
 
+    public init(previous: String? = nil, current: String? = nil, next: [String] = []) {
+        self.previous = previous
+        self.current = current
+        self.next = next
+    }
+
     public static let empty = LyricWindow(previous: nil, current: nil, next: [])
 }
 
@@ -35,6 +41,11 @@ public enum LyricTimeline {
 public struct PlannedEntry: Equatable {
     public var date: Date
     public var lineIndex: Int?
+
+    public init(date: Date, lineIndex: Int?) {
+        self.date = date
+        self.lineIndex = lineIndex
+    }
 }
 
 /// Decides which widget timeline entries to schedule. One entry now, then one per lyric line
