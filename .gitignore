@@ -1,0 +1,9 @@
+build/
+DerivedData/
+.build/
+.swiftpm/
+tmp/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+Tideline.xcodeproj/
