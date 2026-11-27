@@ -20,6 +20,15 @@ final class PlaybackModel: ObservableObject {
     private var lyricsTask: Task<Void, Never>?
     private var artTask: Task<Void, Never>?
 
+    init() {}
+
+    /// For the preview tool: a model with fixed state that never talks to Spotify.
+    init(preview nowPlaying: NowPlaying, lyrics: LyricsFile?, art: NSImage?) {
+        self.nowPlaying = nowPlaying
+        self.lyrics = lyrics
+        self.art = art
+    }
+
     // MARK: lifecycle
 
     func start() {

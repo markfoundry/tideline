@@ -10,9 +10,11 @@ private func clock(_ ms: Int) -> String {
 struct PanelView: View {
     @ObservedObject var model: PlaybackModel
 
+    static let size = CGSize(width: 364, height: 440)
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        ZStack {
-            backdrop
+        Group {
             if let track = model.nowPlaying {
                 VStack(alignment: .leading, spacing: 10) {
                     header(track)
@@ -25,18 +27,25 @@ struct PanelView: View {
                 emptyState
             }
         }
-        .frame(width: 364, height: 440)
+        .frame(width: Self.size.width, height: Self.size.height)
+        // A background never changes the layout size. As a ZStack sibling the oversized art image
+        // widened the panel and pushed the content off the left edge.
+        .background { backdrop }
+        .clipped()
     }
 
     private var backdrop: some View {
         ZStack {
             if let art = model.art {
-                Image(nsImage: art).resizable().scaledToFill().blur(radius: 40).saturation(1.5)
+                Image(nsImage: art).resizable().scaledToFill()
+                    .frame(width: Self.size.width, height: Self.size.height)
+                    .scaleEffect(1.25).blur(radius: 40).saturation(1.5)
             } else {
                 LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
             }
             Rectangle().fill(.ultraThinMaterial)
         }
+        .frame(width: Self.size.width, height: Self.size.height)
         .clipped()
     }
 
@@ -64,7 +73,7 @@ struct PanelView: View {
     private func progress(_ track: NowPlaying) -> some View {
         TimelineView(.animation(minimumInterval: 0.5, paused: track.state != .playing)) { context in
             VStack(spacing: 4) {
-                ProgressView(value: track.fraction(at: context.date)).progressViewStyle(.linear).tint(.primary)
+                ProgressBar(fraction: track.fraction(at: context.date))
                 HStack {
                     Text(clock(track.positionMs(at: context.date)))
                     Spacer()
@@ -82,7 +91,8 @@ struct PanelView: View {
             Button { model.send("playpause") } label: {
                 Image(systemName: track.state == .playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18)).frame(width: 42, height: 42)
-                    .background(Circle().fill(.primary)).foregroundStyle(.background)
+                    .background(Circle().fill(Color.primary))
+                    .foregroundStyle(scheme == .dark ? Color(white: 0.1) : Color.white)
             }
             .buttonStyle(.plain)
             control("forward.fill", size: 20) { model.send("next track") }
@@ -104,6 +114,20 @@ struct PanelView: View {
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(30)
+    }
+}
+
+private struct ProgressBar: View {
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.18))
+                Capsule().fill(Color.primary).frame(width: proxy.size.width * min(max(fraction, 0), 1))
+            }
+        }
+        .frame(height: 4)
     }
 }
 
