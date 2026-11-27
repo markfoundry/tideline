@@ -1,0 +1,93 @@
+import AppKit
+import os
+import TidelineCore
+
+struct SpotifyReading: Equatable {
+    var trackID: String
+    var title: String
+    var artist: String
+    var album: String
+    var durationMs: Int
+    var positionMs: Int
+    var state: PlaybackState
+    var artworkURL: URL?
+}
+
+enum SpotifyError: Error {
+    case notAuthorized
+    case script(String)
+}
+
+/// Talks to the Spotify desktop app over AppleScript. All scripting runs on one serial queue
+/// (NSAppleScript is not thread-safe) and nothing is sent unless Spotify is already running,
+/// because a `tell` would otherwise launch it.
+final class SpotifyClient {
+    static let bundleID = "com.spotify.client"
+    private let queue = DispatchQueue(label: "com.priyanshu.tideline.applescript")
+    private let log = Logger(subsystem: "com.priyanshu.tideline", category: "spotify")
+
+    var isRunning: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty
+    }
+
+    private static let readSource = """
+    tell application "Spotify"
+        set st to player state as string
+        if st is "stopped" then return "stopped"
+        set t to current track
+        set pos to round ((player position) * 1000)
+        set art to ""
+        try
+            set art to artwork url of t
+        end try
+        set head to st & tab & (id of t) & tab & (name of t) & tab & (artist of t)
+        return head & tab & (album of t) & tab & (duration of t) & tab & pos & tab & art
+    end tell
+    """
+
+    /// Calls back on the main queue. `.success(nil)` means Spotify is closed or stopped.
+    func read(completion: @escaping (Result<SpotifyReading?, SpotifyError>) -> Void) {
+        guard isRunning else { return completion(.success(nil)) }
+        queue.async {
+            let result = self.readSync()
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    func command(_ verb: String) {
+        guard isRunning else { return }
+        queue.async { _ = self.run("tell application \"Spotify\" to \(verb)") }
+    }
+
+    func seek(toMs ms: Int) {
+        command("set player position to \(Double(ms) / 1000.0)")
+    }
+
+    private func readSync() -> Result<SpotifyReading?, SpotifyError> {
+        switch run(Self.readSource) {
+        case .failure(let error): return .failure(error)
+        case .success(let text):
+            if text == "stopped" { return .success(nil) }
+            let parts = text.components(separatedBy: "\t")
+            guard parts.count == 8, let duration = Int(parts[5]), let position = Int(parts[6]) else {
+                log.error("SpotifyClient.readSync: unexpected reply \(text, privacy: .private)")
+                return .failure(.script("unexpected reply"))
+            }
+            let state = PlaybackState(rawValue: parts[0]) ?? .paused
+            return .success(SpotifyReading(trackID: parts[1], title: parts[2], artist: parts[3], album: parts[4],
+                                           durationMs: duration, positionMs: position, state: state,
+                                           artworkURL: URL(string: parts[7])))
+        }
+    }
+
+    private func run(_ source: String) -> Result<String, SpotifyError> {
+        var errorInfo: NSDictionary?
+        let descriptor = NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
+        if let errorInfo {
+            let code = errorInfo[NSAppleScript.errorNumber] as? Int ?? 0
+            log.error("SpotifyClient.run: AppleScript error code=\(code)")
+            return .failure(code == -1743 ? .notAuthorized : .script("AppleScript error \(code)"))
+        }
+        return .success(descriptor?.stringValue ?? "")
+    }
+}
