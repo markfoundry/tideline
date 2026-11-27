@@ -1,0 +1,135 @@
+package com.priyanshu.tideline.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+class SettingsState(
+    val accessGranted: Boolean,
+    val anyPlayer: Boolean,
+    /** Android 13+ blocks notification access for sideloaded apps until "Allow restricted settings" is ticked. */
+    val showRestrictedHelp: Boolean,
+    val canPinWidget: Boolean,
+)
+
+class SettingsActions(
+    val onOpenAccess: () -> Unit,
+    val onOpenAppInfo: () -> Unit,
+    val onOpenBattery: () -> Unit,
+    val onAnyPlayer: (Boolean) -> Unit,
+    val onAddWidget: () -> Unit,
+    val onOpenLyrics: () -> Unit,
+)
+
+@Composable
+fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
+    val dark = isSystemInDarkTheme()
+    Column(
+        Modifier.fillMaxSize().background(Glass.base(dark)).systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("Tideline", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        Text(
+            "Spotify on your home screen, with synced lyrics.",
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), fontSize = 15.sp,
+        )
+
+        Section(
+            title = "Notification access",
+            badge = if (state.accessGranted) "On" else "Off",
+            body = "Android only shows what is playing to apps with notification access. Tideline uses it for media " +
+                "sessions only: it does not read, store or send your notifications.",
+        ) {
+            if (!state.accessGranted && state.showRestrictedHelp) {
+                Text(
+                    "If the switch is greyed out: open App info, tap the three dots at the top right, choose " +
+                        "Allow restricted settings, then come back here.",
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+                OutlinedButton(onClick = actions.onOpenAppInfo, Modifier.fillMaxWidth()) { Text("Open App info") }
+            }
+            if (state.accessGranted) {
+                OutlinedButton(onClick = actions.onOpenAccess, Modifier.fillMaxWidth()) { Text("Open access settings") }
+            } else {
+                Button(onClick = actions.onOpenAccess, Modifier.fillMaxWidth()) { Text("Grant access") }
+            }
+        }
+
+        Section(
+            title = "Player",
+            body = "Spotify only by default. Turn this on to also follow YouTube Music, a browser or any other app " +
+                "that shows media controls.",
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Any player", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = state.anyPlayer, onCheckedChange = actions.onAnyPlayer)
+            }
+        }
+
+        Section(
+            title = "Keep it running",
+            body = "Samsung and some other brands stop background apps, which freezes the widget. Set Tideline to " +
+                "Unrestricted: Settings, Apps, Tideline, Battery.",
+        ) {
+            OutlinedButton(onClick = actions.onOpenBattery, Modifier.fillMaxWidth()) { Text("Battery settings") }
+        }
+
+        Section(
+            title = "Widget",
+            body = if (state.canPinWidget) "Add the widget to your home screen. Resize it for more lyrics."
+            else "Touch and hold the home screen, choose Widgets, then Tideline.",
+        ) {
+            if (state.canPinWidget) Button(onClick = actions.onAddWidget, Modifier.fillMaxWidth()) { Text("Add widget") }
+            OutlinedButton(onClick = actions.onOpenLyrics, Modifier.fillMaxWidth()) { Text("Open lyrics screen") }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun Section(title: String, body: String, badge: String? = null, content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                badge?.let {
+                    Text(
+                        it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (it == "On") androidx.compose.ui.graphics.Color(0xFF1B8F4A) else MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f))
+            content()
+        }
+    }
+}

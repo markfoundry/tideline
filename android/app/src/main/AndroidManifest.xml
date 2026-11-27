@@ -8,6 +8,7 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <package android:name="com.spotify.music" />
     </queries>
 
     <application
@@ -26,6 +27,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.LyricsActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <receiver
             android:name=".widget.TidelineWidgetReceiver"
