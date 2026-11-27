@@ -7,3 +7,10 @@ tmp/
 xcuserdata/
 .DS_Store
 Tideline.xcodeproj/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+captures/
