@@ -2,10 +2,14 @@ package com.priyanshu.tideline
 
 import android.content.Context
 
+/** ART: cover art fills the widget. CLEAN: a plain card that follows light and dark mode. */
+enum class WidgetStyle { ART, CLEAN }
+
 object Prefs {
     private const val FILE = "tideline"
     private const val ANY_PLAYER = "anyPlayer"
     private const val LYRICS = "lyrics"
+    private const val STYLE = "widgetStyle"
 
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -17,6 +21,13 @@ object Prefs {
 
     fun setLyricsEnabled(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(LYRICS, value).apply()
+    }
+
+    fun widgetStyle(context: Context): WidgetStyle =
+        runCatching { WidgetStyle.valueOf(prefs(context).getString(STYLE, null).orEmpty()) }.getOrDefault(WidgetStyle.ART)
+
+    fun setWidgetStyle(context: Context, style: WidgetStyle) {
+        prefs(context).edit().putString(STYLE, style.name).apply()
     }
 
     fun setAnyPlayer(context: Context, value: Boolean) {

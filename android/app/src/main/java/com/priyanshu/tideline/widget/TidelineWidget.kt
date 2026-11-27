@@ -16,6 +16,7 @@ import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricWindow
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.Prefs
+import com.priyanshu.tideline.WidgetStyle
 import com.priyanshu.tideline.data.TidelineStore
 
 /** Everything one draw of the widget needs, taken from the store at a single moment. */
@@ -26,6 +27,7 @@ data class WidgetData(
     val lyrics: LyricWindow,
     val hasSyncedLyrics: Boolean,
     val lyricsEnabled: Boolean,
+    val style: WidgetStyle,
     val nowMs: Long,
 )
 
@@ -83,6 +85,7 @@ internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, back
         lyrics = LyricTimeline.window(lines, index, 3),
         hasSyncedLyrics = lines.isNotEmpty(),
         lyricsEnabled = Prefs.lyricsEnabled(context),
+        style = Prefs.widgetStyle(context),
         nowMs = nowMs,
     )
 }

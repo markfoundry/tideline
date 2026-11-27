@@ -27,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.priyanshu.tideline.WidgetStyle
 
 class SettingsState(
     val accessGranted: Boolean,
     val anyPlayer: Boolean,
     val lyrics: Boolean,
+    val style: WidgetStyle,
     /** Android 13+ blocks notification access for sideloaded apps until "Allow restricted settings" is ticked. */
     val showRestrictedHelp: Boolean,
     val canPinWidget: Boolean,
@@ -43,6 +45,7 @@ class SettingsActions(
     val onOpenBattery: () -> Unit,
     val onAnyPlayer: (Boolean) -> Unit,
     val onLyrics: (Boolean) -> Unit,
+    val onStyle: (WidgetStyle) -> Unit,
     val onAddWidget: () -> Unit,
     val onOpenLyrics: () -> Unit,
 )
@@ -101,6 +104,21 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Show lyrics", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Switch(checked = state.lyrics, onCheckedChange = actions.onLyrics)
+            }
+        }
+
+        Section(
+            title = "Widget style",
+            body = "Art: the cover fills the widget. Clean: a plain card that follows light and dark mode.",
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(WidgetStyle.ART to "Art", WidgetStyle.CLEAN to "Clean").forEach { (value, label) ->
+                    if (state.style == value) {
+                        Button(onClick = { actions.onStyle(value) }, Modifier.weight(1f)) { Text(label) }
+                    } else {
+                        OutlinedButton(onClick = { actions.onStyle(value) }, Modifier.weight(1f)) { Text(label) }
+                    }
+                }
             }
         }
 

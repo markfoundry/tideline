@@ -22,7 +22,10 @@ import com.priyanshu.tideline.ui.SettingsActions
 import com.priyanshu.tideline.ui.SettingsScreen
 import com.priyanshu.tideline.ui.SettingsState
 import com.priyanshu.tideline.ui.TidelineTheme
+import com.priyanshu.tideline.widget.TidelineWidget
 import com.priyanshu.tideline.widget.TidelineWidgetReceiver
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /** Setup and settings: notification access, player choice, battery hint and adding the widget. */
 class MainActivity : ComponentActivity() {
@@ -30,12 +33,14 @@ class MainActivity : ComponentActivity() {
     private var resumes by mutableIntStateOf(0)
     private var anyPlayer by mutableStateOf(false)
     private var lyrics by mutableStateOf(true)
+    private var style by mutableStateOf(WidgetStyle.ART)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
+        style = Prefs.widgetStyle(this)
         val actions = SettingsActions(
             onOpenAccess = { NotificationAccess.openSettings(this) },
             onOpenAppInfo = { startActivity(appInfoIntent()) },
@@ -50,6 +55,11 @@ class MainActivity : ComponentActivity() {
                 Prefs.setLyricsEnabled(this, value)
                 TrackerHolder.tracker?.onLyricsSettingChanged()
             },
+            onStyle = { value ->
+                style = value
+                Prefs.setWidgetStyle(this, value)
+                lifecycleScope.launch { TidelineWidget.refresh(applicationContext) }
+            },
             onAddWidget = ::pinWidget,
             onOpenLyrics = { startActivity(Intent(this, LyricsActivity::class.java)) },
         )
@@ -62,6 +72,7 @@ class MainActivity : ComponentActivity() {
                         accessGranted = granted,
                         anyPlayer = anyPlayer,
                         lyrics = lyrics,
+                        style = style,
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported,
                     ),

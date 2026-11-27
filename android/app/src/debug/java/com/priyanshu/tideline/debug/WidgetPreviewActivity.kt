@@ -34,6 +34,7 @@ class WidgetPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TidelineStore.init(this)
+        intent.getStringExtra("style")?.let { com.priyanshu.tideline.Prefs.setWidgetStyle(this, com.priyanshu.tideline.WidgetStyle.valueOf(it)) }
         val ratio = intent.getFloatExtra("ratio", 0.8333f)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
