@@ -2,13 +2,14 @@
 
 The Android version of Tideline: a Spotify home-screen widget with track info, controls and synced lyrics, plus a full-screen lyrics view. Same glass look and the same lyrics source ([LRCLIB](https://lrclib.net)) as the Mac app.
 
-![widget](../docs/android-widget-large.png)
-![cover widget](../docs/android-widget-cover.png)
+![art style](../docs/android-style-art.png)
+![clean style, light](../docs/android-style-clean-light.png)
+![clean style, dark](../docs/android-style-clean-dark.png)
 
-- **Widget** (small, medium, large): art, title, artist, progress, previous / play-pause / next, and the current lyric line (large shows the lines around it). Tracks with no synced lyrics get a full-bleed cover layout instead of an empty area.
+- **Widget** in two styles you pick in settings, each for 2x2, 4x2 and 4x1: **Art** (the cover fills the card, title with a round play button, a hairline progress line with a tick) and **Clean** (a plain white or black card that follows light and dark mode, thin bar with times, big glyph controls). The current lyric line shows on the wide sizes when lyrics are on.
 - **Tap the widget** to open Spotify (or whichever player it is showing).
 - **Lyrics screen**: open it from the app. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
-- **Settings** (the app icon): notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), battery hint, add-widget button.
+- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), battery hint, add-widget button.
 
 ![lyrics](../docs/android-lyrics.png)
 
@@ -63,7 +64,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget). On an emulator, grant the listener first:
   `adb shell cmd notification allow_listener com.priyanshu.tideline/com.priyanshu.tideline.media.NowPlayingListener`.
 - `WidgetPreviewActivity` (debug) draws the widget at the sizes a Galaxy S24 reports (2x2, 4x2, 4x1, 4x3), scaled the way One UI does, so you can iterate on an emulator: run the fake player, then
-  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.WidgetPreviewActivity` (try `adb shell settings put system font_scale 0.8` first, and `--ez lyrics false` on the fake player for the lyrics-off look).
+  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.WidgetPreviewActivity` (try `adb shell settings put system font_scale 0.8` first; add `--es style ART` or `CLEAN` to pick the style, `--ez lyrics false` on the fake player for the lyrics-off look, and `adb shell cmd uimode night yes` for dark).
 - Release is **not minified** on purpose. R8 strips constructors that WorkManager (used by Glance) and Room create by reflection, and the widget then never leaves its loading spinner. The keep rules are in `app/proguard-rules.pro` if you want to try again.
 - Glance gotchas that cost time: during an active session `update()` does not re-run `provideGlance`, so the widget reads a revision key from its state and `refresh()` bumps it. `ActionCallback` classes need a public no-argument constructor.
 
