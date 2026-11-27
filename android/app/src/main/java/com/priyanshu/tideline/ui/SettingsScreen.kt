@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 class SettingsState(
     val accessGranted: Boolean,
     val anyPlayer: Boolean,
+    val lyrics: Boolean,
     /** Android 13+ blocks notification access for sideloaded apps until "Allow restricted settings" is ticked. */
     val showRestrictedHelp: Boolean,
     val canPinWidget: Boolean,
@@ -41,6 +42,7 @@ class SettingsActions(
     val onOpenAppInfo: () -> Unit,
     val onOpenBattery: () -> Unit,
     val onAnyPlayer: (Boolean) -> Unit,
+    val onLyrics: (Boolean) -> Unit,
     val onAddWidget: () -> Unit,
     val onOpenLyrics: () -> Unit,
 )
@@ -92,6 +94,17 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
         }
 
         Section(
+            title = "Lyrics",
+            body = "Synced lyrics from LRCLIB in the widget and on the lyrics screen. Off: nothing is fetched and the " +
+                "cover art fills the widget instead.",
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Show lyrics", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = state.lyrics, onCheckedChange = actions.onLyrics)
+            }
+        }
+
+        Section(
             title = "Keep it running",
             body = "Samsung and some other brands stop background apps, which freezes the widget. Set Tideline to " +
                 "Unrestricted: Settings, Apps, Tideline, Battery.",
@@ -101,7 +114,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
 
         Section(
             title = "Widget",
-            body = if (state.canPinWidget) "Add the widget to your home screen. Resize it for more lyrics."
+            body = if (state.canPinWidget) "Add the widget to your home screen. Tapping it opens Spotify."
             else "Touch and hold the home screen, choose Widgets, then Tideline.",
         ) {
             if (state.canPinWidget) Button(onClick = actions.onAddWidget, Modifier.fillMaxWidth()) { Text("Add widget") }

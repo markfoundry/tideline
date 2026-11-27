@@ -171,6 +171,7 @@ class MediaTracker(context: Context) {
             positionMs = position, positionAtMs = anchor, state = state,
             speed = playback.playbackSpeed.takeIf { it > 0f } ?: 1f,
             source = appLabel(controller.packageName),
+            sourcePackage = controller.packageName,
             artVersion = if (sameTrack) previous.artVersion else 0,
         )
         val drift = if (sameTrack) kotlin.math.abs(next.positionMs - previous.positionAt(anchor)) else 0
@@ -231,8 +232,26 @@ class MediaTracker(context: Context) {
         }
     }
 
+    /** Called when the lyrics switch changes: fetch for the current track, or drop what we have. */
+    fun onLyricsSettingChanged() {
+        val track = TidelineStore.nowPlaying
+        if (Prefs.lyricsEnabled(app) && track != null) {
+            loadLyrics(track)
+        } else {
+            lyricsJob?.cancel()
+            TidelineStore.setLyrics(null)
+            updateWidget()
+        }
+    }
+
     private fun loadLyrics(track: NowPlaying) {
         lyricsJob?.cancel()
+        if (!Prefs.lyricsEnabled(app)) {
+            awaitingLyrics = false
+            TidelineStore.setLyrics(null)
+            publishWhenReady()
+            return
+        }
         lyricsJob = scope.launch {
             val file: LyricsFile = lyricsRepository.lyrics(track)
             if (TidelineStore.nowPlaying?.trackId != track.trackId) return@launch

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.R
 import com.priyanshu.tideline.core.LyricLine
 import com.priyanshu.tideline.core.LyricTimeline
@@ -104,7 +105,7 @@ fun LyricsScreen(now: State<Long>, accessGranted: Boolean, actions: LyricsAction
                     if (lines.isNotEmpty()) {
                         key(track.trackId) { LyricsList(track, lines, now, dark, actions.onSeek) }
                     } else {
-                        CoverArt(art, dark)
+                        CoverArt(art, dark, lyricsOn = Prefs.lyricsEnabled(context))
                     }
                 }
                 Progress(track, now, dark, actions.onSeek)
@@ -153,14 +154,17 @@ private fun ArtThumb(art: ImageBitmap?, size: Int) {
 }
 
 @Composable
-private fun CoverArt(art: ImageBitmap?, dark: Boolean) {
+private fun CoverArt(art: ImageBitmap?, dark: Boolean, lyricsOn: Boolean) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         val shape = RoundedCornerShape(28.dp)
         val modifier = Modifier.fillMaxWidth(0.86f).aspectRatio(1f).clip(shape)
         if (art != null) Image(art, null, modifier, contentScale = ContentScale.Crop)
         else Image(painterResource(R.drawable.art_placeholder), null, modifier, contentScale = ContentScale.Crop)
         Spacer(Modifier.height(16.dp))
-        Text("No synced lyrics for this track", color = Glass.fg2(dark), fontSize = 13.sp)
+        Text(
+            if (lyricsOn) "No synced lyrics for this track" else "Lyrics are off. Turn them on in Tideline settings.",
+            color = Glass.fg2(dark), fontSize = 13.sp,
+        )
     }
 }
 

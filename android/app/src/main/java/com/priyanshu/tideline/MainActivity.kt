@@ -29,11 +29,13 @@ class MainActivity : ComponentActivity() {
     // Bumped in onResume so the access status is re-read after the user comes back from system settings.
     private var resumes by mutableIntStateOf(0)
     private var anyPlayer by mutableStateOf(false)
+    private var lyrics by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         anyPlayer = Prefs.anyPlayer(this)
+        lyrics = Prefs.lyricsEnabled(this)
         val actions = SettingsActions(
             onOpenAccess = { NotificationAccess.openSettings(this) },
             onOpenAppInfo = { startActivity(appInfoIntent()) },
@@ -42,6 +44,11 @@ class MainActivity : ComponentActivity() {
                 anyPlayer = value
                 Prefs.setAnyPlayer(this, value)
                 TrackerHolder.tracker?.reselect()
+            },
+            onLyrics = { value ->
+                lyrics = value
+                Prefs.setLyricsEnabled(this, value)
+                TrackerHolder.tracker?.onLyricsSettingChanged()
             },
             onAddWidget = ::pinWidget,
             onOpenLyrics = { startActivity(Intent(this, LyricsActivity::class.java)) },
@@ -54,6 +61,7 @@ class MainActivity : ComponentActivity() {
                     SettingsState(
                         accessGranted = granted,
                         anyPlayer = anyPlayer,
+                        lyrics = lyrics,
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported,
                     ),

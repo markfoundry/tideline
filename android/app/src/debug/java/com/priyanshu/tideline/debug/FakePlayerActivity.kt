@@ -64,6 +64,10 @@ class FakePlayerActivity : Activity() {
             isActive = true
         }
         publishState()
+        if (intent.hasExtra("lyrics")) {
+            Prefs.setLyricsEnabled(this, intent.getBooleanExtra("lyrics", true))
+            com.priyanshu.tideline.media.TrackerHolder.tracker?.onLyricsSettingChanged()
+        }
         if (intent.getBooleanExtra("pin", false)) {
             val manager = AppWidgetManager.getInstance(this)
             val pinned = manager.requestPinAppWidget(ComponentName(this, TidelineWidgetReceiver::class.java), null, null)
