@@ -6,8 +6,9 @@ The Android version of Tideline: a Spotify home-screen widget with track info, c
 ![cover widget](../docs/android-widget-cover.png)
 
 - **Widget** (small, medium, large): art, title, artist, progress, previous / play-pause / next, and the current lyric line (large shows the lines around it). Tracks with no synced lyrics get a full-bleed cover layout instead of an empty area.
-- **Lyrics screen**: tap the widget. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
-- **Settings** (the app icon): notification access status, "any player" switch (Spotify only by default), battery hint, add-widget button.
+- **Tap the widget** to open Spotify (or whichever player it is showing).
+- **Lyrics screen**: open it from the app. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
+- **Settings** (the app icon): notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), battery hint, add-widget button.
 
 ![lyrics](../docs/android-lyrics.png)
 
@@ -44,6 +45,7 @@ Then on the phone, once:
 
 ## Limits
 
+- Samsung One UI reports a widget bigger than it shows it (`hsResizeRatio`, 0.83 on a Galaxy S24) and honours the font-size setting inside it. The layout undoes both, so sizes are what you see. Other launchers report real sizes.
 - A widget is a set of images, not a live view: it cannot animate or blur. The lyric line changes, it does not glide. The lyrics screen does glide.
 - Spotify only by default. "Any player" in settings also follows YouTube Music, browsers and others, but lyric matching depends on the app reporting a clean title and artist.
 - Spotify's ad breaks report odd metadata, so the widget may show the ad until the next song.
@@ -60,6 +62,8 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 - The debug build has `FakePlayerActivity`, which publishes a fake media session so you can see the widget with no Spotify:
   `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget). On an emulator, grant the listener first:
   `adb shell cmd notification allow_listener com.priyanshu.tideline/com.priyanshu.tideline.media.NowPlayingListener`.
+- `WidgetPreviewActivity` (debug) draws the widget at the sizes a Galaxy S24 reports (2x2, 4x2, 4x1, 4x3), scaled the way One UI does, so you can iterate on an emulator: run the fake player, then
+  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.WidgetPreviewActivity` (try `adb shell settings put system font_scale 0.8` first, and `--ez lyrics false` on the fake player for the lyrics-off look).
 - Release is **not minified** on purpose. R8 strips constructors that WorkManager (used by Glance) and Room create by reflection, and the widget then never leaves its loading spinner. The keep rules are in `app/proguard-rules.pro` if you want to try again.
 - Glance gotchas that cost time: during an active session `update()` does not re-run `provideGlance`, so the widget reads a revision key from its state and `refresh()` bumps it. `ActionCallback` classes need a public no-argument constructor.
 
