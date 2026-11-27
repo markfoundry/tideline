@@ -23,7 +23,11 @@ Then:
 
 1. When macOS asks whether Tideline may control Spotify, allow it (System Settings > Privacy & Security > Automation).
 2. Click the date and time, choose **Edit Widgets**, find **Tideline** and add it.
-3. Optional: right-click the menu bar icon > **Launch at login**.
+3. Optional: right-click the menu bar icon for **Launch at login**.
+
+### Menu bar icon
+
+macOS already has media controls in the menu bar, so the Tideline icon is optional. Right-click it and untick **Show in menu bar** (or use the settings window). The widget keeps working. To bring the icon back, open Tideline again from Spotlight or Applications: that opens a small settings window with the toggle, launch at login, and an **Open lyrics window** button, so you can still use the lyrics panel while the icon is hidden.
 
 The build is ad-hoc signed, so no Apple ID is needed. After a rebuild macOS may ask for the Automation permission again (the grant is tied to the signature). With a team: `DEVELOPMENT_TEAM=XXXXXXXXXX CODE_SIGN_IDENTITY="Apple Development" scripts/install.sh`.
 
@@ -43,9 +47,13 @@ The widget is sandboxed and cannot script Spotify or fetch images, so the host a
 
 - No scrolling, sliders or smooth animation in widgets. Lyric lines advance on scheduled timeline entries, which can drift by a second or two, and a seek needs a reload. The panel has no such limits.
 - The progress bar and time labels tick by themselves (system timers); everything else updates on Spotify events.
+- Play/pause updates the widget instantly: the widget flips the state itself and the app confirms with Spotify afterwards. When a track has no lyrics, the widget uses the cover art as a full-bleed layout instead of an empty lyrics area.
+- Lyric lines in the widget slide and fade between entries on a best-effort basis (WidgetKit decides how entry changes animate). The panel scrolls smoothly.
 - If the host app is not running, the widget buttons do nothing. Use launch at login.
 
 ## Develop
+
+The widget and the panel share one look (`Sources/TidelineUI`: palette, backdrop, art, buttons, type), so change the theme there once.
 
 ```sh
 swift test               # core: LRC parser, lyric timeline planner, store
