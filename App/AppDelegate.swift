@@ -37,6 +37,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.stop()
     }
 
+    /// A tap on the widget (outside its buttons) arrives here as tideline://open-spotify.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "tideline" && url.host == "open-spotify" {
+            SpotifyClient.openApp()
+        }
+    }
+
     /// Opening Tideline again (Spotlight, Applications) shows settings. With the icon hidden and no Dock
     /// icon, this is the only way back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

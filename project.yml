@@ -36,6 +36,10 @@ targets:
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
         NSPrincipalClass: NSApplication
+        CFBundleURLTypes:
+          - CFBundleURLName: com.priyanshu.tideline
+            CFBundleURLSchemes:
+              - tideline
         NSAppleEventsUsageDescription: Tideline asks Spotify for the current track and sends play, pause, next and previous.
     entitlements:
       path: App/Tideline.entitlements

@@ -10,6 +10,7 @@ final class PlaybackModel: ObservableObject {
     @Published private(set) var lyrics: LyricsFile?
     @Published private(set) var art: NSImage?
     @Published private(set) var accessDenied = false
+    @Published private(set) var lyricsEnabled = Store.readSettings().lyricsEnabled
 
     static let widgetKind = "TidelineNowPlaying"
     /// How long a new track waits for its art and lyrics before the widget is updated anyway.
@@ -80,6 +81,7 @@ final class PlaybackModel: ObservableObject {
         case .playPause: togglePlayPause()
         case .next: skip("next track")
         case .previous: skip("previous track")
+        case .lyrics: applyLyricsSetting()
         case .ping: break
         }
     }
@@ -100,6 +102,31 @@ final class PlaybackModel: ObservableObject {
     func skip(_ verb: String) {
         client.command(verb)
         scheduleSettleReads()
+    }
+
+    /// The panel's switch. The widget's button writes the same file and posts a command instead.
+    func setLyricsEnabled(_ value: Bool) {
+        Store.writeSettings(TidelineSettings(lyricsEnabled: value))
+        applyLyricsSetting()
+    }
+
+    /// Reads the switch from settings.json and starts or stops fetching lyrics to match.
+    private func applyLyricsSetting() {
+        let enabled = Store.readSettings().lyricsEnabled
+        guard enabled != lyricsEnabled else { return WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind) }
+        lyricsEnabled = enabled
+        log.info("PlaybackModel.applyLyricsSetting: lyricsEnabled=\(enabled)")
+        if enabled {
+            if holding { awaitingLyrics = true }
+            if let track = nowPlaying { loadLyrics(for: track) }
+        } else {
+            lyricsTask?.cancel()
+            lyrics = nil
+            awaitingLyrics = false
+            try? FileManager.default.removeItem(at: TidelinePaths.lyricsFile)
+            if holding { publishWhenReady() }
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
     }
 
     func seek(toMs ms: Int) {
@@ -178,12 +205,12 @@ final class PlaybackModel: ObservableObject {
     private func beginTrack(_ track: NowPlaying, artworkURL: URL?) {
         lyrics = nil
         art = track.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
-        awaitingLyrics = true
+        awaitingLyrics = lyricsEnabled
         awaitingArt = artworkURL != nil && track.artFile == nil
         holding = true
         holdToken += 1
         let token = holdToken
-        loadLyrics(for: track)
+        if lyricsEnabled { loadLyrics(for: track) }
         if awaitingArt { loadArt(from: artworkURL) }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdTimeout) { [weak self] in self?.endHold(token) }
         scheduleSettleReads()
@@ -256,7 +283,7 @@ final class PlaybackModel: ObservableObject {
 
     @MainActor
     private func finishLyrics(_ file: LyricsFile, trackID: String) {
-        guard !Task.isCancelled, nowPlaying?.trackID == trackID else { return }
+        guard !Task.isCancelled, lyricsEnabled, nowPlaying?.trackID == trackID else { return }
         awaitingLyrics = false
         lyrics = file
         try? Store.write(file, to: TidelinePaths.lyricsFile)

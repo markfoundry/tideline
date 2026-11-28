@@ -37,19 +37,26 @@ struct PanelView: View {
         .clipped()
     }
 
-    /// Clicking the art, title or source tag opens Spotify.
+    /// Clicking the art or title opens Spotify. The lyrics switch sits beside the source tag.
     private func header(_ track: NowPlaying) -> some View {
-        Button(action: SpotifyClient.openApp) {
-            HStack(spacing: 12) {
-                ArtworkImage(art: model.art, size: 46, radius: 11)
-                TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
-                Spacer(minLength: 0)
-                SourceTag(palette: palette)
+        HStack(spacing: 12) {
+            Button(action: SpotifyClient.openApp) {
+                HStack(spacing: 12) {
+                    ArtworkImage(art: model.art, size: 46, radius: 11)
+                    TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .help("Open Spotify")
+            SourceTag(palette: palette)
+            Button { model.setLyricsEnabled(!model.lyricsEnabled) } label: {
+                LyricsToggleFace(enabled: model.lyricsEnabled, palette: palette)
+            }
+            .buttonStyle(.plain)
+            .help(model.lyricsEnabled ? "Turn lyrics off" : "Turn lyrics on")
         }
-        .buttonStyle(.plain)
-        .help("Open Spotify")
     }
 
     private func progress(_ track: NowPlaying) -> some View {
@@ -106,6 +113,7 @@ private struct LyricsArea: View {
     }
 
     private var mode: Mode {
+        if !model.lyricsEnabled { return .cover("Lyrics are off") }
         guard let lyrics = model.lyrics else { return .cover("Looking for lyrics…") }
         if lyrics.instrumental { return .cover("Instrumental") }
         if lyrics.lines.isEmpty { return .cover("No lyrics for this track") }
