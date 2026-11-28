@@ -40,7 +40,7 @@ scripts/install.sh uninstall  # removes the app and its data
 ### First run
 
 1. When macOS asks whether Tideline may control Spotify, allow it (System Settings > Privacy & Security > Automation).
-2. Click the date and time in the menu bar, choose **Edit Widgets**, find **Tideline** and add small, medium or large.
+2. Click the date and time in the menu bar, choose **Edit Widgets**, find **Tideline** and add one. There are two widgets: **Now Playing** (small, medium, large; the medium and large show lyrics) and **Now Playing Mini** (2x2, cover art with the three controls, never any lyrics).
 3. Play something in Spotify. The widget fills in and the lyric line follows the song.
 
 ### Everyday use
@@ -55,6 +55,7 @@ The build is ad-hoc signed, so no Apple ID is needed. After a rebuild macOS may 
 
 <p align="center">
   <img src="docs/preview-small-dark-paused.png" width="150" alt="small widget">
+  <img src="docs/preview-mini-dark-paused.png" width="150" alt="Now Playing Mini widget">
   <img src="docs/preview-large-dark-paused.png" width="230" alt="large widget">
 </p>
 
