@@ -50,11 +50,13 @@ final class UpdateModel: ObservableObject {
         isChecking = false
     }
 
-    /// At launch: at most once a day, and only when the switch is on. Stays quiet unless there is an update.
+    /// At launch, with the switch on: shows an update found earlier, then asks GitHub at most once a day.
+    /// Stays quiet unless there is an update.
     @MainActor func checkAtLaunch() async {
-        guard !isChecking else { return }
+        guard !isChecking, Prefs.checkForUpdatesAutomatically else { return }
         isChecking = true
-        if let result = await checker.checkIfDue(enabled: Prefs.checkForUpdatesAutomatically), case .available = result {
+        if let cached = checker.cachedStatus(), case .available = cached { status = cached }
+        if let result = await checker.checkIfDue(enabled: true), case .available = result {
             status = result
         }
         isChecking = false

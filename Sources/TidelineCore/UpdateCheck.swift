@@ -126,6 +126,13 @@ public final class UpdateChecker {
         return now < lastCheck || now.timeIntervalSince(lastCheck) >= interval
     }
 
+    /// What the last answer from GitHub means for the version running now, without any network. This is how a banner
+    /// survives a restart, and how an app that was just updated stops offering the version it now is.
+    public func cachedStatus() -> UpdateStatus? {
+        guard let current = SemanticVersion(currentVersion), let release = store.cached?.release else { return nil }
+        return release.status(current: current)
+    }
+
     /// The automatic check: nothing happens when it is switched off or ran within the last day.
     public func checkIfDue(enabled: Bool) async -> UpdateStatus? {
         guard enabled, Self.isDue(lastCheck: store.lastCheck, now: now()) else { return nil }

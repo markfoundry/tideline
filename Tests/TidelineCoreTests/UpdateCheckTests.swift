@@ -246,6 +246,17 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertNil(again, "checked just now")
     }
 
+    func testCachedStatusNeedsNoNetworkAndFollowsTheRunningVersion() {
+        let store = MemoryStore()
+        store.cached = UpdateCacheEntry(etag: "e", release: ReleaseInfo.parse(json())!)
+        let old = rig("0.1.0", [], store: store)
+        guard case .available? = old.checker.cachedStatus() else { return XCTFail("expected the cached update") }
+        let updated = rig("0.2.0", [], store: store)
+        XCTAssertEqual(updated.checker.cachedStatus(), .upToDate)
+        XCTAssertNil(rig("0.1.0", []).checker.cachedStatus(), "nothing cached, nothing to say")
+        XCTAssertTrue(old.script.requests.isEmpty && updated.script.requests.isEmpty)
+    }
+
     func testManualCheckIgnoresTheThrottle() async {
         let store = MemoryStore()
         store.lastCheck = t0
