@@ -122,6 +122,19 @@ private struct PlayButton: View {
     }
 }
 
+/// The lyrics switch. A tap runs the intent, which flips the setting and reloads the widget.
+private struct LyricsToggleButton: View {
+    let enabled: Bool
+    let palette: GlassPalette
+
+    var body: some View {
+        Button(intent: ToggleLyricsIntent()) {
+            LyricsToggleFace(enabled: enabled, palette: palette)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct Controls: View {
     let playing: Bool
     let palette: GlassPalette
@@ -200,7 +213,11 @@ private struct MediumView: View {
         HStack(spacing: 14) {
             ArtworkImage(art: entry.art, size: 142, radius: 17)
             VStack(alignment: .leading, spacing: 0) {
-                TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
+                HStack(alignment: .top, spacing: 6) {
+                    TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
+                    Spacer(minLength: 0)
+                    LyricsToggleButton(enabled: entry.lyricsEnabled, palette: palette)
+                }
                 let line = entry.lyrics.current ?? track.album
                 Text(line)
                     .font(.system(size: 13, weight: .semibold))
@@ -227,7 +244,10 @@ private struct LargeView: View {
                 ArtworkImage(art: entry.art, size: 78, radius: 15)
                 TrackTitleBlock(title: track.title, artist: track.artist, album: track.album, palette: palette, titleSize: 17)
                 Spacer(minLength: 0)
-                SourceTag(palette: palette)
+                VStack(alignment: .trailing, spacing: 6) {
+                    SourceTag(palette: palette)
+                    LyricsToggleButton(enabled: entry.lyricsEnabled, palette: palette)
+                }
             }
             lyricsBlock.frame(maxHeight: .infinity)
             ProgressBlock(track: track, palette: palette)
@@ -271,13 +291,15 @@ private struct LargeView: View {
 private struct CoverMedium: View {
     let track: NowPlaying
     let palette: GlassPalette
+    let lyricsEnabled: Bool
 
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
                 Chip(text: "Spotify")
                 Spacer()
-                Chip(text: "No lyrics")
+                if lyricsEnabled { Chip(text: "No lyrics") }
+                LyricsToggleButton(enabled: lyricsEnabled, palette: palette)
             }
             Spacer(minLength: 0)
             HStack(alignment: .bottom, spacing: 10) {
@@ -294,13 +316,15 @@ private struct CoverMedium: View {
 private struct CoverLarge: View {
     let track: NowPlaying
     let palette: GlassPalette
+    let lyricsEnabled: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Chip(text: "Spotify")
                 Spacer()
-                Chip(text: "No lyrics")
+                if lyricsEnabled { Chip(text: "No lyrics") }
+                LyricsToggleButton(enabled: lyricsEnabled, palette: palette)
             }
             Spacer(minLength: 0)
             TrackTitleBlock(title: track.title, artist: track.artist, album: track.album, palette: palette, titleSize: 22)
@@ -341,9 +365,9 @@ struct EntryContent: View {
                 // Text sits straight on the art, so it is always white.
                 let onArt = GlassPalette.onArt
                 if family == .systemLarge {
-                    CoverLarge(track: track, palette: onArt).transition(.opacity)
+                    CoverLarge(track: track, palette: onArt, lyricsEnabled: entry.lyricsEnabled).transition(.opacity)
                 } else {
-                    CoverMedium(track: track, palette: onArt).transition(.opacity)
+                    CoverMedium(track: track, palette: onArt, lyricsEnabled: entry.lyricsEnabled).transition(.opacity)
                 }
             } else {
                 switch family {
@@ -366,9 +390,9 @@ struct EntryView: View {
 
     var body: some View {
         EntryContent(entry: entry, family: family, mode: mode, scheme: scheme)
-            .widgetURL(spotifyURL)
+            .widgetURL(openSpotifyURL)
     }
 
-    /// Spotify registers the `spotify` scheme, so a tap on the widget (outside its buttons) opens the app.
-    private var spotifyURL: URL? { URL(string: "spotify:") }
+    /// A tap anywhere outside the buttons. WidgetKit hands the URL to Tideline, which opens Spotify.
+    private var openSpotifyURL: URL? { URL(string: "tideline://open-spotify") }
 }

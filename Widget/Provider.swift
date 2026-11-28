@@ -8,6 +8,8 @@ struct TrackEntry: TimelineEntry {
     let art: NSImage?
     let lyrics: LyricWindow
     let hasSyncedLyrics: Bool
+    /// The user's lyrics switch. Off shows the cover layout, with the switch to turn lyrics back on.
+    var lyricsEnabled: Bool = true
 
     static func nothing(at date: Date) -> TrackEntry {
         TrackEntry(date: date, track: nil, art: nil, lyrics: .empty, hasSyncedLyrics: false)
@@ -53,13 +55,14 @@ struct Provider: TimelineProvider {
 
     private func entries(now: Date) -> [TrackEntry] {
         guard let track = Store.readNowPlaying(), track.state != .stopped else { return [.nothing(at: now)] }
-        let lyrics = Store.readLyrics()
+        let enabled = Store.readSettings().lyricsEnabled
+        let lyrics = enabled ? Store.readLyrics() : nil
         let art = track.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
         let usable = (lyrics?.synced == true && lyrics?.trackID == track.trackID) ? lyrics?.lines ?? [] : []
         return TimelinePlanner.plan(now: now, track: track, lyrics: lyrics).map { step in
             TrackEntry(date: step.date, track: track, art: art,
                        lyrics: LyricTimeline.window(lines: usable, index: step.lineIndex, next: 3),
-                       hasSyncedLyrics: !usable.isEmpty)
+                       hasSyncedLyrics: !usable.isEmpty, lyricsEnabled: enabled)
         }
     }
 }

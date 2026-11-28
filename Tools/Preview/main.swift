@@ -21,7 +21,7 @@ func makeArt() -> NSImage {
     }
 }
 
-func entry(state: PlaybackState, withLyrics: Bool, withArt: Bool) -> TrackEntry {
+func entry(state: PlaybackState, withLyrics: Bool, withArt: Bool, lyricsEnabled: Bool = true) -> TrackEntry {
     let now = Date()
     let track = NowPlaying(trackID: "sample", title: "Slow Tide Signal", artist: "Halcyon Static", album: "Low Orbit Summer",
                            durationMs: 228_000, positionMs: 102_000, positionAt: now, state: state)
@@ -29,7 +29,8 @@ func entry(state: PlaybackState, withLyrics: Bool, withArt: Bool) -> TrackEntry 
         ? LyricWindow(previous: "I keep the radio turned down low", current: "So only the two of us know",
                       next: ["Every wave that left the shore", "Comes back softer than before", "We count the boats along the bay"])
         : .empty
-    return TrackEntry(date: now, track: track, art: withArt ? makeArt() : nil, lyrics: window, hasSyncedLyrics: withLyrics)
+    return TrackEntry(date: now, track: track, art: withArt ? makeArt() : nil, lyrics: window, hasSyncedLyrics: withLyrics,
+                      lyricsEnabled: lyricsEnabled)
 }
 
 let sizes: [(String, WidgetFamily, CGSize)] = [
@@ -73,6 +74,8 @@ for (name, family, size) in sizes {
            to: out.appendingPathComponent("\(name)-dark-nolyrics-noart.png"))
     render(entry(state: .playing, withLyrics: false, withArt: true), family: family, size: size, scheme: .dark,
            to: out.appendingPathComponent("\(name)-dark-nolyrics-art.png"))
+    render(entry(state: .paused, withLyrics: false, withArt: true, lyricsEnabled: false), family: family, size: size, scheme: .dark,
+           to: out.appendingPathComponent("\(name)-dark-lyricsoff.png"))
 }
 render(.nothing(at: Date()), family: .systemMedium, size: CGSize(width: 364, height: 170), scheme: .dark,
        to: out.appendingPathComponent("empty-dark.png"))

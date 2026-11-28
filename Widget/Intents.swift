@@ -17,6 +17,17 @@ struct PlayPauseIntent: AppIntent {
     }
 }
 
+/// Flips the lyrics switch in settings.json before returning (so the reload that follows already shows it), then tells
+/// the host to start or stop fetching lyrics.
+struct ToggleLyricsIntent: AppIntent {
+    static var title: LocalizedStringResource = "Turn lyrics on or off"
+    func perform() async throws -> some IntentResult {
+        Store.toggleLyrics()
+        DarwinCommand.lyrics.post()
+        return .result()
+    }
+}
+
 struct NextTrackIntent: AppIntent {
     static var title: LocalizedStringResource = "Next track"
     func perform() async throws -> some IntentResult {

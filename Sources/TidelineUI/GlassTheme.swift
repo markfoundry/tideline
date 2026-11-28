@@ -161,6 +161,31 @@ public struct PlayFace: View {
     }
 }
 
+/// The lyrics switch: a filled speech bubble when lyrics are on, an outline when off. The icon changes, not only the
+/// colour, so the state reads without relying on colour.
+public struct LyricsToggleFace: View {
+    public let enabled: Bool
+    public let palette: GlassPalette
+    public let size: CGFloat
+
+    public init(enabled: Bool, palette: GlassPalette, size: CGFloat = 28) {
+        self.enabled = enabled
+        self.palette = palette
+        self.size = size
+    }
+
+    public var body: some View {
+        Image(systemName: enabled ? "quote.bubble.fill" : "quote.bubble")
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .frame(width: size, height: size)
+            .foregroundStyle(enabled ? palette.fg : palette.fg2)
+            .background(Circle().fill(enabled ? palette.chip : Color.clear))
+            .overlay(Circle().strokeBorder(palette.fg2.opacity(enabled ? 0 : 0.55), lineWidth: 1))
+            .contentShape(Circle())
+            .accessibilityLabel(enabled ? "Turn lyrics off" : "Turn lyrics on")
+    }
+}
+
 /// A thin static progress bar for the panel (the widget uses a system timer bar).
 public struct GlassProgressBar: View {
     public let fraction: Double
