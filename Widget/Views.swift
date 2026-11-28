@@ -12,7 +12,7 @@ private func clock(_ ms: Int) -> String {
 // MARK: pieces
 
 /// Progress that moves by itself while playing (a system timer, no reloads) and holds still when paused.
-private struct ProgressBlock: View {
+struct ProgressBlock: View {
     let track: NowPlaying
     let palette: GlassPalette
     var showTimes = true
@@ -85,15 +85,12 @@ private struct LyricsToggleButton: View {
 private struct Controls: View {
     let playing: Bool
     let palette: GlassPalette
-    var spacing: CGFloat = 24
-    var iconSize: CGFloat = 17
-    var playDiameter: CGFloat = 42
 
     var body: some View {
-        HStack(spacing: spacing) {
-            Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").font(.system(size: iconSize)) }
-            PlayButton(playing: playing, palette: palette, diameter: playDiameter)
-            Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").font(.system(size: iconSize)) }
+        HStack(spacing: 24) {
+            Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").font(.system(size: 17)) }
+            PlayButton(playing: playing, palette: palette)
+            Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").font(.system(size: 17)) }
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.fg)
@@ -102,7 +99,7 @@ private struct Controls: View {
 }
 
 /// Frosted pill holding the three controls, for layouts that sit on cover art.
-private struct ControlPill: View {
+struct ControlPill: View {
     let playing: Bool
     let palette: GlassPalette
 
@@ -285,7 +282,27 @@ private struct CoverLarge: View {
     }
 }
 
-private struct NothingPlaying: View {
+/// The small widget on cover art: the source tag, then title and artist with the play button.
+private struct CoverSmall: View {
+    let track: NowPlaying
+    let palette: GlassPalette
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Chip(text: "Spotify")
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom, spacing: 6) {
+                TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                Spacer(minLength: 0)
+                PlayButton(playing: track.state == .playing, palette: palette, diameter: 36, filled: false)
+            }
+        }
+        .padding(14)
+    }
+}
+
+struct NothingPlaying: View {
     let palette: GlassPalette
 
     var body: some View {
@@ -296,43 +313,6 @@ private struct NothingPlaying: View {
         }
         .foregroundStyle(palette.fg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-// MARK: the 2x2 widget without lyrics
-
-/// Cover art full bleed, then title, artist, progress and the three controls. No lyrics, no lyrics switch.
-struct MiniContent: View {
-    let entry: TrackEntry
-    let mode: WidgetRenderingMode
-    let scheme: ColorScheme
-
-    var body: some View {
-        if let track = entry.track {
-            // Text sits straight on the art in full colour, so it is white; tinted modes use the system palette.
-            let palette = mode == .fullColor ? GlassPalette.onArt : GlassPalette(scheme)
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
-                TrackTitleBlock(title: track.title, artist: track.artist, palette: palette, titleSize: 14)
-                ProgressBlock(track: track, palette: palette, showTimes: false).padding(.top, 8)
-                Controls(playing: track.state == .playing, palette: palette, spacing: 18, iconSize: 15, playDiameter: 34)
-                    .padding(.top, 8)
-            }
-            .padding(12)
-        } else {
-            NothingPlaying(palette: GlassPalette(scheme))
-        }
-    }
-}
-
-struct MiniEntryView: View {
-    let entry: TrackEntry
-    @Environment(\.widgetRenderingMode) private var mode
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        MiniContent(entry: entry, mode: mode, scheme: scheme)
-            .widgetURL(URL(string: "tideline://open-spotify"))
     }
 }
 
@@ -351,7 +331,9 @@ struct EntryContent: View {
             if entry.usesCover(family: family) && mode == .fullColor {
                 // Text sits straight on the art, so it is always white.
                 let onArt = GlassPalette.onArt
-                if family == .systemLarge {
+                if family == .systemSmall {
+                    CoverSmall(track: track, palette: onArt).transition(.opacity)
+                } else if family == .systemLarge {
                     CoverLarge(track: track, palette: onArt, lyricsEnabled: entry.lyricsEnabled).transition(.opacity)
                 } else {
                     CoverMedium(track: track, palette: onArt, lyricsEnabled: entry.lyricsEnabled).transition(.opacity)

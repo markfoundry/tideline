@@ -28,9 +28,10 @@ struct TrackEntry: TimelineEntry {
 }
 
 extension TrackEntry {
-    /// No synced lyrics: let the cover art fill the widget instead of leaving an empty lyrics area.
+    /// The cover art fills the widget: always on the small one (it has no lyrics), and on the medium and large
+    /// ones when there are no lyrics to show.
     func usesCover(family: WidgetFamily) -> Bool {
-        track != nil && !hasSyncedLyrics && family != .systemSmall
+        track != nil && (family == .systemSmall || !hasSyncedLyrics)
     }
 }
 

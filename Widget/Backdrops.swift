@@ -24,7 +24,7 @@ struct Backdrop: View {
         if mode != .fullColor {
             Color.clear
         } else if entry.usesCover(family: family) {
-            CoverBackdrop(art: entry.art)
+            CoverBackdrop(art: entry.art, bottomScrim: family == .systemSmall ? CoverBackdrop.lightScrim : 0.8)
         } else {
             GlassBackdrop(art: entry.art)
         }
@@ -34,6 +34,10 @@ struct Backdrop: View {
 /// Sharp cover art filling the whole widget with a scrim for the text. Used when there are no lyrics.
 struct CoverBackdrop: View {
     let art: NSImage?
+    /// How dark the bottom edge gets. The small widgets use a light one so the cover reads right to the edges.
+    var bottomScrim: Double = 0.8
+
+    static let lightScrim = 0.5
 
     var body: some View {
         GeometryReader { proxy in
@@ -45,9 +49,9 @@ struct CoverBackdrop: View {
                     LinearGradient(colors: [.orange, .pink, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
                 }
                 LinearGradient(stops: [
-                    .init(color: .black.opacity(0.28), location: 0),
+                    .init(color: .black.opacity(bottomScrim < 0.8 ? 0.12 : 0.28), location: 0),
                     .init(color: .clear, location: 0.32),
-                    .init(color: .black.opacity(0.8), location: 1),
+                    .init(color: .black.opacity(bottomScrim), location: 1),
                 ], startPoint: .top, endPoint: .bottom)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -63,7 +67,7 @@ struct MiniBackdrop: View {
     let mode: WidgetRenderingMode
 
     var body: some View {
-        if mode == .fullColor { CoverBackdrop(art: entry.art) } else { Color.clear }
+        if mode == .fullColor { CoverBackdrop(art: entry.art, bottomScrim: CoverBackdrop.lightScrim) } else { Color.clear }
     }
 }
 

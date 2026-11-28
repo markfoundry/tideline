@@ -81,6 +81,7 @@ targets:
       - Tools/Preview
       - Widget/Views.swift
       - Widget/Backdrops.swift
+      - Widget/MiniViews.swift
       - Widget/Provider.swift
       - Widget/Intents.swift
       - App/PanelView.swift
