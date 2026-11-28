@@ -2,6 +2,8 @@ package com.priyanshu.tideline.widget
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
@@ -15,6 +17,7 @@ import androidx.glance.currentState
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricWindow
 import com.priyanshu.tideline.core.NowPlaying
+import com.priyanshu.tideline.BuildConfig
 import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.WidgetStyle
 import com.priyanshu.tideline.data.TidelineStore
@@ -46,6 +49,10 @@ class TidelineWidget : GlanceAppWidget() {
             // While a session is active, update() does not re-run provideGlance. Reading this revision makes
             // the content recompose whenever refresh() bumps it.
             currentState<Preferences>()[REVISION]
+            if (BuildConfig.DEBUG) {
+                val now = SystemClock.elapsedRealtime()
+                Log.i("Tideline", "TidelineWidget.provideContent: composed ${now - requestAt} ms after refresh, ${now - eventAt} ms after the player event")
+            }
 
             val track = TidelineStore.nowPlaying
             val version = track?.artVersion ?: -1L
@@ -60,11 +67,16 @@ class TidelineWidget : GlanceAppWidget() {
 
     companion object {
         private val REVISION = longPreferencesKey("revision")
+
+        /** Debug timing: when the player last changed and when the last redraw was requested. */
+        @Volatile var eventAt = 0L
+        @Volatile private var requestAt = 0L
         private const val NEXT_LINES = 3
         private const val ART_DP = 400
 
         /** Writes a new revision into every widget's state and redraws it. */
         suspend fun refresh(context: Context) {
+            requestAt = SystemClock.elapsedRealtime()
             val widget = TidelineWidget()
             for (id in GlanceAppWidgetManager(context).getGlanceIds(TidelineWidget::class.java)) {
                 updateAppWidgetState(context, id) { it[REVISION] = System.nanoTime() }

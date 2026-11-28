@@ -20,6 +20,7 @@ import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricsFile
 import com.priyanshu.tideline.core.NowPlaying
+import com.priyanshu.tideline.core.PlayerStates
 import com.priyanshu.tideline.core.PlaybackState
 import com.priyanshu.tideline.data.ArtProcessor
 import com.priyanshu.tideline.data.LyricsRepository
@@ -38,8 +39,8 @@ import android.media.session.PlaybackState as AndroidPlaybackState
 
 /**
  * Follows the player's media session and keeps [TidelineStore] and the widget up to date. Mirrors the
- * macOS PlaybackModel: one widget update per new track (after its art and lyrics are in), an instant
- * optimistic path for play/pause, and re-reads shortly after a change while the player settles.
+ * macOS PlaybackModel: one widget update per new track (after its art is in), an instant optimistic path
+ * for play/pause, and re-reads shortly after a change while the player settles.
  */
 class MediaTracker(context: Context) {
     private val app = context.applicationContext
@@ -56,17 +57,19 @@ class MediaTracker(context: Context) {
     private var artJob: Job? = null
     private var lyricsJob: Job? = null
     private var lastPublish = 0L
+    private var lastRefreshAt = 0L
+    private var clearWork: Runnable? = null
 
-    // A new track is published once, when its art and lyrics are in, not three times.
+    // A new track is published once its art is in. The art comes from the player itself, so that wait is
+    // short; lyrics come from the network, so they join in a second draw instead of holding the first.
     private var holding = false
     private var holdToken = 0
     private var awaitingArt = false
-    private var awaitingLyrics = false
 
     private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: AndroidPlaybackState?) = requestRefresh()
-        override fun onMetadataChanged(metadata: MediaMetadata?) = requestRefresh()
-        override fun onSessionDestroyed() = requestRefresh()
+        override fun onPlaybackStateChanged(state: AndroidPlaybackState?) = onPlayerEvent()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = onPlayerEvent()
+        override fun onSessionDestroyed() = onPlayerEvent()
     }
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
         setControllers(list.orEmpty())
@@ -101,6 +104,7 @@ class MediaTracker(context: Context) {
         controllers.forEach { it.unregisterCallback(callback) }
         controllers = emptyList()
         tickerJob?.cancel()
+        handler.removeCallbacksAndMessages(null)
         scope.coroutineContext[Job]?.cancel()
     }
 
@@ -118,11 +122,21 @@ class MediaTracker(context: Context) {
         requestRefresh()
     }
 
-    private fun requestRefresh(delayMs: Long = 80) {
+    private fun onPlayerEvent() {
+        TidelineWidget.eventAt = SystemClock.elapsedRealtime()
+        requestRefresh()
+    }
+
+    /**
+     * The player fires 10 to 15 callbacks within about 300 ms when a track changes. The first one is acted on
+     * at once, if we have not just read, and a trailing read a moment later picks up the settled state.
+     */
+    private fun requestRefresh(trailingMs: Long = TRAILING_REFRESH_MS) {
         refreshWork?.let(handler::removeCallbacks)
+        if (SystemClock.elapsedRealtime() - lastRefreshAt >= LEADING_GAP_MS) refresh()
         val work = Runnable { refresh() }
         refreshWork = work
-        handler.postDelayed(work, delayMs)
+        handler.postDelayed(work, trailingMs)
     }
 
     /** The player keeps settling its position for a moment after a change, so read it again a few times. */
@@ -137,20 +151,23 @@ class MediaTracker(context: Context) {
 
     // region reading
 
-    private fun refresh() {
+    private fun refresh(allowClear: Boolean = false) {
+        lastRefreshAt = SystemClock.elapsedRealtime()
         val controller = ControllerPicker.pick(controllers, Prefs.anyPlayer(app))
         val metadata = controller?.metadata
         val playback = controller?.playbackState
         val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
         val stateCode = playback?.state ?: AndroidPlaybackState.STATE_NONE
-        if (controller == null || metadata == null || playback == null || title.isNullOrBlank() ||
-            stateCode == AndroidPlaybackState.STATE_NONE || stateCode == AndroidPlaybackState.STATE_STOPPED
-        ) {
+        val previous = TidelineStore.nowPlaying
+        val state = PlayerStates.map(stateCode, previous?.state)
+        if (controller == null || metadata == null || playback == null || title.isNullOrBlank() || state == null) {
             Log.i(TAG, "MediaTracker.refresh: no track controller=${controller?.packageName} " +
                 "sessions=${controllers.size} anyPlayer=${Prefs.anyPlayer(app)} state=$stateCode title=$title")
-            clearTrack()
+            // A brief "nothing" in the middle of a track change must not wipe the art, so wait before clearing.
+            if (allowClear) clearTrack() else scheduleClear()
             return
         }
+        cancelClear()
 
         val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
@@ -160,11 +177,7 @@ class MediaTracker(context: Context) {
         val position = playback.position.coerceAtLeast(0)
         // Wall-clock time the player's position was valid: now, minus how stale its update is.
         val anchor = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - playback.lastPositionUpdateTime)
-        val state = if (stateCode == AndroidPlaybackState.STATE_PLAYING ||
-            stateCode == AndroidPlaybackState.STATE_BUFFERING
-        ) PlaybackState.PLAYING else PlaybackState.PAUSED
 
-        val previous = TidelineStore.nowPlaying
         val sameTrack = previous?.trackId == trackId
         val next = NowPlaying(
             trackId = trackId, title = title, artist = artist, album = album, durationMs = duration,
@@ -191,7 +204,23 @@ class MediaTracker(context: Context) {
         restartTicker()
     }
 
+    private fun scheduleClear() {
+        if (clearWork != null || TidelineStore.nowPlaying == null) return
+        val work = Runnable {
+            clearWork = null
+            refresh(allowClear = true)
+        }
+        clearWork = work
+        handler.postDelayed(work, CLEAR_DELAY_MS)
+    }
+
+    private fun cancelClear() {
+        clearWork?.let(handler::removeCallbacks)
+        clearWork = null
+    }
+
     private fun clearTrack() {
+        cancelClear()
         if (TidelineStore.nowPlaying == null) return
         holding = false
         tickerJob?.cancel()
@@ -207,7 +236,6 @@ class MediaTracker(context: Context) {
 
     private fun beginTrack(track: NowPlaying, metadata: MediaMetadata) {
         TidelineStore.setLyrics(null)
-        awaitingLyrics = true
         awaitingArt = true
         holding = true
         holdToken += 1
@@ -226,7 +254,7 @@ class MediaTracker(context: Context) {
 
     private fun publishWhenReady() {
         if (!holding) return publish()
-        if (!awaitingArt && !awaitingLyrics) {
+        if (!awaitingArt) {
             holding = false
             publish()
         }
@@ -247,7 +275,6 @@ class MediaTracker(context: Context) {
     private fun loadLyrics(track: NowPlaying) {
         lyricsJob?.cancel()
         if (!Prefs.lyricsEnabled(app)) {
-            awaitingLyrics = false
             TidelineStore.setLyrics(null)
             publishWhenReady()
             return
@@ -255,7 +282,6 @@ class MediaTracker(context: Context) {
         lyricsJob = scope.launch {
             val file: LyricsFile = lyricsRepository.lyrics(track)
             if (TidelineStore.nowPlaying?.trackId != track.trackId) return@launch
-            awaitingLyrics = false
             TidelineStore.setLyrics(file)
             publishWhenReady()
         }
@@ -343,7 +369,10 @@ class MediaTracker(context: Context) {
 
     private companion object {
         const val TAG = "Tideline"
-        const val HOLD_TIMEOUT_MS = 1200L
+        const val HOLD_TIMEOUT_MS = 500L
+        const val TRAILING_REFRESH_MS = 80L
+        const val LEADING_GAP_MS = 100L
+        const val CLEAR_DELAY_MS = 1500L
         const val DRIFT_PUBLISH_MS = 600L
         const val PROGRESS_MS = 5000L
         const val MIN_TICK_MS = 1200L
