@@ -1,0 +1,212 @@
+name: Release
+
+# Push a tag like v0.2.0 to build both apps and publish a GitHub Release. Run it by hand from the Actions tab for a
+# dry run: it builds and uploads workflow artifacts only, and never creates a release. See docs/RELEASING.md.
+on:
+  push:
+    tags: ["v*.*.*"]
+    branches: [feat/releases] # TEMPORARY: proves the dry run from this branch, removed before the final commit
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build for the dry run
+        required: true
+        default: 0.2.3-dryrun
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Work out the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Derive version and build number
+        id: v
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$REF_TYPE" = tag ]; then raw="$REF_NAME"; else raw="${INPUT_VERSION:-0.2.3-dryrun}"; fi
+          values=$(scripts/release-version.sh "$raw")
+          echo "$values" | tee -a "$GITHUB_OUTPUT"
+
+  macos:
+    name: macOS app
+    needs: version
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Swift tests
+        run: swift test
+
+      # Ad-hoc signed exactly like scripts/install.sh. The version comes from the tag.
+      - name: Build Release
+        run: |
+          xcodegen generate
+          xcodebuild -project Tideline.xcodeproj -scheme Tideline -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" -quiet build
+
+      - name: Check the bundle
+        run: |
+          app=build/Build/Products/Release/Tideline.app
+          test -d "$app/Contents/PlugIns/TidelineWidget.appex"
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | grep -q "Signature=adhoc"
+          for plist in "$app/Contents/Info.plist" "$app"/Contents/PlugIns/*.appex/Contents/Info.plist; do
+            [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$VERSION" ] || { echo "::error::wrong version in $plist"; exit 1; }
+            [ "$(plutil -extract CFBundleVersion raw "$plist")" = "$BUILD" ] || { echo "::error::wrong build number in $plist"; exit 1; }
+          done
+
+      # ditto keeps the app, its widget extension, symlinks and signatures intact; plain zip does not.
+      - name: Zip
+        run: |
+          ditto -c -k --keepParent build/Build/Products/Release/Tideline.app "Tideline-macOS-$VERSION.zip"
+          mkdir "$RUNNER_TEMP/unzipped"
+          ditto -x -k "Tideline-macOS-$VERSION.zip" "$RUNNER_TEMP/unzipped"
+          codesign --verify --deep --strict "$RUNNER_TEMP/unzipped/Tideline.app"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos
+          path: Tideline-macOS-${{ needs.version.outputs.version }}.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  android:
+    name: Android app
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-provider: basic
+
+      # The keystore lives only in the runner's temp folder and is deleted at the end (also if the build fails).
+      - name: Decode the release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::The repository secret $name is not set"; exit 1; fi
+            echo "::add-mask::${!name}"
+          done
+          umask 077
+          keystore="$RUNNER_TEMP/tideline-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          echo "TIDELINE_KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
+
+      # -PrequireReleaseSigning makes a missing key an error instead of a silent fall back to the debug key.
+      - name: Unit tests and signed release APK
+        working-directory: android
+        env:
+          TIDELINE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TIDELINE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TIDELINE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew --console=plain testDebugUnitTest assembleRelease \
+            -PrequireReleaseSigning -PversionName="$VERSION" -PversionCode="$BUILD"
+
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/tideline-release.jks"
+
+      - name: Check the APK
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk="Tideline-$VERSION.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          badging=$("$tools/aapt2" dump badging "$apk" | sed -n 1p)
+          echo "$badging"
+          case "$badging" in
+            *"name='com.priyanshu.tideline' versionCode='$BUILD' versionName='$VERSION'"*) ;;
+            *) echo "::error::the APK does not have the expected version"; exit 1 ;;
+          esac
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          if grep -qi "Android Debug" "$RUNNER_TEMP/certs.txt"; then echo "::error::the APK is signed with the debug key"; exit 1; fi
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android
+          path: Tideline-${{ needs.version.outputs.version }}.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: Publish the GitHub Release
+    needs: [version, macos, android]
+    # Only a pushed tag publishes. A manual run, or the temporary branch trigger, is a dry run.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.version.outputs.version }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      # Created as a draft with its files, then published, so nobody (including the apps' update check) ever sees
+      # a release without its downloads. A version with a hyphen (v0.2.0-rc1) is marked as a prerelease.
+      - name: Create the release
+        working-directory: dist
+        run: |
+          files=("Tideline-macOS-$VERSION.zip" "Tideline-$VERSION.apk")
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          flags=(--draft --verify-tag --title "Tideline $TAG" --generate-notes)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "${flags[@]}" "${files[@]}" SHA256SUMS.txt
+          gh release edit "$TAG" --draft=false
