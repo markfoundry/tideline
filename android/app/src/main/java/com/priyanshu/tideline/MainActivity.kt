@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
     private var resumes by mutableIntStateOf(0)
     private var anyPlayer by mutableStateOf(false)
     private var lyrics by mutableStateOf(true)
+    private var floating by mutableStateOf(false)
+    private var awaitingOverlayPermission = false
     private var style by mutableStateOf(WidgetStyle.ART)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
+        floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
         style = Prefs.widgetStyle(this)
         val actions = SettingsActions(
             onOpenAccess = { NotificationAccess.openSettings(this) },
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
                 Prefs.setLyricsEnabled(this, value)
                 TrackerHolder.tracker?.onLyricsSettingChanged()
             },
+            onFloating = ::changeFloating,
             onStyle = { value ->
                 style = value
                 Prefs.setWidgetStyle(this, value)
@@ -72,6 +76,7 @@ class MainActivity : ComponentActivity() {
                         accessGranted = granted,
                         anyPlayer = anyPlayer,
                         lyrics = lyrics,
+                        floating = floating,
                         style = style,
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported,
@@ -85,6 +90,25 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumes += 1
+        // Back from the permission screen: switch it on if the user allowed it. The floating line may also have been
+        // closed from its own cross while we were away.
+        if (awaitingOverlayPermission) {
+            awaitingOverlayPermission = false
+            if (Settings.canDrawOverlays(this)) Prefs.setFloatingLyrics(this, true)
+            TrackerHolder.tracker?.syncOverlay()
+        }
+        floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
+    }
+
+    private fun changeFloating(value: Boolean) {
+        if (value && !Settings.canDrawOverlays(this)) {
+            awaitingOverlayPermission = true
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)))
+            return
+        }
+        floating = value
+        Prefs.setFloatingLyrics(this, value)
+        TrackerHolder.tracker?.syncOverlay()
     }
 
     private fun appInfoIntent() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))

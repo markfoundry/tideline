@@ -33,6 +33,8 @@ class SettingsState(
     val accessGranted: Boolean,
     val anyPlayer: Boolean,
     val lyrics: Boolean,
+    /** The floating line is switched on and Android lets us draw it. */
+    val floating: Boolean,
     val style: WidgetStyle,
     /** Android 13+ blocks notification access for sideloaded apps until "Allow restricted settings" is ticked. */
     val showRestrictedHelp: Boolean,
@@ -45,6 +47,7 @@ class SettingsActions(
     val onOpenBattery: () -> Unit,
     val onAnyPlayer: (Boolean) -> Unit,
     val onLyrics: (Boolean) -> Unit,
+    val onFloating: (Boolean) -> Unit,
     val onStyle: (WidgetStyle) -> Unit,
     val onAddWidget: () -> Unit,
     val onOpenLyrics: () -> Unit,
@@ -104,6 +107,20 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Show lyrics", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Switch(checked = state.lyrics, onCheckedChange = actions.onLyrics)
+            }
+        }
+
+        Section(
+            title = "Floating lyrics",
+            body = "One lyric line that floats over other apps while a song plays. Drag it anywhere, tap the cross to " +
+                "close it. Android asks you to allow \"Display over other apps\" the first time.",
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Show over other apps", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = state.floating && state.lyrics, onCheckedChange = actions.onFloating, enabled = state.lyrics)
+            }
+            if (!state.lyrics) {
+                Text("Turn on Show lyrics first.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
             }
         }
 
