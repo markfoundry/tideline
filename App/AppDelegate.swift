@@ -6,6 +6,7 @@ import TidelineCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let log = Logger(subsystem: "com.priyanshu.tideline", category: "app")
     private let model = PlaybackModel()
+    private let updates = UpdateModel()
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
     private var settingsWindow: NSWindow?
@@ -30,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                name: UserDefaults.didChangeNotification, object: nil)
 
         model.start()
+        Task { await updates.checkAtLaunch() }
         log.notice("AppDelegate.applicationDidFinishLaunching: launched")
     }
 
@@ -59,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings() {
         if settingsWindow == nil {
-            let controller = NSHostingController(rootView: SettingsView { [weak self] in self?.showLyricsWindow() })
+            let controller = NSHostingController(rootView: SettingsView(updates: updates) { [weak self] in self?.showLyricsWindow() })
             let window = NSWindow(contentViewController: controller)
             window.title = "Tideline"
             window.styleMask = [.titled, .closable]
@@ -114,6 +116,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         login.target = self
         login.state = LaunchAtLogin.isEnabled ? .on : .off
         menu.addItem(.separator())
+        if case let .available(version, _, _)? = updates.status {
+            menu.addItem(withTitle: "Update available: v\(version)", action: #selector(openUpdatePage), keyEquivalent: "").target = self
+        }
+        menu.addItem(withTitle: "Check for updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Tideline", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem?.menu = menu
         button.performClick(nil)
@@ -128,6 +135,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.messageText = "Tideline is hidden from the menu bar"
         alert.informativeText = "The widget keeps working. To bring the icon back, open Tideline again from Spotlight or Applications."
         alert.runModal()
+    }
+
+    /// The result shows in the settings window, so open it.
+    @objc private func checkForUpdates() {
+        showSettings()
+        Task { await updates.checkNow() }
+    }
+
+    @objc private func openUpdatePage() {
+        updates.openReleasePage()
     }
 
     @objc private func toggleLaunchAtLogin() {
