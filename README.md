@@ -25,11 +25,36 @@ Tideline is an independent project and is not affiliated with or endorsed by Spo
 | [macOS](#use-it-on-macos) | Notification Center widget + menu bar lyrics panel | macOS 14+, Xcode, XcodeGen, Spotify desktop app |
 | [Android](#use-it-on-android) | Home-screen widget + lyrics screen (`android/`) | Android 8+, Spotify app, Android Studio, a USB cable or Wi-Fi |
 
-Neither is on an app store: you build and install them yourself with one script each.
+Neither is on an app store. [Download](#download) a ready-built copy, or build and install it yourself with one script each.
+
+## Download
+
+Get the latest build from the [Releases page](https://github.com/markfoundry/tideline/releases/latest). Each release has:
+
+- `Tideline-macOS-<version>.zip`, the Mac app (macOS 14 or later)
+- `Tideline-<version>.apk`, the Android app (Android 8 or later)
+- `SHA256SUMS.txt`, to check the downloads
+
+**macOS**
+
+1. Unzip it and move **Tideline.app** to `/Applications`.
+2. The first launch is blocked, because the app is ad-hoc signed (no Apple account) and not notarized. Right-click it and choose **Open**. On macOS 15 and later that is not enough: open System Settings > Privacy & Security and click **Open Anyway**. Or clear the download flag from a terminal:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Tideline.app
+   ```
+3. Carry on with [First run](#first-run) below. After an update macOS may ask again whether Tideline may control Spotify: that permission is tied to the app's signature.
+
+**Android**
+
+1. Open the APK on the phone. When Android asks, allow your browser or file manager to **install unknown apps**.
+2. Carry on with [First run](#first-run-1) below.
+3. Releases are signed with a release key. A copy you built yourself is signed with your debug key, and Android will not update one over the other, so remove a self-built Tideline once before installing the download.
+
+**Updates**: both apps look for a newer release at most once a day (switch it off in settings) and have a **Check for updates** button. The Mac app opens the release page. The Android app downloads the APK, checks it against `SHA256SUMS.txt` and hands it to the Android installer, which still asks you. In-place updates work only between builds signed with the release key.
 
 ## Use it on macOS
 
-### Install
+### Install from source
 
 ```sh
 brew install xcodegen         # once
@@ -48,6 +73,7 @@ scripts/install.sh uninstall  # removes the app and its data
 - **Widget buttons**: previous, play/pause, next, and the **lyrics switch** (the speech bubble at the top right of the medium and large widgets). The bubble is filled when lyrics are on and an outline when they are off; off shows the cover art full size and stops fetching lyrics. The widget flips play/pause at once and the app confirms with Spotify.
 - **Click anywhere else on the widget** to open Spotify. The widget hands the click to Tideline, so the app has to be running (launch at login covers that).
 - **Lyrics panel**: click the menu bar icon. Click a line to jump to that point in the song, the cover or title at the top to open Spotify, or the speech bubble to turn lyrics on or off (it is the same switch as the widget's).
+- **Updates**: right-click the menu bar icon and choose **Check for updates...** (or use the settings window). Tideline also checks once a day at launch, which you can switch off in settings. When there is a newer release, the settings window shows **Update available** with a **Download** button that opens the release page. Tideline never replaces itself.
 - **Launch at login**: right-click the menu bar icon. The widget buttons only work while the app is running, so turn this on.
 - **Hide the menu bar icon**: right-click it and untick **Show in menu bar** (or use the settings window). The widget keeps working. To bring the icon back, open Tideline from Spotlight or Applications: a small settings window opens with the toggle, launch at login, and an **Open lyrics window** button.
 
@@ -63,7 +89,7 @@ The build is ad-hoc signed, so no Apple ID is needed. After a rebuild macOS may 
 
 Full guide: [`android/README.md`](android/README.md). The short version:
 
-### Install
+### Install from source
 
 1. On the phone: Settings, About phone, tap Build number 7 times, then Developer options, turn on **USB debugging** (or **Wireless debugging**).
 2. Connect it (USB cable, or `adb pair <ip>:<pairing-port>` then `adb connect <ip>:<connect-port>` for Wi-Fi) and accept the prompt on the phone.
@@ -89,6 +115,7 @@ It builds a release APK, signs it with the debug key and installs it. With no ph
 - **Lyrics screen**: open it from the app. Tap a line to jump, drag the bar to seek.
 - **Floating lyrics**: turn on **Show over other apps** in the app and allow Display over other apps when Android asks. One lyric line then floats over whatever you are using while a song plays. Drag it anywhere, tap the cross to close it.
 - **Lyrics off**: the **Show lyrics** switch in settings turns lyrics off. Nothing is fetched and the cover fills the widget.
+- **Updates**: **Check for updates** is in the app's settings, which also has the daily check switch and the version number. A newer release shows as a banner with **Download**.
 - **Other players**: the **Any player** switch also follows YouTube Music, browsers and others (Spotify only by default).
 
 ## How it works (macOS)
@@ -116,10 +143,12 @@ The widget is sandboxed and cannot script Spotify or fetch images, so the host a
 The macOS widget and the panel share one look (`Sources/TidelineUI`: palette, backdrop, art, buttons, type), so change the theme there once.
 
 ```sh
-swift test               # core: LRC parser, lyric timeline planner, store
+swift test               # core: LRC parser, lyric timeline planner, store, update check
 swiftlint lint
 scripts/preview.sh       # renders the widget views and panel to tmp/preview/*.png
 ```
+
+Versions come from the release tag, and releases are built by GitHub Actions: see [`docs/RELEASING.md`](docs/RELEASING.md).
 
 `docs/designs.html` has the four design directions that were considered (A, Glass, was built); `docs/PLAN.md` has the plan and open spikes. Android build and test commands are in [`android/README.md`](android/README.md).
 

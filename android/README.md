@@ -13,11 +13,13 @@ The Android version of Tideline: a Spotify home-screen widget with track info, c
 - **Tap the widget** to open Spotify (or whichever player it is showing).
 - **Floating lyrics** (optional): one lyric line that floats over other apps while a song plays, so lyrics stay in view when you use something else. Drag it anywhere, tap the cross to close it. It appears only while a song plays and has synced lyrics, and hides when paused, when the screen is off, or when lyrics are off.
 - **Lyrics screen**: open it from the app. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
-- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), **Floating lyrics** switch, battery hint, add-widget button.
+- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), **Floating lyrics** switch, battery hint, add-widget button, **Check for updates** with its daily-check switch, and the version number.
 
 ## Install
 
-You need a phone with USB debugging or wireless debugging on, and Android Studio installed (it provides the JDK and the SDK).
+**Ready-built:** download `Tideline-<version>.apk` from the [Releases page](https://github.com/markfoundry/tideline/releases/latest) and open it on the phone. Allow your browser or file manager to install unknown apps when Android asks. Releases are signed with a release key and your own builds with the debug key, so Android will not update one over the other: remove a self-built Tideline once before installing the download (and the other way round).
+
+**From source:** you need a phone with USB debugging or wireless debugging on, and Android Studio installed (it provides the JDK and the SDK).
 
 ```bash
 android/scripts/install.sh
@@ -46,6 +48,7 @@ Then on the phone, once:
 - `ArtProcessor` prepares a sharp cover and a pre-blurred backdrop, because widgets cannot blur and have a hard bitmap memory cap.
 - `FloatingLyrics` adds a small window of type `TYPE_APPLICATION_OVERLAY` (the `SYSTEM_ALERT_WINDOW` permission) holding a Compose pill. It has its own 100 ms clock so the line stays in step, and the tracker asks it to show or hide whenever playback, lyrics, the screen or the setting change.
 - The widget (Jetpack Glance) redraws on each lyric line and every few seconds for the progress bar, only while playing and the screen is on. Play/pause flips the stored state first and redraws, then tells Spotify, so the button changes at once.
+- The update check (`update/`) asks GitHub's `releases/latest` (no token, ETag cached) on **Check for updates** and at most once a day when the app opens. It offers the `Tideline-*.apk` of a newer release that is not a prerelease. **Download** uses DownloadManager into the app's own Download folder, checks the file against the release's `SHA256SUMS.txt` when there is one, and opens the system installer through a FileProvider (Android asks once to allow installs from Tideline). If anything is missing it opens the release page in the browser instead.
 - Lyric timing is the same as the Mac app: lines show 250 ms early (a late line reads as lag, an early one does not).
 
 ## Limits
@@ -64,6 +67,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ./gradlew assembleDebug testDebugUnitTest lintDebug
 ```
 
+- Version and signing come from the build: `-PversionName=1.2.3 -PversionCode=10203` set the version, and the `TIDELINE_KEYSTORE_FILE`, `TIDELINE_KEYSTORE_PASSWORD`, `TIDELINE_KEY_ALIAS` and `TIDELINE_KEY_PASSWORD` environment variables (or `-P` properties) switch the release build to a release key. Without them it is version 0.1.0 signed with the debug key. GitHub Actions does this for releases: see [`docs/RELEASING.md`](../docs/RELEASING.md).
 - `core/` is plain Kotlin (models, LRC parser, lyric timeline, JSON) with JVM tests. Everything else depends on it.
 - The debug build has `FakePlayerActivity`, which publishes a fake media session so you can see the widget with no Spotify:
   `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget, `--ez floating true` for the floating line; on an emulator allow it first with `adb shell appops set com.priyanshu.tideline SYSTEM_ALERT_WINDOW allow`). Drive it with `adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle` (or `play`, `pause`, `next` for a new track), and the log shows how long the widget took: `adb logcat -s Tideline | grep composed`. On an emulator, grant the listener first:
