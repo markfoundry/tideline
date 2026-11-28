@@ -43,8 +43,8 @@ scripts/install.sh uninstall  # removes the app and its data
 
 ### Everyday use
 
-- **Widget buttons**: previous, play/pause, next. The widget flips play/pause at once and the app confirms with Spotify.
-- **Lyrics panel**: click the menu bar icon. Click a line to jump to that point in the song.
+- **Widget buttons**: previous, play/pause, next. The widget flips play/pause at once and the app confirms with Spotify. Click anywhere else on the widget to open Spotify.
+- **Lyrics panel**: click the menu bar icon. Click a line to jump to that point in the song, or the cover and title at the top to open Spotify.
 - **Launch at login**: right-click the menu bar icon. The widget buttons only work while the app is running, so turn this on.
 - **Hide the menu bar icon**: right-click it and untick **Show in menu bar** (or use the settings window). The widget keeps working. To bring the icon back, open Tideline from Spotlight or Applications: a small settings window opens with the toggle, launch at login, and an **Open lyrics window** button.
 
