@@ -10,6 +10,9 @@ object Prefs {
     private const val ANY_PLAYER = "anyPlayer"
     private const val LYRICS = "lyrics"
     private const val STYLE = "widgetStyle"
+    private const val FLOATING = "floatingLyrics"
+    private const val OVERLAY_X = "overlayX"
+    private const val OVERLAY_Y = "overlayY"
 
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -21,6 +24,23 @@ object Prefs {
 
     fun setLyricsEnabled(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(LYRICS, value).apply()
+    }
+
+    /** A lyric line floating over other apps. Off by default: it needs the "display over other apps" permission. */
+    fun floatingLyrics(context: Context): Boolean = prefs(context).getBoolean(FLOATING, false)
+
+    fun setFloatingLyrics(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(FLOATING, value).apply()
+    }
+
+    /** Where the user dragged the floating line to, or null if they never did. */
+    fun overlayPosition(context: Context): Pair<Int, Int>? {
+        val prefs = prefs(context)
+        return if (prefs.contains(OVERLAY_X)) prefs.getInt(OVERLAY_X, 0) to prefs.getInt(OVERLAY_Y, 0) else null
+    }
+
+    fun setOverlayPosition(context: Context, x: Int, y: Int) {
+        prefs(context).edit().putInt(OVERLAY_X, x).putInt(OVERLAY_Y, y).apply()
     }
 
     fun widgetStyle(context: Context): WidgetStyle =

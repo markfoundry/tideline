@@ -25,6 +25,7 @@ import com.priyanshu.tideline.core.PlaybackState
 import com.priyanshu.tideline.data.ArtProcessor
 import com.priyanshu.tideline.data.LyricsRepository
 import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.overlay.FloatingLyrics
 import com.priyanshu.tideline.widget.TidelineWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ class MediaTracker(context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lyricsRepository = LyricsRepository(app)
+    private val overlay = FloatingLyrics(app)
 
     private var controllers: List<MediaController> = emptyList()
     private var refreshWork: Runnable? = null
@@ -81,6 +83,7 @@ class MediaTracker(context: Context) {
                 restartTicker()
             } else {
                 tickerJob?.cancel()
+                overlay.sync()
             }
         }
     }
@@ -103,6 +106,7 @@ class MediaTracker(context: Context) {
         runCatching { app.unregisterReceiver(screenReceiver) }
         controllers.forEach { it.unregisterCallback(callback) }
         controllers = emptyList()
+        overlay.hide()
         tickerJob?.cancel()
         handler.removeCallbacksAndMessages(null)
         scope.coroutineContext[Job]?.cancel()
@@ -343,8 +347,12 @@ class MediaTracker(context: Context) {
     }
 
     private fun updateWidget() {
+        overlay.sync()
         scope.launch { runCatching { TidelineWidget.refresh(app) } }
     }
+
+    /** Called when the floating-lyrics switch changes or its permission arrives. */
+    fun syncOverlay() = overlay.sync()
 
     /**
      * Re-draws the widget at most once per lyric-line change (and every few seconds for the progress bar),
