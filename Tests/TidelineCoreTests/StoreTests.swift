@@ -19,6 +19,25 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(Store.readNowPlaying(from: url))
     }
 
+    func testSettingsDefaultToLyricsOnAndToggleSticks() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tideline-settings-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("settings.json")
+        XCTAssertTrue(Store.readSettings(from: url).lyricsEnabled)
+        XCTAssertFalse(Store.toggleLyrics(url: url))
+        XCTAssertFalse(Store.readSettings(from: url).lyricsEnabled)
+        XCTAssertTrue(Store.toggleLyrics(url: url))
+        XCTAssertTrue(Store.readSettings(from: url).lyricsEnabled)
+    }
+
+    func testCorruptSettingsFileFallsBackToLyricsOn() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("tideline-bad-settings-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try "{ nope".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertTrue(Store.readSettings(from: url).lyricsEnabled)
+        XCTAssertFalse(Store.toggleLyrics(url: url))
+    }
+
     func testTogglePlayPauseRewritesFile() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("tideline-toggle-\(UUID().uuidString)/now.json")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

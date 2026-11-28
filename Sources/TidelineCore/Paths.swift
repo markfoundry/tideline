@@ -20,5 +20,6 @@ public enum TidelinePaths {
 
     public static var nowFile: URL { dataDir.appendingPathComponent("now.json") }
     public static var lyricsFile: URL { dataDir.appendingPathComponent("lyrics.json") }
+    public static var settingsFile: URL { dataDir.appendingPathComponent("settings.json") }
     public static func artFile(named name: String) -> URL { dataDir.appendingPathComponent(name) }
 }

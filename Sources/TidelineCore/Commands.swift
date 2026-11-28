@@ -7,6 +7,7 @@ public enum DarwinCommand: String, CaseIterable {
     case playPause = "com.priyanshu.tideline.cmd.playpause"
     case next = "com.priyanshu.tideline.cmd.next"
     case previous = "com.priyanshu.tideline.cmd.previous"
+    case lyrics = "com.priyanshu.tideline.cmd.lyrics"
     case ping = "com.priyanshu.tideline.cmd.ping"
 
     public func post() {

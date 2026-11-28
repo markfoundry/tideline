@@ -31,6 +31,25 @@ public enum Store {
         read(LyricsFile.self, from: url)
     }
 
+    /// A missing or unreadable file means the defaults (lyrics on).
+    public static func readSettings(from url: URL = TidelinePaths.settingsFile) -> TidelineSettings {
+        read(TidelineSettings.self, from: url) ?? TidelineSettings()
+    }
+
+    public static func writeSettings(_ settings: TidelineSettings, to url: URL = TidelinePaths.settingsFile) {
+        try? write(settings, to: url)
+    }
+
+    /// Flips the lyrics switch and returns the new value. The widget calls this from its button, so the very next
+    /// timeline reload already shows the change; the host learns of it from the Darwin command.
+    @discardableResult
+    public static func toggleLyrics(url: URL = TidelinePaths.settingsFile) -> Bool {
+        var settings = readSettings(from: url)
+        settings.lyricsEnabled.toggle()
+        writeSettings(settings, to: url)
+        return settings.lyricsEnabled
+    }
+
     /// Flips play/pause in `now.json` right away. The widget calls this from its button so the very next
     /// timeline reload already shows the new state, before the host has talked to Spotify.
     @discardableResult
