@@ -40,7 +40,7 @@ Then on the phone, once:
 
 ## How it works
 
-- `NowPlayingListener` is a notification listener that does nothing except give the app access to media sessions. `MediaTracker` watches the Spotify session (`com.spotify.music`), works out the playback position from the player's timestamp, and writes one state per track to `filesDir` once art and lyrics are in (it waits up to 1.2 s so the first draw is not half empty).
+- `NowPlayingListener` is a notification listener that does nothing except give the app access to media sessions. `MediaTracker` watches the Spotify session (`com.spotify.music`), works out the playback position from the player's timestamp, and writes the state to `filesDir` as soon as the cover is in (it waits at most 0.5 s for it, so the first draw is not half empty) and again when the lyrics arrive. A player event is acted on at once, with one more read about 80 ms later, and a moment of "no session" in the middle of a track change is ignored for 1.5 s. With "any player" on, a playing session wins, then a paused one that has a track.
 - `ArtProcessor` prepares a sharp cover and a pre-blurred backdrop, because widgets cannot blur and have a hard bitmap memory cap.
 - The widget (Jetpack Glance) redraws on each lyric line and every few seconds for the progress bar, only while playing and the screen is on. Play/pause flips the stored state first and redraws, then tells Spotify, so the button changes at once.
 - Lyric timing is the same as the Mac app: lines show 250 ms early (a late line reads as lag, an early one does not).
@@ -62,7 +62,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 - `core/` is plain Kotlin (models, LRC parser, lyric timeline, JSON) with JVM tests. Everything else depends on it.
 - The debug build has `FakePlayerActivity`, which publishes a fake media session so you can see the widget with no Spotify:
-  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget). On an emulator, grant the listener first:
+  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget). Drive it with `adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle` (or `play`, `pause`, `next` for a new track), and the log shows how long the widget took: `adb logcat -s Tideline | grep composed`. On an emulator, grant the listener first:
   `adb shell cmd notification allow_listener com.priyanshu.tideline/com.priyanshu.tideline.media.NowPlayingListener`.
 - `WidgetPreviewActivity` (debug) draws the widget at the sizes a Galaxy S24 reports (2x2, 4x2, 4x1, 4x3), scaled the way One UI does, so you can iterate on an emulator: run the fake player, then
   `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.WidgetPreviewActivity` (try `adb shell settings put system font_scale 0.8` first; add `--es style ART` or `CLEAN` to pick the style, `--ez lyrics false` on the fake player for the lyrics-off look, and `adb shell cmd uimode night yes` for dark).

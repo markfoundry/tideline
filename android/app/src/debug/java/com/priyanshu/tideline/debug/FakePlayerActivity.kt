@@ -2,7 +2,11 @@ package com.priyanshu.tideline.debug
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -27,12 +31,27 @@ import com.priyanshu.tideline.widget.TidelineWidgetReceiver
  *
  *   adb shell am start -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics
  *   adb shell am start -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode nolyrics
+ *
+ * Once it runs, drive it like a player would (the session gets no media-button routing on an emulator):
+ *   adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle   (or play, pause, next)
  */
 class FakePlayerActivity : Activity() {
     private lateinit var session: MediaSession
     private var positionMs = 17_000L
     private var playing = true
     private var mode = "lyrics"
+    private var trackNumber = 0
+    private val driver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getStringExtra("act")) {
+                "play" -> setPlaying(true)
+                "pause" -> setPlaying(false)
+                "next" -> nextTrack()
+                else -> setPlaying(!playing)
+            }
+            Log.i("Tideline", "FakePlayerActivity.driver: act=${intent.getStringExtra("act")}")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,19 +70,11 @@ class FakePlayerActivity : Activity() {
                 override fun onSkipToPrevious() { positionMs = 0; publishState() }
                 override fun onSeekTo(pos: Long) { positionMs = pos; publishState() }
             })
-            setMetadata(
-                MediaMetadata.Builder()
-                    .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, trackId)
-                    .putString(MediaMetadata.METADATA_KEY_TITLE, if (mode == "lyrics") "Slow Tide Signal" else "Quiet Instrumental")
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, "Halcyon Static")
-                    .putString(MediaMetadata.METADATA_KEY_ALBUM, "Low Orbit Summer")
-                    .putLong(MediaMetadata.METADATA_KEY_DURATION, 228_000)
-                    .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art())
-                    .build(),
-            )
+            setMetadata(metadata(trackId, if (mode == "lyrics") "Slow Tide Signal" else "Quiet Instrumental"))
             isActive = true
         }
         publishState()
+        registerReceiver(driver, IntentFilter("com.priyanshu.tideline.FAKE"), RECEIVER_EXPORTED)
         if (intent.hasExtra("lyrics")) {
             Prefs.setLyricsEnabled(this, intent.getBooleanExtra("lyrics", true))
             com.priyanshu.tideline.media.TrackerHolder.tracker?.onLyricsSettingChanged()
@@ -77,8 +88,27 @@ class FakePlayerActivity : Activity() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(driver)
         session.release()
         super.onDestroy()
+    }
+
+    private fun metadata(trackId: String, title: String) = MediaMetadata.Builder()
+        .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, trackId)
+        .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, "Halcyon Static")
+        .putString(MediaMetadata.METADATA_KEY_ALBUM, "Low Orbit Summer")
+        .putLong(MediaMetadata.METADATA_KEY_DURATION, 228_000)
+        .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art())
+        .build()
+
+    /** A new track, in the order Spotify reports it: metadata first, then the playback state. */
+    private fun nextTrack() {
+        trackNumber++
+        positionMs = 0
+        playing = true
+        session.setMetadata(metadata("fake:$mode:$trackNumber", "Another Tide $trackNumber"))
+        publishState()
     }
 
     private fun setPlaying(value: Boolean) {
