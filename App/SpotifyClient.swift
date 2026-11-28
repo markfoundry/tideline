@@ -34,6 +34,12 @@ final class SpotifyClient {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty
     }
 
+    /// Opens Spotify, or brings it to the front when it is already running. Never sends a command to it.
+    static func openApp() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     // Avoid short variable names: `st` is a reserved word in AppleScript and fails to compile.
     private static let readSource = """
     tell application "Spotify"

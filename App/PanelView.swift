@@ -37,13 +37,19 @@ struct PanelView: View {
         .clipped()
     }
 
+    /// Clicking the art, title or source tag opens Spotify.
     private func header(_ track: NowPlaying) -> some View {
-        HStack(spacing: 12) {
-            ArtworkImage(art: model.art, size: 46, radius: 11)
-            TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
-            Spacer(minLength: 0)
-            SourceTag(palette: palette)
+        Button(action: SpotifyClient.openApp) {
+            HStack(spacing: 12) {
+                ArtworkImage(art: model.art, size: 46, radius: 11)
+                TrackTitleBlock(title: track.title, artist: track.artist, palette: palette)
+                Spacer(minLength: 0)
+                SourceTag(palette: palette)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .help("Open Spotify")
     }
 
     private func progress(_ track: NowPlaying) -> some View {
@@ -81,6 +87,9 @@ struct PanelView: View {
                  ? "System Settings > Privacy & Security > Automation > Tideline > Spotify"
                  : "Play something in Spotify.")
                 .font(.caption).foregroundStyle(palette.fg2).multilineTextAlignment(.center)
+            if !model.accessDenied {
+                Button("Open Spotify", action: SpotifyClient.openApp).padding(.top, 4)
+            }
         }
         .padding(30)
     }

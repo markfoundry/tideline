@@ -366,5 +366,9 @@ struct EntryView: View {
 
     var body: some View {
         EntryContent(entry: entry, family: family, mode: mode, scheme: scheme)
+            .widgetURL(spotifyURL)
     }
+
+    /// Spotify registers the `spotify` scheme, so a tap on the widget (outside its buttons) opens the app.
+    private var spotifyURL: URL? { URL(string: "spotify:") }
 }
