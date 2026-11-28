@@ -57,7 +57,11 @@ final class PlaybackModel: ObservableObject {
     }
 
     func stop() {
-        removeSharedFiles()
+        // On a reinstall the new copy may already be running: wiping the shared files then erases ITS state.
+        let me = ProcessInfo.processInfo.processIdentifier
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .filter { $0.processIdentifier != me }
+        if others.isEmpty { removeSharedFiles() }
         reloadWidgets()
     }
 
@@ -199,6 +203,7 @@ final class PlaybackModel: ObservableObject {
         } else if drift > 600, Date().timeIntervalSince(lastPublish) > 1 {
             publish()
         }
+        restoreSharedFilesIfMissing()
     }
 
     private func beginTrack(_ track: NowPlaying, artworkURL: URL?) {
@@ -288,7 +293,9 @@ final class PlaybackModel: ObservableObject {
         try? Store.write(file, to: TidelinePaths.lyricsFile)
         publishWhenReady()
     }
+}
 
+extension PlaybackModel {
     // MARK: widget
 
     private func publish() {
@@ -310,5 +317,23 @@ final class PlaybackModel: ObservableObject {
     private func removeSharedFiles() {
         try? FileManager.default.removeItem(at: TidelinePaths.nowFile)
         try? FileManager.default.removeItem(at: TidelinePaths.lyricsFile)
+    }
+
+    /// The widgets read two files and the host only writes them when something changes. If they vanish while the same
+    /// song keeps playing (a copy of the app shutting down, a cleanup), nothing would write them again until the track
+    /// changes, and every widget would say "Nothing playing". Every read checks and puts them back.
+    private func restoreSharedFilesIfMissing() {
+        guard !holding, nowPlaying != nil else { return }
+        let fileManager = FileManager.default
+        var published = false
+        if !fileManager.fileExists(atPath: TidelinePaths.nowFile.path) {
+            log.notice("PlaybackModel.restoreSharedFilesIfMissing: now.json was missing, writing it again")
+            publish()
+            published = true
+        }
+        if lyricsEnabled, let lyrics, !fileManager.fileExists(atPath: TidelinePaths.lyricsFile.path) {
+            try? Store.write(lyrics, to: TidelinePaths.lyricsFile)
+            if !published { reloadWidgets() }
+        }
     }
 }
