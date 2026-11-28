@@ -102,7 +102,7 @@ class FloatingLyrics(context: Context) {
         ).apply {
             gravity = android.view.Gravity.TOP or android.view.Gravity.START
             this.x = x.coerceIn(0, (metrics.widthPixels - width).coerceAtLeast(0))
-            this.y = y.coerceIn(0, metrics.heightPixels / 2)
+            this.y = y.coerceIn(0, (metrics.heightPixels - (PILL_HEIGHT_DP * metrics.density).toInt()).coerceAtLeast(0))
             title = "Tideline lyrics"
         }
     }
@@ -123,6 +123,7 @@ class FloatingLyrics(context: Context) {
     private companion object {
         const val TAG = "Tideline"
         const val DEFAULT_TOP_FRACTION = 0.12f
+        const val PILL_HEIGHT_DP = 56
     }
 }
 

@@ -12,6 +12,7 @@ object PlayerControls {
     suspend fun togglePlayPause(context: Context) {
         TidelineStore.init(context)
         TidelineStore.togglePlayPause()
+        TrackerHolder.tracker?.syncOverlay()
         TidelineWidget.refresh(context)
         Transport.playPause(context)
     }

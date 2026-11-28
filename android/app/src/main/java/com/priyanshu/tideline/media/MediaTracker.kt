@@ -195,6 +195,8 @@ class MediaTracker(context: Context) {
         val stateChanged = previous?.state != next.state
         Log.i(TAG, "MediaTracker.refresh: pkg=${controller.packageName} sameTrack=$sameTrack state=$state drift=${drift}ms")
         TidelineStore.setNowPlaying(next)
+        // The widget's own play/pause flips the stored state first, so the player's confirmation is no "change" below.
+        overlay.sync()
 
         when {
             !sameTrack -> beginTrack(next, metadata)
@@ -351,8 +353,10 @@ class MediaTracker(context: Context) {
         scope.launch { runCatching { TidelineWidget.refresh(app) } }
     }
 
-    /** Called when the floating-lyrics switch changes or its permission arrives. */
-    fun syncOverlay() = overlay.sync()
+    /** Called when the floating-lyrics switch changes, its permission arrives, or play/pause is flipped by hand. */
+    fun syncOverlay() {
+        if (Looper.myLooper() == Looper.getMainLooper()) overlay.sync() else handler.post { overlay.sync() }
+    }
 
     /**
      * Re-draws the widget at most once per lyric-line change (and every few seconds for the progress bar),
