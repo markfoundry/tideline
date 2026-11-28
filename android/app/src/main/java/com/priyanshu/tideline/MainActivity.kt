@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,8 @@ import com.priyanshu.tideline.ui.SettingsActions
 import com.priyanshu.tideline.ui.SettingsScreen
 import com.priyanshu.tideline.ui.SettingsState
 import com.priyanshu.tideline.ui.TidelineTheme
+import com.priyanshu.tideline.ui.UpdateUiState
+import com.priyanshu.tideline.update.UpdateViewModel
 import com.priyanshu.tideline.widget.TidelineWidget
 import com.priyanshu.tideline.widget.TidelineWidgetReceiver
 import androidx.lifecycle.lifecycleScope
@@ -36,6 +39,8 @@ class MainActivity : ComponentActivity() {
     private var floating by mutableStateOf(false)
     private var awaitingOverlayPermission = false
     private var style by mutableStateOf(WidgetStyle.ART)
+    private var autoUpdates by mutableStateOf(true)
+    private val updates: UpdateViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +49,8 @@ class MainActivity : ComponentActivity() {
         lyrics = Prefs.lyricsEnabled(this)
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
         style = Prefs.widgetStyle(this)
+        autoUpdates = Prefs.checkForUpdates(this)
+        updates.checkOnOpen()
         val actions = SettingsActions(
             onOpenAccess = { NotificationAccess.openSettings(this) },
             onOpenAppInfo = { startActivity(appInfoIntent()) },
@@ -66,6 +73,14 @@ class MainActivity : ComponentActivity() {
             },
             onAddWidget = ::pinWidget,
             onOpenLyrics = { startActivity(Intent(this, LyricsActivity::class.java)) },
+            onAutoCheckUpdates = { value ->
+                autoUpdates = value
+                Prefs.setCheckForUpdates(this, value)
+            },
+            onCheckUpdates = updates::checkNow,
+            onDownloadUpdate = updates::startDownload,
+            onInstallUpdate = updates::continueInstall,
+            onOpenReleasePage = updates::openReleasePage,
         )
         setContent {
             TidelineTheme {
@@ -80,11 +95,22 @@ class MainActivity : ComponentActivity() {
                         style = style,
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported,
+                        updates = UpdateUiState(BuildConfig.VERSION_NAME, autoUpdates, updates.check, updates.available, updates.download),
                     ),
                     actions,
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        updates.onScreenChanged(true)
+    }
+
+    override fun onStop() {
+        updates.onScreenChanged(false)
+        super.onStop()
     }
 
     override fun onResume() {
