@@ -2,6 +2,8 @@
 
 Spotify on your desktop and home screen: a widget with track info and controls, plus live, line-by-line synced lyrics. Runs on macOS and Android.
 
+Tideline is an independent project and is not affiliated with or endorsed by Spotify.
+
 <p align="center">
   <img src="docs/preview-medium-dark-paused.png" width="360" alt="macOS medium widget">
   <img src="docs/preview-panel-dark.png" width="200" alt="macOS lyrics panel">
@@ -43,8 +45,9 @@ scripts/install.sh uninstall  # removes the app and its data
 
 ### Everyday use
 
-- **Widget buttons**: previous, play/pause, next. The widget flips play/pause at once and the app confirms with Spotify. Click anywhere else on the widget to open Spotify.
-- **Lyrics panel**: click the menu bar icon. Click a line to jump to that point in the song, or the cover and title at the top to open Spotify.
+- **Widget buttons**: previous, play/pause, next, and the **lyrics switch** (the speech bubble at the top right of the medium and large widgets). The bubble is filled when lyrics are on and an outline when they are off; off shows the cover art full size and stops fetching lyrics. The widget flips play/pause at once and the app confirms with Spotify.
+- **Click anywhere else on the widget** to open Spotify. The widget hands the click to Tideline, so the app has to be running (launch at login covers that).
+- **Lyrics panel**: click the menu bar icon. Click a line to jump to that point in the song, the cover or title at the top to open Spotify, or the speech bubble to turn lyrics on or off (it is the same switch as the widget's).
 - **Launch at login**: right-click the menu bar icon. The widget buttons only work while the app is running, so turn this on.
 - **Hide the menu bar icon**: right-click it and untick **Show in menu bar** (or use the settings window). The widget keeps working. To bring the icon back, open Tideline from Spotlight or Applications: a small settings window opens with the toggle, launch at login, and an **Open lyrics window** button.
 
