@@ -83,6 +83,7 @@ It builds a release APK, signs it with the debug key and installs it. With no ph
 - **Widget**: play/pause, previous, next, progress and the current lyric line (wide sizes). **Tap the widget** to open Spotify.
 - **Style**: open the Tideline app and pick **Art** (cover fills the card) or **Clean** (plain card, follows light/dark mode).
 - **Lyrics screen**: open it from the app. Tap a line to jump, drag the bar to seek.
+- **Floating lyrics**: turn on **Show over other apps** in the app and allow Display over other apps when Android asks. One lyric line then floats over whatever you are using while a song plays. Drag it anywhere, tap the cross to close it.
 - **Lyrics off**: the **Show lyrics** switch in settings turns lyrics off. Nothing is fetched and the cover fills the widget.
 - **Other players**: the **Any player** switch also follows YouTube Music, browsers and others (Spotify only by default).
 

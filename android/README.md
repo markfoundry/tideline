@@ -11,8 +11,9 @@ The Android version of Tideline: a Spotify home-screen widget with track info, c
 
 - **Widget** in two styles you pick in settings, each for 2x2, 4x2 and 4x1: **Art** (the cover fills the card, title with a round play button, a hairline progress line with a tick) and **Clean** (a plain white or black card that follows light and dark mode, thin bar with times, big glyph controls). The current lyric line shows on the wide sizes when lyrics are on.
 - **Tap the widget** to open Spotify (or whichever player it is showing).
+- **Floating lyrics** (optional): one lyric line that floats over other apps while a song plays, so lyrics stay in view when you use something else. Drag it anywhere, tap the cross to close it. It appears only while a song plays and has synced lyrics, and hides when paused, when the screen is off, or when lyrics are off.
 - **Lyrics screen**: open it from the app. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
-- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), battery hint, add-widget button.
+- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), **Floating lyrics** switch, battery hint, add-widget button.
 
 ## Install
 
@@ -37,11 +38,13 @@ Then on the phone, once:
 2. **Greyed-out switch?** Android 13+ blocks notification access for apps installed outside the Play Store. Settings, Apps, Tideline, the three dots at the top right, Allow restricted settings. Then grant access again.
 3. **Battery.** Settings, Apps, Tideline, Battery, Unrestricted. Samsung's battery manager otherwise freezes the app and the widget stops moving.
 4. **Widget.** Tap Add widget in the app, or touch and hold the home screen, Widgets, Tideline.
+5. **Floating lyrics (optional).** Turn on Show over other apps in the app. Android opens Display over other apps: allow Tideline, go back, and the switch is on.
 
 ## How it works
 
 - `NowPlayingListener` is a notification listener that does nothing except give the app access to media sessions. `MediaTracker` watches the Spotify session (`com.spotify.music`), works out the playback position from the player's timestamp, and writes the state to `filesDir` as soon as the cover is in (it waits at most 0.5 s for it, so the first draw is not half empty) and again when the lyrics arrive. A player event is acted on at once, with one more read about 80 ms later, and a moment of "no session" in the middle of a track change is ignored for 1.5 s. With "any player" on, a playing session wins, then a paused one that has a track.
 - `ArtProcessor` prepares a sharp cover and a pre-blurred backdrop, because widgets cannot blur and have a hard bitmap memory cap.
+- `FloatingLyrics` adds a small window of type `TYPE_APPLICATION_OVERLAY` (the `SYSTEM_ALERT_WINDOW` permission) holding a Compose pill. It has its own 100 ms clock so the line stays in step, and the tracker asks it to show or hide whenever playback, lyrics, the screen or the setting change.
 - The widget (Jetpack Glance) redraws on each lyric line and every few seconds for the progress bar, only while playing and the screen is on. Play/pause flips the stored state first and redraws, then tells Spotify, so the button changes at once.
 - Lyric timing is the same as the Mac app: lines show 250 ms early (a late line reads as lag, an early one does not).
 
@@ -50,6 +53,7 @@ Then on the phone, once:
 - Samsung One UI reports a widget bigger than it shows it (`hsResizeRatio`, 0.83 on a Galaxy S24) and honours the font-size setting inside it. The layout undoes both, so sizes are what you see. Other launchers report real sizes.
 - A widget is a set of images, not a live view: it cannot animate or blur. The lyric line changes, it does not glide. The lyrics screen does glide.
 - Spotify only by default. "Any player" in settings also follows YouTube Music, browsers and others, but lyric matching depends on the app reporting a clean title and artist.
+- The floating line is a window over other apps, so Android asks for the Display over other apps permission, and apps that hide overlays (some banking apps, the lock screen) hide it too.
 - Spotify's ad breaks report odd metadata, so the widget may show the ad until the next song.
 
 ## Develop
@@ -62,7 +66,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 - `core/` is plain Kotlin (models, LRC parser, lyric timeline, JSON) with JVM tests. Everything else depends on it.
 - The debug build has `FakePlayerActivity`, which publishes a fake media session so you can see the widget with no Spotify:
-  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget). Drive it with `adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle` (or `play`, `pause`, `next` for a new track), and the log shows how long the widget took: `adb logcat -s Tideline | grep composed`. On an emulator, grant the listener first:
+  `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics` (or `nolyrics`, add `--ez pin true` to request the widget, `--ez floating true` for the floating line; on an emulator allow it first with `adb shell appops set com.priyanshu.tideline SYSTEM_ALERT_WINDOW allow`). Drive it with `adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle` (or `play`, `pause`, `next` for a new track), and the log shows how long the widget took: `adb logcat -s Tideline | grep composed`. On an emulator, grant the listener first:
   `adb shell cmd notification allow_listener com.priyanshu.tideline/com.priyanshu.tideline.media.NowPlayingListener`.
 - `WidgetPreviewActivity` (debug) draws the widget at the sizes a Galaxy S24 reports (2x2, 4x2, 4x1, 4x3), scaled the way One UI does, so you can iterate on an emulator: run the fake player, then
   `adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.WidgetPreviewActivity` (try `adb shell settings put system font_scale 0.8` first; add `--es style ART` or `CLEAN` to pick the style, `--ez lyrics false` on the fake player for the lyrics-off look, and `adb shell cmd uimode night yes` for dark).
