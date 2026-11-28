@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where a downloaded update APK is kept: the app's own Download folder, which needs no storage permission. -->
+<paths>
+    <external-files-path name="updates" path="Download/" />
+</paths>
