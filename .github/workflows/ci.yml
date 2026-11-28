@@ -27,9 +27,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # The package has no remote dependencies, so the only thing worth keeping is the build folder.
-      - name: Cache SwiftPM build
-        uses: actions/cache@v6.1.0
+      # The package has no remote dependencies, so the only thing worth keeping is the build folder. Every run
+      # restores it; only main saves it, so pull requests do not fill the cache quota with copies.
+      - name: Restore SwiftPM build
+        uses: actions/cache/restore@v6.1.0
         with:
           path: .build
           key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Sources/**', 'Tests/**') }}
@@ -56,6 +57,13 @@ jobs:
           app=build/Build/Products/Release/Tideline.app
           test -d "$app/Contents/PlugIns/TidelineWidget.appex"
           codesign --verify --deep --strict "$app"
+
+      - name: Save SwiftPM build
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Sources/**', 'Tests/**') }}
 
   android:
     name: Android tests and release build
