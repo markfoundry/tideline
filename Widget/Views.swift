@@ -9,59 +9,6 @@ private func clock(_ ms: Int) -> String {
     return String(format: "%d:%02d", total / 60, total % 60)
 }
 
-// MARK: background
-
-struct WidgetBackdrop: View {
-    let entry: TrackEntry
-    @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var mode
-
-    var body: some View {
-        Backdrop(entry: entry, family: family, mode: mode)
-    }
-}
-
-struct Backdrop: View {
-    let entry: TrackEntry
-    let family: WidgetFamily
-    let mode: WidgetRenderingMode
-
-    var body: some View {
-        if mode != .fullColor {
-            Color.clear
-        } else if entry.usesCover(family: family) {
-            CoverBackdrop(art: entry.art)
-        } else {
-            GlassBackdrop(art: entry.art)
-        }
-    }
-}
-
-/// Sharp cover art filling the whole widget with a scrim for the text. Used when there are no lyrics.
-private struct CoverBackdrop: View {
-    let art: NSImage?
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                if let art {
-                    Image(nsImage: art).resizable().scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                } else {
-                    LinearGradient(colors: [.orange, .pink, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.28), location: 0),
-                    .init(color: .clear, location: 0.32),
-                    .init(color: .black.opacity(0.8), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
-        }
-    }
-}
-
 // MARK: pieces
 
 /// Progress that moves by itself while playing (a system timer, no reloads) and holds still when paused.
@@ -138,12 +85,15 @@ private struct LyricsToggleButton: View {
 private struct Controls: View {
     let playing: Bool
     let palette: GlassPalette
+    var spacing: CGFloat = 24
+    var iconSize: CGFloat = 17
+    var playDiameter: CGFloat = 42
 
     var body: some View {
-        HStack(spacing: 24) {
-            Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").font(.system(size: 17)) }
-            PlayButton(playing: playing, palette: palette)
-            Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").font(.system(size: 17)) }
+        HStack(spacing: spacing) {
+            Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").font(.system(size: iconSize)) }
+            PlayButton(playing: playing, palette: palette, diameter: playDiameter)
+            Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").font(.system(size: iconSize)) }
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.fg)
@@ -346,6 +296,43 @@ private struct NothingPlaying: View {
         }
         .foregroundStyle(palette.fg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: the 2x2 widget without lyrics
+
+/// Cover art full bleed, then title, artist, progress and the three controls. No lyrics, no lyrics switch.
+struct MiniContent: View {
+    let entry: TrackEntry
+    let mode: WidgetRenderingMode
+    let scheme: ColorScheme
+
+    var body: some View {
+        if let track = entry.track {
+            // Text sits straight on the art in full colour, so it is white; tinted modes use the system palette.
+            let palette = mode == .fullColor ? GlassPalette.onArt : GlassPalette(scheme)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 0)
+                TrackTitleBlock(title: track.title, artist: track.artist, palette: palette, titleSize: 14)
+                ProgressBlock(track: track, palette: palette, showTimes: false).padding(.top, 8)
+                Controls(playing: track.state == .playing, palette: palette, spacing: 18, iconSize: 15, playDiameter: 34)
+                    .padding(.top, 8)
+            }
+            .padding(12)
+        } else {
+            NothingPlaying(palette: GlassPalette(scheme))
+        }
+    }
+}
+
+struct MiniEntryView: View {
+    let entry: TrackEntry
+    @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        MiniContent(entry: entry, mode: mode, scheme: scheme)
+            .widgetURL(URL(string: "tideline://open-spotify"))
     }
 }
 

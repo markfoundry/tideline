@@ -62,6 +62,18 @@ func render(_ entry: TrackEntry, family: WidgetFamily, size: CGSize, scheme: Col
     renderPNG(view, size: CGSize(width: size.width + 40, height: size.height + 40), to: url)
 }
 
+func renderMini(_ entry: TrackEntry, scheme: ColorScheme, to url: URL) {
+    let size = CGSize(width: 170, height: 170)
+    let view = MiniContent(entry: entry, mode: .fullColor, scheme: scheme)
+        .frame(width: size.width, height: size.height)
+        .background { MiniBackdrop(entry: entry, mode: .fullColor) }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(20)
+        .background(scheme == .dark ? Color(red: 0.16, green: 0.12, blue: 0.3) : Color(red: 0.85, green: 0.89, blue: 1))
+        .environment(\.colorScheme, scheme)
+    renderPNG(view, size: CGSize(width: size.width + 40, height: size.height + 40), to: url)
+}
+
 let out = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "preview-out", isDirectory: true)
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 for (name, family, size) in sizes {
@@ -77,6 +89,8 @@ for (name, family, size) in sizes {
     render(entry(state: .paused, withLyrics: false, withArt: true, lyricsEnabled: false), family: family, size: size, scheme: .dark,
            to: out.appendingPathComponent("\(name)-dark-lyricsoff.png"))
 }
+renderMini(entry(state: .paused, withLyrics: false, withArt: true), scheme: .dark, to: out.appendingPathComponent("mini-dark-paused.png"))
+renderMini(entry(state: .playing, withLyrics: false, withArt: false), scheme: .dark, to: out.appendingPathComponent("mini-dark-noart.png"))
 render(.nothing(at: Date()), family: .systemMedium, size: CGSize(width: 364, height: 170), scheme: .dark,
        to: out.appendingPathComponent("empty-dark.png"))
 

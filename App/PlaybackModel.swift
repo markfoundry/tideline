@@ -12,7 +12,6 @@ final class PlaybackModel: ObservableObject {
     @Published private(set) var accessDenied = false
     @Published private(set) var lyricsEnabled = Store.readSettings().lyricsEnabled
 
-    static let widgetKind = "TidelineNowPlaying"
     /// How long a new track waits for its art and lyrics before the widget is updated anyway.
     private static let holdTimeout: TimeInterval = 1.2
 
@@ -59,7 +58,7 @@ final class PlaybackModel: ObservableObject {
 
     func stop() {
         removeSharedFiles()
-        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+        reloadWidgets()
     }
 
     @objc private func spotifyChanged(_ note: Notification) {
@@ -113,7 +112,7 @@ final class PlaybackModel: ObservableObject {
     /// Reads the switch from settings.json and starts or stops fetching lyrics to match.
     private func applyLyricsSetting() {
         let enabled = Store.readSettings().lyricsEnabled
-        guard enabled != lyricsEnabled else { return WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind) }
+        guard enabled != lyricsEnabled else { return reloadWidgets() }
         lyricsEnabled = enabled
         log.info("PlaybackModel.applyLyricsSetting: lyricsEnabled=\(enabled)")
         if enabled {
@@ -126,7 +125,7 @@ final class PlaybackModel: ObservableObject {
             try? FileManager.default.removeItem(at: TidelinePaths.lyricsFile)
             if holding { publishWhenReady() }
         }
-        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+        reloadWidgets()
     }
 
     func seek(toMs ms: Int) {
@@ -238,7 +237,7 @@ final class PlaybackModel: ObservableObject {
         holding = false
         updatePolling(for: .stopped)
         removeSharedFiles()
-        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+        reloadWidgets()
     }
 
     private func updatePolling(for state: PlaybackState) {
@@ -300,7 +299,12 @@ final class PlaybackModel: ObservableObject {
             log.error("PlaybackModel.publish: write failed \(error.localizedDescription, privacy: .public)")
         }
         lastPublish = Date()
-        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+        reloadWidgets()
+    }
+
+    /// The app has more than one widget, so reload them all.
+    private func reloadWidgets() {
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func removeSharedFiles() {

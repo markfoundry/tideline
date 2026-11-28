@@ -80,6 +80,7 @@ targets:
     sources:
       - Tools/Preview
       - Widget/Views.swift
+      - Widget/Backdrops.swift
       - Widget/Provider.swift
       - Widget/Intents.swift
       - App/PanelView.swift
