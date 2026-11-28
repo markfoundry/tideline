@@ -2,16 +2,17 @@
 
 The Android version of Tideline: a Spotify home-screen widget with track info, controls and synced lyrics, plus a full-screen lyrics view. Same glass look and the same lyrics source ([LRCLIB](https://lrclib.net)) as the Mac app.
 
-![art style](../docs/android-style-art.png)
-![clean style, light](../docs/android-style-clean-light.png)
-![clean style, dark](../docs/android-style-clean-dark.png)
+<p align="center">
+  <img src="../docs/android-style-art.png" width="220" alt="Art style">
+  <img src="../docs/android-style-clean-light.png" width="220" alt="Clean style, light">
+  <img src="../docs/android-style-clean-dark.png" width="220" alt="Clean style, dark">
+  <img src="../docs/android-lyrics.png" width="99" alt="Lyrics screen">
+</p>
 
 - **Widget** in two styles you pick in settings, each for 2x2, 4x2 and 4x1: **Art** (the cover fills the card, title with a round play button, a hairline progress line with a tick) and **Clean** (a plain white or black card that follows light and dark mode, thin bar with times, big glyph controls). The current lyric line shows on the wide sizes when lyrics are on.
 - **Tap the widget** to open Spotify (or whichever player it is showing).
 - **Lyrics screen**: open it from the app. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
 - **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), battery hint, add-widget button.
-
-![lyrics](../docs/android-lyrics.png)
 
 ## Install
 
