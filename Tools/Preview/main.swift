@@ -38,6 +38,18 @@ let sizes: [(String, WidgetFamily, CGSize)] = [
     ("large", .systemLarge, CGSize(width: 364, height: 382)),
 ]
 
+/// Renders with ImageRenderer rather than NSHostingView.cacheDisplay, because only ImageRenderer draws the blur.
+func renderPNG<V: View>(_ view: V, size: CGSize, to url: URL) {
+    // This tool runs on the main thread, so the main actor requirement of ImageRenderer holds.
+    MainActor.assumeIsolated {
+        let renderer = ImageRenderer(content: view.frame(width: size.width, height: size.height))
+        renderer.scale = 2
+        guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff) else { return }
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+}
+
 func render(_ entry: TrackEntry, family: WidgetFamily, size: CGSize, scheme: ColorScheme, to url: URL) {
     let view = EntryContent(entry: entry, family: family, mode: .fullColor, scheme: scheme)
         .frame(width: size.width, height: size.height)
@@ -46,14 +58,7 @@ func render(_ entry: TrackEntry, family: WidgetFamily, size: CGSize, scheme: Col
         .padding(20)
         .background(scheme == .dark ? Color(red: 0.16, green: 0.12, blue: 0.3) : Color(red: 0.85, green: 0.89, blue: 1))
         .environment(\.colorScheme, scheme)
-    let host = NSHostingView(rootView: view)
-    host.frame = NSRect(x: 0, y: 0, width: size.width + 40, height: size.height + 40)
-    host.layoutSubtreeIfNeeded()
-    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
-    rep.size = host.bounds.size
-    host.cacheDisplay(in: host.bounds, to: rep)
-    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    renderPNG(view, size: CGSize(width: size.width + 40, height: size.height + 40), to: url)
 }
 
 let out = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "preview-out", isDirectory: true)
@@ -83,24 +88,9 @@ let panelTrack = NowPlaying(trackID: "sample", title: "Slow Tide Signal", artist
 for scheme in [ColorScheme.dark, .light] {
     let model = PlaybackModel(preview: panelTrack, lyrics: panelLyrics, art: makeArt())
     let view = PanelView(model: model).environment(\.colorScheme, scheme)
-    let host = NSHostingView(rootView: view)
-    host.frame = NSRect(origin: .zero, size: PanelView.size)
-    host.layoutSubtreeIfNeeded()
-    RunLoop.main.run(until: Date().addingTimeInterval(0.6))
-    host.layoutSubtreeIfNeeded()
-    if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-        rep.size = host.bounds.size
-        host.cacheDisplay(in: host.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("panel-\(scheme == .dark ? "dark" : "light").png"))
-    }
+    renderPNG(view, size: PanelView.size, to: out.appendingPathComponent("panel-\(scheme == .dark ? "dark" : "light").png"))
 }
 let noLyrics = PlaybackModel(preview: panelTrack, lyrics: .none(trackID: "sample"), art: makeArt())
-let noLyricsHost = NSHostingView(rootView: PanelView(model: noLyrics).environment(\.colorScheme, .dark))
-noLyricsHost.frame = NSRect(origin: .zero, size: PanelView.size)
-noLyricsHost.layoutSubtreeIfNeeded()
-if let rep = noLyricsHost.bitmapImageRepForCachingDisplay(in: noLyricsHost.bounds) {
-    rep.size = noLyricsHost.bounds.size
-    noLyricsHost.cacheDisplay(in: noLyricsHost.bounds, to: rep)
-    try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("panel-dark-nolyrics.png"))
-}
+renderPNG(PanelView(model: noLyrics).environment(\.colorScheme, .dark), size: PanelView.size,
+          to: out.appendingPathComponent("panel-dark-nolyrics.png"))
 print("Wrote previews to \(out.path)")

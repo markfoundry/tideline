@@ -94,7 +94,7 @@ private struct ProgressBlock: View {
                     .font(.system(size: 10.5).monospacedDigit()).foregroundStyle(palette.fg2)
                 }
             } else {
-                ProgressView(value: track.fraction(at: Date())).progressViewStyle(.linear).tint(palette.fg)
+                GlassProgressBar(fraction: track.fraction(at: Date()), palette: palette)
                 if showTimes {
                     HStack {
                         Text(clock(track.positionMs))
