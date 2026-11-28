@@ -5,7 +5,6 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
-    branches: [feat/releases] # TEMPORARY: proves the dry run from this branch, removed before the final commit
   workflow_dispatch:
     inputs:
       version:
