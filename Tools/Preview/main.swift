@@ -110,4 +110,44 @@ for scheme in [ColorScheme.dark, .light] {
 let noLyrics = PlaybackModel(preview: panelTrack, lyrics: .none(trackID: "sample"), art: makeArt())
 renderPNG(PanelView(model: noLyrics).environment(\.colorScheme, .dark), size: PanelView.size,
           to: out.appendingPathComponent("panel-dark-nolyrics.png"))
+
+// The settings window as the app builds it (never shown), so the Form draws as it does on screen.
+func renderSettings(updates: UpdateModel, model: PlaybackModel, scheme: ColorScheme, to url: URL) {
+    MainActor.assumeIsolated {
+        // Built the way AppDelegate.showSettings builds the real window.
+        let controller = NSHostingController(rootView: SettingsView(updates: updates, model: model) {}
+            // A window that is not on screen counts as inactive, which would grey out the prominent button.
+            .environment(\.controlActiveState, .key))
+        let window = NSWindow(contentViewController: controller)
+        window.title = "Tideline"
+        window.styleMask = [.titled, .closable]
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        window.setContentSize(controller.view.fittingSize)
+        window.contentView?.layoutSubtreeIfNeeded()
+        // The frame view includes the title bar.
+        guard let frame = window.contentView?.superview,
+              let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return }
+        frame.cacheDisplay(in: frame.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+}
+
+let release = URL(string: "https://example.com/releases/v0.2.0")!
+let settingsStates: [(String, UpdateStatus?, Bool, Bool, NowPlaying?)] = [
+    // name, update status, checking, Spotify access denied, current track
+    ("default", nil, false, false, panelTrack),
+    ("update", .available(version: "0.2.0", notesURL: release, downloadURL: release), false, false, panelTrack),
+    ("checking", nil, true, false, panelTrack),
+    ("uptodate", .upToDate, false, false, panelTrack),
+    ("unknown", .unknown, false, false, panelTrack),
+    ("waiting", nil, false, false, nil),
+    ("accessoff", nil, false, true, nil),
+]
+for (name, status, checking, denied, track) in settingsStates {
+    for scheme in [ColorScheme.light, .dark] {
+        renderSettings(updates: UpdateModel(preview: status, isChecking: checking),
+                       model: PlaybackModel(preview: track, lyrics: nil, art: nil, accessDenied: denied), scheme: scheme,
+                       to: out.appendingPathComponent("settings-\(name)-\(scheme == .dark ? "dark" : "light").png"))
+    }
+}
 print("Wrote previews to \(out.path)")

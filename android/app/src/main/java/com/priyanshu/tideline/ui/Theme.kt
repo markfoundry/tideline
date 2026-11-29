@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /** The glass palette, shared with the macOS app (Sources/TidelineUI/GlassTheme.swift) and the widget. */
@@ -17,6 +19,18 @@ object Glass {
     fun veil(dark: Boolean) = if (dark) darkVeil.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.48f)
     fun chip(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.22f) else ink.copy(alpha = 0.10f)
     fun base(dark: Boolean) = if (dark) darkVeil else Color(0xFFF3EEFF)
+
+    /** The dusk of the widget placeholder art, top left to bottom right: coral, magenta, indigo. */
+    val dusk = listOf(Color(0xFFFF7E5F), Color(0xFFD6408F), Color(0xFF3D2A86))
+    val duskBrush get() = Brush.linearGradient(dusk, start = Offset.Zero, end = Offset.Infinite)
+
+    /** Grouped settings and the update banner sit on this. */
+    fun surface(dark: Boolean) = if (dark) Color(0xFF231C4A) else Color.White
+    fun hairline(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.10f) else ink.copy(alpha = 0.09f)
+
+    /** Switches, selection and text buttons: at least 4.5:1 against [surface] and [base]. */
+    fun accent(dark: Boolean) = if (dark) Color(0xFFFF9AC8) else Color(0xFFB8357F)
+    fun onAccent(dark: Boolean) = if (dark) ink else Color.White
 }
 
 @Composable

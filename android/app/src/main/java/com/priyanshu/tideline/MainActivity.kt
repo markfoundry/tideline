@@ -14,26 +14,38 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.media.ControllerPicker
 import com.priyanshu.tideline.media.NotificationAccess
+import com.priyanshu.tideline.media.PlayerControls
 import com.priyanshu.tideline.media.TrackerHolder
+import com.priyanshu.tideline.media.Transport
 import com.priyanshu.tideline.ui.LyricsActivity
 import com.priyanshu.tideline.ui.SettingsActions
 import com.priyanshu.tideline.ui.SettingsScreen
 import com.priyanshu.tideline.ui.SettingsState
 import com.priyanshu.tideline.ui.TidelineTheme
 import com.priyanshu.tideline.ui.UpdateUiState
+import com.priyanshu.tideline.ui.rememberHeroState
 import com.priyanshu.tideline.update.UpdateViewModel
 import com.priyanshu.tideline.widget.TidelineWidget
 import com.priyanshu.tideline.widget.TidelineWidgetReceiver
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Setup and settings: notification access, player choice, battery hint and adding the widget. */
+/** Home: what is playing, the setup still to do, and the settings. */
 class MainActivity : ComponentActivity() {
     // Bumped in onResume so the access status is re-read after the user comes back from system settings.
     private var resumes by mutableIntStateOf(0)
+    // The wall clock for the now-playing card's lyric and progress line, ticking only while the screen is visible.
+    private val now = mutableLongStateOf(System.currentTimeMillis())
+    private var ticker: Job? = null
     private var anyPlayer by mutableStateOf(false)
     private var lyrics by mutableStateOf(true)
     private var floating by mutableStateOf(false)
@@ -45,6 +57,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        TidelineStore.init(this)
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
@@ -81,11 +94,19 @@ class MainActivity : ComponentActivity() {
             onDownloadUpdate = updates::startDownload,
             onInstallUpdate = updates::continueInstall,
             onOpenReleasePage = updates::openReleasePage,
+            onPlayPause = { lifecycleScope.launch { PlayerControls.togglePlayPause(applicationContext) } },
+            onNext = { Transport.next(applicationContext) },
+            onPrevious = { Transport.previous(applicationContext) },
+            onOpenSpotify = { spotifyIntent()?.let(::startActivity) },
         )
         setContent {
             TidelineTheme {
-                resumes // read, so a resume recomposes
+                val resumed = resumes // read, so a resume recomposes
                 val granted = NotificationAccess.isGranted(this)
+                val hero = rememberHeroState(now, lyrics)
+                val canOpenSpotify = remember(resumed) { spotifyIntent() != null }
+                // Re-read on resume: the launcher's pin dialog and the widget picker both return here.
+                val widgetAdded = remember(resumed) { widgetIds().isNotEmpty() }
                 SettingsScreen(
                     SettingsState(
                         accessGranted = granted,
@@ -96,6 +117,9 @@ class MainActivity : ComponentActivity() {
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported,
                         updates = UpdateUiState(BuildConfig.VERSION_NAME, autoUpdates, updates.check, updates.available, updates.download),
+                        hero = hero,
+                        canOpenSpotify = canOpenSpotify,
+                        widgetAdded = widgetAdded,
                     ),
                     actions,
                 )
@@ -106,9 +130,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         updates.onScreenChanged(true)
+        ticker = lifecycleScope.launch {
+            while (true) {
+                now.longValue = System.currentTimeMillis()
+                delay(TICK_MS)
+            }
+        }
     }
 
     override fun onStop() {
+        ticker?.cancel()
         updates.onScreenChanged(false)
         super.onStop()
     }
@@ -139,9 +170,18 @@ class MainActivity : ComponentActivity() {
 
     private fun appInfoIntent() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
 
+    private fun spotifyIntent(): Intent? = packageManager.getLaunchIntentForPackage(ControllerPicker.SPOTIFY)
+
+    private fun widgetComponent() = ComponentName(this, TidelineWidgetReceiver::class.java)
+
+    private fun widgetIds(): IntArray = AppWidgetManager.getInstance(this).getAppWidgetIds(widgetComponent())
+
     private fun pinWidget() {
-        val component = ComponentName(this, TidelineWidgetReceiver::class.java)
-        val requested = AppWidgetManager.getInstance(this).requestPinAppWidget(component, null, null)
+        val requested = AppWidgetManager.getInstance(this).requestPinAppWidget(widgetComponent(), null, null)
         if (!requested) Toast.makeText(this, "Could not add the widget. Try the Widgets list on your home screen.", Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        const val TICK_MS = 250L
     }
 }

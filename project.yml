@@ -95,6 +95,8 @@ targets:
       - App/SpotifyClient.swift
       - App/ArtService.swift
       - App/LyricsService.swift
+      - App/Settings.swift
+      - App/UpdateService.swift
     dependencies:
       - package: TidelineCore
         product: TidelineCore

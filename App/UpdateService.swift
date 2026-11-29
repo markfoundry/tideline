@@ -36,10 +36,16 @@ final class UpdateModel: ObservableObject {
         return URLSession(configuration: configuration)
     }()
 
-    init() {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+    init(version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0") {
         currentVersion = version
         checker = UpdateChecker(currentVersion: version, store: DefaultsUpdateStore(), fetcher: { try await Self.session.data(for: $0) })
+    }
+
+    /// For the preview tool: a model with fixed state that is never asked to check.
+    convenience init(preview status: UpdateStatus?, isChecking: Bool = false, version: String = "0.1.0") {
+        self.init(version: version)
+        self.status = status
+        self.isChecking = isChecking
     }
 
     /// "Check for updates...": always asks, and shows every outcome.
@@ -67,47 +73,54 @@ final class UpdateModel: ObservableObject {
     }
 }
 
-/// The update rows of the settings window: switch, check button, result and version.
+/// The update rows of the settings window: switch, check button with the last result, and Download when there is one.
 struct UpdateSection: View {
     @ObservedObject var updates: UpdateModel
     @AppStorage(Prefs.checkForUpdatesKey) private var checkAutomatically = true
 
     var body: some View {
-        Section {
-            Toggle("Check for updates automatically", isOn: $checkAutomatically)
+        Section("Updates") {
+            Toggle("Check automatically", isOn: $checkAutomatically)
                 .accessibilityIdentifier("settings-update-auto-toggle")
             HStack {
-                Text("Tideline \(updates.currentVersion)").foregroundStyle(.secondary)
+                result
                 Spacer()
-                Button("Check for updates…") { Task { await updates.checkNow() } }
+                Button("Check now") { Task { await updates.checkNow() } }
                     .disabled(updates.isChecking)
                     .accessibilityIdentifier("settings-update-check-btn")
             }
-            result
+            if !updates.isChecking, case let .available(version, _, _)? = updates.status {
+                HStack {
+                    Label {
+                        Text("Update available: v\(version)")
+                    } icon: {
+                        Image(systemName: "arrow.down.circle.fill").foregroundStyle(Color.accentColor)
+                    }
+                    Spacer()
+                    Button("Download", action: updates.openReleasePage)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("settings-update-download-btn")
+                }
+            }
         }
     }
 
+    /// The answer to the last check, or the row's name when there is nothing to report.
     @ViewBuilder private var result: some View {
         if updates.isChecking {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
                 Text("Checking…")
             }
+            .foregroundStyle(.secondary)
         } else {
             switch updates.status {
-            case let .available(version, _, _)?:
-                HStack {
-                    Label("Update available: v\(version)", systemImage: "arrow.down.circle.fill")
-                    Spacer()
-                    Button("Download", action: updates.openReleasePage)
-                        .accessibilityIdentifier("settings-update-download-btn")
-                }
             case .upToDate?:
                 Text("You're up to date.").foregroundStyle(.secondary)
             case .unknown?:
-                Text("Couldn't check for updates. Try again later.").foregroundStyle(.secondary)
-            case nil:
-                EmptyView()
+                Text("Couldn't check. Try again later.").foregroundStyle(.secondary)
+            case .available?, nil:
+                Text("Check for updates")
             }
         }
     }

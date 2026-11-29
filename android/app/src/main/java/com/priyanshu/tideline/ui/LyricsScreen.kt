@@ -116,7 +116,7 @@ fun LyricsScreen(now: State<Long>, accessGranted: Boolean, actions: LyricsAction
     }
 }
 
-private fun loadImage(file: java.io.File): ImageBitmap? =
+internal fun loadImage(file: java.io.File): ImageBitmap? =
     if (file.exists()) BitmapFactory.decodeFile(file.path)?.asImageBitmap() else null
 
 @Composable

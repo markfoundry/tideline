@@ -61,7 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings() {
         if settingsWindow == nil {
-            let controller = NSHostingController(rootView: SettingsView(updates: updates) { [weak self] in self?.showLyricsWindow() })
+            let settings = SettingsView(updates: updates, model: model) { [weak self] in self?.showLyricsWindow() }
+            let controller = NSHostingController(rootView: settings)
             let window = NSWindow(contentViewController: controller)
             window.title = "Tideline"
             window.styleMask = [.titled, .closable]
@@ -69,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.center()
             settingsWindow = window
         }
+        model.refresh()
         settingsWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }

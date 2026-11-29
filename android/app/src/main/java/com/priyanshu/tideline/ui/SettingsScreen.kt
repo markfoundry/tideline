@@ -1,34 +1,45 @@
 package com.priyanshu.tideline.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.priyanshu.tideline.R
 import com.priyanshu.tideline.WidgetStyle
 import com.priyanshu.tideline.update.CheckUi
 import com.priyanshu.tideline.update.DownloadUi
@@ -54,6 +65,11 @@ class SettingsState(
     val showRestrictedHelp: Boolean,
     val canPinWidget: Boolean,
     val updates: UpdateUiState,
+    val hero: HeroState,
+    /** Spotify is installed, so the idle card can offer to open it. */
+    val canOpenSpotify: Boolean,
+    /** At least one Tideline widget is on the home screen. */
+    val widgetAdded: Boolean,
 )
 
 class SettingsActions(
@@ -71,205 +87,123 @@ class SettingsActions(
     val onDownloadUpdate: () -> Unit,
     val onInstallUpdate: () -> Unit,
     val onOpenReleasePage: () -> Unit,
+    val onPlayPause: () -> Unit,
+    val onNext: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onOpenSpotify: () -> Unit,
 )
 
+/** Home: the update banner, what is playing, setup still to do, then four groups of settings. */
 @Composable
-fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
+fun SettingsScreen(state: SettingsState, actions: SettingsActions, scroll: ScrollState = rememberScrollState()) {
     val dark = isSystemInDarkTheme()
-    Column(
-        Modifier.fillMaxSize().background(Glass.base(dark)).systemBarsPadding()
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text("Tideline", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-        Text(
-            "Spotify on your home screen, with synced lyrics.",
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), fontSize = 15.sp,
-        )
-
-        state.updates.available?.let { UpdateBanner(it, state.updates.download, actions) }
-
-        Section(
-            title = "Notification access",
-            badge = if (state.accessGranted) "On" else "Off",
-            body = "Android only shows what is playing to apps with notification access. Tideline uses it for media " +
-                "sessions only: it does not read, store or send your notifications.",
+    Box(Modifier.fillMaxSize().background(Glass.base(dark))) {
+        DuskGlow(dark)
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .verticalScroll(scroll).navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            if (!state.accessGranted && state.showRestrictedHelp) {
-                Text(
-                    "If the switch is greyed out: open App info, tap the three dots at the top right, choose " +
-                        "Allow restricted settings, then come back here.",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                )
-                OutlinedButton(onClick = actions.onOpenAppInfo, Modifier.fillMaxWidth()) { Text("Open App info") }
-            }
-            if (state.accessGranted) {
-                OutlinedButton(onClick = actions.onOpenAccess, Modifier.fillMaxWidth()) { Text("Open access settings") }
-            } else {
-                Button(onClick = actions.onOpenAccess, Modifier.fillMaxWidth()) { Text("Grant access") }
-            }
+            Header(dark)
+            state.updates.available?.let { UpdateBanner(it, state.updates.download, actions, dark) }
+            NowPlayingCard(heroMode(state.accessGranted, state.hero.track, state.anyPlayer), state.hero, state.canOpenSpotify, actions)
+            SetupChecklist(state, actions, dark)
+            LyricsGroup(state, actions, dark)
+            WidgetGroup(state, actions, dark)
+            PlayerGroup(state, actions, dark)
+            UpdatesGroup(state.updates, actions, dark)
         }
-
-        Section(
-            title = "Player",
-            body = "Spotify only by default. Turn this on to also follow YouTube Music, a browser or any other app " +
-                "that shows media controls.",
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Any player", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Switch(checked = state.anyPlayer, onCheckedChange = actions.onAnyPlayer)
-            }
-        }
-
-        Section(
-            title = "Lyrics",
-            body = "Synced lyrics from LRCLIB in the widget and on the lyrics screen. Off: nothing is fetched and the " +
-                "cover art fills the widget instead.",
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Show lyrics", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Switch(checked = state.lyrics, onCheckedChange = actions.onLyrics)
-            }
-        }
-
-        Section(
-            title = "Floating lyrics",
-            body = "One lyric line that floats over other apps while a song plays. Drag it anywhere, tap the cross to " +
-                "close it. Android asks you to allow \"Display over other apps\" the first time.",
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Show over other apps", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Switch(checked = state.floating && state.lyrics, onCheckedChange = actions.onFloating, enabled = state.lyrics)
-            }
-            if (!state.lyrics) {
-                Text("Turn on Show lyrics first.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-            }
-        }
-
-        Section(
-            title = "Widget style",
-            body = "Art: the cover fills the widget. Clean: a plain card that follows light and dark mode.",
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(WidgetStyle.ART to "Art", WidgetStyle.CLEAN to "Clean").forEach { (value, label) ->
-                    if (state.style == value) {
-                        Button(onClick = { actions.onStyle(value) }, Modifier.weight(1f)) { Text(label) }
-                    } else {
-                        OutlinedButton(onClick = { actions.onStyle(value) }, Modifier.weight(1f)) { Text(label) }
-                    }
-                }
-            }
-        }
-
-        Section(
-            title = "Keep it running",
-            body = "Samsung and some other brands stop background apps, which freezes the widget. Set Tideline to " +
-                "Unrestricted: Settings, Apps, Tideline, Battery.",
-        ) {
-            OutlinedButton(onClick = actions.onOpenBattery, Modifier.fillMaxWidth()) { Text("Battery settings") }
-        }
-
-        Section(
-            title = "Widget",
-            body = if (state.canPinWidget) "Add the widget to your home screen. Tapping it opens Spotify."
-            else "Touch and hold the home screen, choose Widgets, then Tideline.",
-        ) {
-            if (state.canPinWidget) Button(onClick = actions.onAddWidget, Modifier.fillMaxWidth()) { Text("Add widget") }
-            OutlinedButton(onClick = actions.onOpenLyrics, Modifier.fillMaxWidth()) { Text("Open lyrics screen") }
-        }
-
-        Section(
-            title = "Updates",
-            body = "Tideline looks for a newer release on GitHub at most once a day when you open it. Nothing is " +
-                "installed without your OK.",
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Check for updates automatically", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Switch(checked = state.updates.autoCheck, onCheckedChange = actions.onAutoCheckUpdates)
-            }
-            OutlinedButton(
-                onClick = actions.onCheckUpdates, Modifier.fillMaxWidth(),
-                enabled = state.updates.check != CheckUi.CHECKING,
-            ) { Text("Check for updates") }
-            checkMessage(state.updates.check)?.let {
-                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-            }
-        }
-        Text(
-            "Tideline ${state.updates.versionName}", Modifier.fillMaxWidth(), fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-        )
-        Spacer(Modifier.height(8.dp))
     }
 }
 
-private fun checkMessage(check: CheckUi): String? = when (check) {
-    CheckUi.CHECKING -> "Checking..."
-    CheckUi.UP_TO_DATE -> "You're up to date."
-    CheckUi.FAILED -> "Couldn't check for updates. Try again later."
-    CheckUi.IDLE -> null
+/** A soft wash of the dusk gradient behind the top of the screen. */
+@Composable
+private fun DuskGlow(dark: Boolean) {
+    val (coral, magenta, indigo) = Glass.dusk
+    val first = if (dark) magenta.copy(alpha = 0.30f) else coral.copy(alpha = 0.26f)
+    val second = if (dark) indigo.copy(alpha = 0.55f) else magenta.copy(alpha = 0.16f)
+    Canvas(Modifier.fillMaxWidth().height(460.dp)) {
+        drawRect(Brush.radialGradient(listOf(first, Color.Transparent), center = Offset(size.width * 0.05f, 0f), radius = size.width * 1.05f))
+        drawRect(Brush.radialGradient(listOf(second, Color.Transparent), center = Offset(size.width, size.height * 0.15f), radius = size.width * 0.9f))
+    }
 }
 
 @Composable
-private fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, actions: SettingsActions) {
-    val onBanner = MaterialTheme.colorScheme.onPrimary
-    val busy = download is DownloadUi.Preparing || download is DownloadUi.Downloading || download is DownloadUi.Verifying
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = onBanner),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Update available: v${update.version}", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(updateMessage(download), fontSize = 14.sp)
-            if (download is DownloadUi.Downloading && download.percent >= 0) {
-                LinearProgressIndicator(progress = { download.percent / 100f }, Modifier.fillMaxWidth(), color = onBanner)
-            } else if (busy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth(), color = onBanner)
-            }
-            val colors = ButtonDefaults.buttonColors(containerColor = onBanner, contentColor = MaterialTheme.colorScheme.primary)
-            if (download is DownloadUi.Ready) {
-                Button(onClick = actions.onInstallUpdate, Modifier.fillMaxWidth(), colors = colors) { Text("Install") }
-            } else {
-                Button(onClick = actions.onDownloadUpdate, Modifier.fillMaxWidth(), enabled = !busy, colors = colors) { Text("Download") }
-            }
-            OutlinedButton(onClick = actions.onOpenReleasePage, Modifier.fillMaxWidth()) {
-                Text("Release page", color = onBanner)
-            }
+private fun Header(dark: Boolean) {
+    Row(Modifier.padding(top = 8.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Glass.duskBrush), contentAlignment = Alignment.Center) {
+            Glyph(R.drawable.ic_wave, Color.White, 22.dp)
         }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            "Tideline", Modifier.semantics { heading() },
+            color = Glass.fg(dark), fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+        )
     }
-}
-
-private fun updateMessage(download: DownloadUi): String = when (download) {
-    DownloadUi.None -> "A newer Tideline is ready. Download it and Android asks before it installs."
-    DownloadUi.Preparing -> "Getting ready..."
-    is DownloadUi.Downloading -> if (download.percent >= 0) "Downloading ${download.percent}%" else "Downloading..."
-    DownloadUi.Verifying -> "Checking the download..."
-    is DownloadUi.Ready ->
-        if (download.needsInstallPermission) "Allow Tideline to install apps in the screen that opened, then come back and tap Install."
-        else "Downloaded. Tap Install to continue."
-    is DownloadUi.Failed -> download.message
 }
 
 @Composable
-private fun Section(title: String, body: String, badge: String? = null, content: @Composable () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                badge?.let {
-                    Text(
-                        it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (it == "On") androidx.compose.ui.graphics.Color(0xFF1B8F4A) else MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-            Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f))
-            content()
-        }
+private fun LyricsGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Lyrics", dark) {
+    SwitchRow(
+        "Show lyrics",
+        if (state.lyrics) "Synced lyrics from LRCLIB." else "Off: the cover fills the widget.",
+        state.lyrics, actions.onLyrics, dark,
+    )
+    RowDivider(dark)
+    SwitchRow(
+        "Show over other apps",
+        if (state.lyrics) "One lyric line, floating over any app." else "Turn on Show lyrics first.",
+        checked = state.floating && state.lyrics, onChange = actions.onFloating, dark = dark, enabled = state.lyrics,
+    )
+}
+
+@Composable
+private fun WidgetGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Widget", dark) {
+    StyleTiles(state.style, actions.onStyle, dark)
+    RowDivider(dark)
+    if (state.canPinWidget) {
+        ActionRow("Add widget", if (state.widgetAdded) "Add another to your home screen." else "Put it on your home screen.", dark, actions.onAddWidget)
+    } else {
+        ActionRow("Add widget", HOW_TO_ADD_WIDGET, dark, onClick = null, trailing = null)
     }
+    RowDivider(dark)
+    ActionRow("Open lyrics screen", "Full screen synced lyrics and controls.", dark, actions.onOpenLyrics)
+}
+
+@Composable
+private fun PlayerGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Player", dark) {
+    SwitchRow(
+        "Any player",
+        if (state.anyPlayer) "Follows any app with media controls." else "Spotify only. Turn on to follow any app.",
+        state.anyPlayer, actions.onAnyPlayer, dark,
+    )
+    RowDivider(dark)
+    ActionRow(
+        "Notification access",
+        if (state.accessGranted) "On. Used only to see what's playing." else "Off. Tideline can't see your player.",
+        dark, actions.onOpenAccess,
+    )
+    RowDivider(dark)
+    ActionRow("Keep it running", "Widget freezing? Set battery to Unrestricted.", dark, actions.onOpenBattery)
+}
+
+@Composable
+private fun UpdatesGroup(updates: UpdateUiState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Updates", dark) {
+    SwitchRow("Check automatically", "Once a day. You approve every install.", updates.autoCheck, actions.onAutoCheckUpdates, dark)
+    RowDivider(dark)
+    val checking = updates.check == CheckUi.CHECKING
+    ActionRow(
+        "Check for updates", checkMessage(updates.check) ?: "Look for a newer release on GitHub.", dark,
+        actions.onCheckUpdates, enabled = !checking,
+        trailing = {
+            if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = Glass.accent(dark), strokeWidth = 2.dp)
+            else Chevron(dark)
+        },
+    )
+    RowDivider(dark)
+    ActionRow("Version", null, dark, onClick = null, trailing = {
+        Text(updates.versionName, color = Glass.fg2(dark), fontSize = 15.sp)
+    })
 }
