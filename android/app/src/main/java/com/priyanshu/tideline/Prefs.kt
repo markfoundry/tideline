@@ -2,8 +2,11 @@ package com.priyanshu.tideline
 
 import android.content.Context
 
-/** ART: cover art fills the widget. CLEAN: a plain card that follows light and dark mode. */
-enum class WidgetStyle { ART, CLEAN }
+/**
+ * CARD: a cover card beside the title, lyric line and controls, tinted from the cover. ART: cover art fills the
+ * widget. CLEAN: a plain card that follows light and dark mode.
+ */
+enum class WidgetStyle { CARD, ART, CLEAN }
 
 object Prefs {
     private const val FILE = "tideline"
@@ -44,8 +47,11 @@ object Prefs {
         prefs(context).edit().putInt(OVERLAY_X, x).putInt(OVERLAY_Y, y).apply()
     }
 
-    fun widgetStyle(context: Context): WidgetStyle =
-        runCatching { WidgetStyle.valueOf(prefs(context).getString(STYLE, null).orEmpty()) }.getOrDefault(WidgetStyle.ART)
+    /** Card unless the user picked another. A stored choice is kept as it is. */
+    fun widgetStyle(context: Context): WidgetStyle = styleFrom(prefs(context).getString(STYLE, null))
+
+    internal fun styleFrom(stored: String?): WidgetStyle =
+        WidgetStyle.entries.firstOrNull { it.name == stored } ?: WidgetStyle.CARD
 
     fun setWidgetStyle(context: Context, style: WidgetStyle) {
         prefs(context).edit().putString(STYLE, style.name).apply()

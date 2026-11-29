@@ -16,7 +16,9 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricWindow
+import com.priyanshu.tideline.core.LyricsMode
 import com.priyanshu.tideline.core.NowPlaying
+import com.priyanshu.tideline.core.WidgetLyrics
 import com.priyanshu.tideline.BuildConfig
 import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.WidgetStyle
@@ -28,8 +30,10 @@ data class WidgetData(
     val art: Bitmap?,
     val backdrop: Bitmap?,
     val lyrics: LyricWindow,
-    val hasSyncedLyrics: Boolean,
+    val lyricsMode: LyricsMode,
     val lyricsEnabled: Boolean,
+    /** Brightness of the cover, 0 to 1, for the veil behind white text. */
+    val brightness: Float,
     val style: WidgetStyle,
     val nowMs: Long,
 )
@@ -88,15 +92,17 @@ class TidelineWidget : GlanceAppWidget() {
 
 /** Everything one draw needs, from the store's current state. Also used by the debug preview screen. */
 internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, backdrop: Bitmap?, nowMs: Long): WidgetData {
-    val lines = TidelineStore.syncedLines()
+    val lines = WidgetLyrics.sung(TidelineStore.syncedLines())
+    val lyricsEnabled = Prefs.lyricsEnabled(context)
     val index = track?.let { LyricTimeline.indexAt(it, lines, nowMs) }
     return WidgetData(
         track = track,
         art = art,
         backdrop = backdrop,
         lyrics = LyricTimeline.window(lines, index, 3),
-        hasSyncedLyrics = lines.isNotEmpty(),
-        lyricsEnabled = Prefs.lyricsEnabled(context),
+        lyricsMode = WidgetLyrics.mode(lyricsEnabled, track, TidelineStore.lyrics),
+        lyricsEnabled = lyricsEnabled,
+        brightness = ArtTone.brightness(backdrop),
         style = Prefs.widgetStyle(context),
         nowMs = nowMs,
     )
