@@ -54,6 +54,9 @@ class SettingsState(
     val showRestrictedHelp: Boolean,
     val canPinWidget: Boolean,
     val updates: UpdateUiState,
+    val hero: HeroState,
+    /** Spotify is installed, so the idle card can offer to open it. */
+    val canOpenSpotify: Boolean,
 )
 
 class SettingsActions(
@@ -71,6 +74,10 @@ class SettingsActions(
     val onDownloadUpdate: () -> Unit,
     val onInstallUpdate: () -> Unit,
     val onOpenReleasePage: () -> Unit,
+    val onPlayPause: () -> Unit,
+    val onNext: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onOpenSpotify: () -> Unit,
 )
 
 @Composable
@@ -88,6 +95,8 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
         )
 
         state.updates.available?.let { UpdateBanner(it, state.updates.download, actions) }
+
+        NowPlayingCard(heroMode(state.accessGranted, state.hero.track, state.anyPlayer), state.hero, state.canOpenSpotify, actions)
 
         Section(
             title = "Notification access",
