@@ -10,5 +10,10 @@
             android:name=".debug.WidgetPreviewActivity"
             android:exported="true"
             android:label="Tideline widget preview" />
+        <!-- The home screen with made-up state, for screenshots of every scenario. -->
+        <activity
+            android:name=".debug.HomePreviewActivity"
+            android:exported="true"
+            android:label="Tideline home preview" />
     </application>
 </manifest>
