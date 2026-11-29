@@ -80,7 +80,7 @@ struct UpdateSection: View {
 
     var body: some View {
         Section("Updates") {
-            Toggle("Check for updates automatically", isOn: $checkAutomatically)
+            Toggle("Check automatically", isOn: $checkAutomatically)
                 .accessibilityIdentifier("settings-update-auto-toggle")
             HStack {
                 result
@@ -105,7 +105,7 @@ struct UpdateSection: View {
         }
     }
 
-    /// The answer to the last check, or the running version when there is nothing to report.
+    /// The answer to the last check, or the row's name when there is nothing to report.
     @ViewBuilder private var result: some View {
         if updates.isChecking {
             HStack(spacing: 6) {
@@ -120,7 +120,7 @@ struct UpdateSection: View {
             case .unknown?:
                 Text("Couldn't check. Try again later.").foregroundStyle(.secondary)
             case .available?, nil:
-                Text("Version \(updates.currentVersion)").foregroundStyle(.secondary)
+                Text("Check for updates")
             }
         }
     }

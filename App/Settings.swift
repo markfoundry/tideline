@@ -57,7 +57,7 @@ private enum SpotifyStatus {
         switch self {
         case .connected: "Connected to Spotify"
         case .waiting: "Waiting for Spotify"
-        case .accessOff: "Spotify access is off. Allow it in System Settings > Privacy & Security > Automation."
+        case .accessOff: "Allow Spotify access in System Settings"
         }
     }
 
@@ -130,16 +130,12 @@ struct SettingsView: View {
                 } header: {
                     Text("Menu bar")
                 } footer: {
-                    Text("The widget keeps working when the icon is hidden. Open Tideline from Spotlight to get back here.")
+                    Text("The widget keeps working. Reopen Tideline to bring it back.")
                 }
-                Section {
+                Section("Startup") {
                     Toggle("Launch at login", isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { _, enabled in LaunchAtLogin.set(enabled) }
                         .accessibilityIdentifier("settings-login-toggle")
-                } header: {
-                    Text("Startup")
-                } footer: {
-                    Text("The widget buttons only work while Tideline is running.")
                 }
                 UpdateSection(updates: updates)
             }
