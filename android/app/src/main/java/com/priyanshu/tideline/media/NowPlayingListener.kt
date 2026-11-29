@@ -16,7 +16,8 @@ class NowPlayingListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         Log.i(TAG, "NowPlayingListener.onListenerDisconnected: disconnected")
-        TrackerHolder.stop()
+        // Sessions stay readable while access is granted, so only stop following when it was taken away.
+        if (!NotificationAccess.isGranted(this)) TrackerHolder.stop()
         // Ask the system to bind us again (it may have been killed for memory).
         runCatching { requestRebind(ComponentName(this, NowPlayingListener::class.java)) }
     }

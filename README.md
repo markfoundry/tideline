@@ -159,4 +159,5 @@ The website, <https://markfoundry.github.io/tideline/>, lives in `site/`: plain 
 - **Widget missing from the gallery (macOS)**: launch the app once from /Applications, then reopen Edit Widgets. Check with `pluginkit -mAvvv -p com.apple.widgetkit-extension | grep tideline`. If it still does not appear, sign in to Xcode with an Apple ID and rebuild with a team.
 - **"Allow Tideline to control Spotify"** in the panel: enable it under Privacy & Security > Automation.
 - **"Nothing playing" on Android while music plays**: notification access is off, or the app is battery-restricted. See the Android steps above.
+- **Android widget stuck on an old song**: Android can end Tideline's process when memory runs low, and it does not always restart the listener. Tideline reads the live player again whenever it starts (a tap on the widget, opening the app) and every 30 minutes through the widget's update period, so it recovers by itself. Setting battery to Unrestricted helps the system restart it sooner.
 - **No lyrics**: LRCLIB does not have every track; the app says so and shows the cover instead.

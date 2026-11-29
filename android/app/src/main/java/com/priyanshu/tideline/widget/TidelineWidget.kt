@@ -1,5 +1,6 @@
 package com.priyanshu.tideline.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -21,6 +22,7 @@ import com.priyanshu.tideline.BuildConfig
 import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.WidgetStyle
 import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.media.SelfHeal
 
 /** Everything one draw of the widget needs, taken from the store at a single moment. */
 data class WidgetData(
@@ -104,4 +106,10 @@ internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, back
 
 class TidelineWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TidelineWidget()
+
+    // The system calls this every 30 minutes, which also starts a process that was killed for memory.
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        SelfHeal.run(context)
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+    }
 }
