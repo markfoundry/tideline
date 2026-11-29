@@ -66,6 +66,26 @@
 
   latestRelease().then(showRelease).catch(() => { /* keep the releases page links */ });
 
+  // Copy buttons for the paste-in-Terminal blocks.
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    const source = document.getElementById(btn.dataset.copy);
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        btn.textContent = "Copied";
+      } catch (_) {
+        // No clipboard access: select the text so Cmd+C works.
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        btn.textContent = "Press Cmd+C";
+      }
+      setTimeout(() => { btn.textContent = "Copy"; }, 2500);
+    });
+  });
+
   // The lyrics demo.
   const demo = document.querySelector("[data-demo]");
   if (!demo) return;

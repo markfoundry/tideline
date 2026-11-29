@@ -289,6 +289,25 @@ figcaption { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--i
 .steps li::marker { font-weight: 700; color: var(--ink); }
 .steps strong { color: var(--ink); font-weight: 650; }
 .fine { margin-top: 20px; font-size: 15px; color: var(--ink-2); }
+
+.or { margin-top: 24px; max-width: 36em; font-size: 15.5px; color: var(--ink-2); }
+.or + .steps { margin-top: 12px; }
+.codeblock { margin-top: 12px; border-radius: 12px; background: var(--bg-2); }
+.cb-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0 16px; font-size: 14px; color: var(--ink-2); }
+.copy {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.codeblock pre { margin: 0; padding: 10px 16px 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; tab-size: 2; }
+.codeblock code { padding: 0; background: none; font-size: inherit; white-space: pre; overflow-wrap: normal; }
 .updates { margin-top: 48px; max-width: 46em; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 16px; color: var(--ink-2); }
 
 code {
