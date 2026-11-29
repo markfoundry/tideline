@@ -150,6 +150,8 @@ scripts/preview.sh       # renders the widget views and panel to tmp/preview/*.p
 
 Versions come from the release tag, and releases are built by GitHub Actions: see [`docs/RELEASING.md`](docs/RELEASING.md).
 
+The website, <https://markfoundry.github.io/tideline/>, lives in `site/`: plain HTML, CSS and a little JavaScript, no build step. Preview it with `python3 -m http.server --bind 127.0.0.1 -d site`. It deploys to GitHub Pages when `site/` changes on main. Its Download buttons read the latest release from the GitHub API, so they need no edits per release.
+
 `docs/designs.html` has the four design directions that were considered (A, Glass, was built); `docs/PLAN.md` has the plan and open spikes. Android build and test commands are in [`android/README.md`](android/README.md).
 
 ## Troubleshooting
