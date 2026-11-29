@@ -7,6 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # Defaults for local builds. CI overrides both from the release tag (scripts/release-version.sh):
+    #   xcodebuild ... MARKETING_VERSION=1.2.3 CURRENT_PROJECT_VERSION=10203
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Ad-hoc by default (no Apple ID needed). With a team:
@@ -33,6 +35,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Tideline
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
         NSPrincipalClass: NSApplication
@@ -62,6 +66,8 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Tideline
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

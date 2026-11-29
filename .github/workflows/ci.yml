@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS tests and Release build
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      # Same Xcode as the one the app is developed with.
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # The package has no remote dependencies, so the only thing worth keeping is the build folder. Every run
+      # restores it; only main saves it, so pull requests do not fill the cache quota with copies.
+      - name: Restore SwiftPM build
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Sources/**', 'Tests/**') }}
+          restore-keys: swiftpm-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Release version script
+        run: scripts/test-release-version.sh
+
+      - name: Swift tests
+        run: swift test
+
+      # Same as scripts/install.sh: ad-hoc signed, no Apple account.
+      - name: Build Release
+        run: |
+          xcodegen generate
+          xcodebuild -project Tideline.xcodeproj -scheme Tideline -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- -quiet build
+
+      - name: Check the bundle
+        run: |
+          app=build/Build/Products/Release/Tideline.app
+          test -d "$app/Contents/PlugIns/TidelineWidget.appex"
+          codesign --verify --deep --strict "$app"
+
+      - name: Save SwiftPM build
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Sources/**', 'Tests/**') }}
+
+  android:
+    name: Android tests and release build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-provider: basic
+
+      # No keystore here, so the release APK is signed with the debug key, as a local build is.
+      - name: Unit tests and release APK
+        working-directory: android
+        run: ./gradlew --console=plain testDebugUnitTest assembleRelease

@@ -6,15 +6,18 @@ import SwiftUI
 enum Prefs {
     static let showMenuBarIconKey = "showMenuBarIcon"
     static let hiddenNoteShownKey = "hiddenNoteShown"
+    static let checkForUpdatesKey = "checkForUpdatesAutomatically"
 
     static func registerDefaults() {
-        UserDefaults.standard.register(defaults: [showMenuBarIconKey: true])
+        UserDefaults.standard.register(defaults: [showMenuBarIconKey: true, checkForUpdatesKey: true])
     }
 
     static var showMenuBarIcon: Bool {
         get { UserDefaults.standard.bool(forKey: showMenuBarIconKey) }
         set { UserDefaults.standard.set(newValue, forKey: showMenuBarIconKey) }
     }
+
+    static var checkForUpdatesAutomatically: Bool { UserDefaults.standard.bool(forKey: checkForUpdatesKey) }
 }
 
 enum LaunchAtLogin {
@@ -40,6 +43,7 @@ enum LaunchAtLogin {
 struct SettingsView: View {
     @AppStorage(Prefs.showMenuBarIconKey) private var showMenuBarIcon = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @ObservedObject var updates: UpdateModel
     let openLyrics: () -> Void
 
     var body: some View {
@@ -52,6 +56,7 @@ struct SettingsView: View {
                 Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in LaunchAtLogin.set(enabled) }
             }
+            UpdateSection(updates: updates)
             Section {
                 HStack {
                     Button("Open lyrics window", action: openLyrics)
