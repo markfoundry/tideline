@@ -188,5 +188,16 @@
   }, { threshold: 0.35 }).observe(demo);
   new ResizeObserver(() => { if (current >= 0) place(); }).observe(view);
 
+  // The lyrics bubble.
+  const bubble = demo.querySelector("[data-bubble]");
+  bubble.addEventListener("click", () => {
+    const on = demo.dataset.lyrics !== "on";
+    demo.dataset.lyrics = on ? "on" : "off";
+    bubble.setAttribute("aria-pressed", String(on));
+    bubble.setAttribute("aria-label", on ? "Lyrics are on. Turn lyrics off" : "Lyrics are off. Turn lyrics on");
+    // The list had no size while hidden, so line it up again once it is back.
+    if (on) requestAnimationFrame(() => { if (current >= 0) place(); });
+  });
+
   render();
 })();
