@@ -105,6 +105,8 @@ class MainActivity : ComponentActivity() {
                 val granted = NotificationAccess.isGranted(this)
                 val hero = rememberHeroState(now, lyrics)
                 val canOpenSpotify = remember(resumed) { spotifyIntent() != null }
+                // Re-read on resume: the launcher's pin dialog and the widget picker both return here.
+                val widgetAdded = remember(resumed) { widgetIds().isNotEmpty() }
                 SettingsScreen(
                     SettingsState(
                         accessGranted = granted,
@@ -117,6 +119,7 @@ class MainActivity : ComponentActivity() {
                         updates = UpdateUiState(BuildConfig.VERSION_NAME, autoUpdates, updates.check, updates.available, updates.download),
                         hero = hero,
                         canOpenSpotify = canOpenSpotify,
+                        widgetAdded = widgetAdded,
                     ),
                     actions,
                 )
@@ -169,9 +172,12 @@ class MainActivity : ComponentActivity() {
 
     private fun spotifyIntent(): Intent? = packageManager.getLaunchIntentForPackage(ControllerPicker.SPOTIFY)
 
+    private fun widgetComponent() = ComponentName(this, TidelineWidgetReceiver::class.java)
+
+    private fun widgetIds(): IntArray = AppWidgetManager.getInstance(this).getAppWidgetIds(widgetComponent())
+
     private fun pinWidget() {
-        val component = ComponentName(this, TidelineWidgetReceiver::class.java)
-        val requested = AppWidgetManager.getInstance(this).requestPinAppWidget(component, null, null)
+        val requested = AppWidgetManager.getInstance(this).requestPinAppWidget(widgetComponent(), null, null)
         if (!requested) Toast.makeText(this, "Could not add the widget. Try the Widgets list on your home screen.", Toast.LENGTH_LONG).show()
     }
 
