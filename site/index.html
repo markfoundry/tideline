@@ -157,6 +157,24 @@
     <div class="dl-col">
       <h3>macOS 14 or later</h3>
       <a class="btn btn-mac" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest">Download for macOS</a>
+      <p class="or">Or paste this in Terminal. It downloads the latest release, checks it against <code>SHA256SUMS.txt</code>, puts Tideline in Applications and opens it. A file fetched this way is not flagged by macOS, so there is no first-launch block.</p>
+      <div class="codeblock">
+        <div class="cb-bar"><span>Terminal</span><button type="button" class="copy" data-copy="mac-script" aria-live="polite">Copy</button></div>
+        <pre><code id="mac-script">(
+  cd "$(mktemp -d)" &amp;&amp;
+  url=$(curl -fsSL https://api.github.com/repos/markfoundry/tideline/releases/latest |
+    grep -o 'https://[^"]*Tideline-macOS-[^"]*\.zip' | head -1) &amp;&amp;
+  file=${url##*/} &amp;&amp;
+  curl -fsSLO "$url" &amp;&amp;
+  curl -fsSLO "${url%/*}/SHA256SUMS.txt" &amp;&amp;
+  grep -F "$file" SHA256SUMS.txt | shasum -a 256 -c - &amp;&amp;
+  (killall Tideline 2&gt;/dev/null || true) &amp;&amp;
+  rm -rf /Applications/Tideline.app &amp;&amp;
+  ditto -x -k "$file" /Applications &amp;&amp;
+  open -a Tideline
+)</code></pre>
+      </div>
+      <p class="or">Or install it by hand:</p>
       <ol class="steps">
         <li>Unzip it and move <strong>Tideline.app</strong> to Applications.</li>
         <li>The first launch is blocked, because the app is signed without an Apple account and is not notarized. Right-click it and choose <strong>Open</strong>. On macOS 15 and later, also open System Settings, Privacy &amp; Security and click <strong>Open Anyway</strong>. Or run <code>xattr -dr com.apple.quarantine /Applications/Tideline.app</code> in a terminal.</li>
