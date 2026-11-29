@@ -108,7 +108,7 @@ html[data-os="android"] .btn-android { background: var(--btn-bg); color: var(--b
   padding-block: clamp(40px, 7vw, 88px) clamp(48px, 7vw, 96px);
 }
 h1 {
-  font-size: clamp(46px, 7.4vw, 92px);
+  font-size: clamp(42px, 6.6vw, 82px);
   line-height: 0.98;
   font-weight: 760;
   font-stretch: 80%;
@@ -160,6 +160,41 @@ html[data-state="none"] .when-none { display: block; }
 }
 .st-title { font-size: 19px; font-weight: 700; line-height: 1.2; }
 .st-artist { font-size: 15px; opacity: 0.78; line-height: 1.3; }
+.st-meta { flex: 1; min-width: 0; }
+
+/* The lyrics bubble, as on the real widget: filled when lyrics are on, an outline when they are off. */
+.bubble {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  cursor: pointer;
+}
+.bubble svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.bubble:focus-visible { outline-color: #fff; }
+.stage[data-lyrics="off"] .bubble svg { fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* Lyrics off: the cover art fills the card instead. */
+.cover-big { display: none; }
+.stage[data-lyrics="off"] .cover-big {
+  display: block;
+  width: min(236px, 64%);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 20px auto 0;
+  border-radius: 30px;
+  box-shadow: 0 22px 36px -20px rgba(21, 15, 54, 0.8);
+}
+.stage[data-lyrics="off"] .lyrics,
+.stage[data-lyrics="off"] .tideline,
+.stage[data-lyrics="off"] .st-top .art { display: none; }
+.stage[data-lyrics="off"] .st-lyrics { -webkit-mask-image: none; mask-image: none; }
 
 .st-lyrics {
   --focus-ratio: 0.34;
