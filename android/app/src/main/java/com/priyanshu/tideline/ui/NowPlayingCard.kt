@@ -90,7 +90,8 @@ fun NowPlayingCard(mode: HeroMode, hero: HeroState, canOpenSpotify: Boolean, act
 private fun BoxScope.Backdrop(backdrop: ImageBitmap?) {
     if (backdrop != null) {
         Image(backdrop, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.62f)))))
+        // 0.5 at the top keeps 4.5:1 for the small labels even on a near-white cover.
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.50f), Color.Black.copy(alpha = 0.66f)))))
     } else {
         Box(Modifier.matchParentSize().background(Glass.duskBrush))
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.42f)))))

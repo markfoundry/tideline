@@ -74,7 +74,8 @@ private fun Step(
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StepMark(number, done, dark)
+            // With the first line of the title, not the middle of a wrapped step.
+            StepMark(number, done, dark, Modifier.align(Alignment.Top))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -93,8 +94,8 @@ private fun Step(
 }
 
 @Composable
-private fun StepMark(number: Int, done: Boolean, dark: Boolean) {
-    val mark = Modifier.size(26.dp).clip(CircleShape).semantics { contentDescription = if (done) "Done" else "To do" }
+private fun StepMark(number: Int, done: Boolean, dark: Boolean, modifier: Modifier) {
+    val mark = modifier.size(26.dp).clip(CircleShape).semantics { contentDescription = if (done) "Done" else "To do" }
     if (done) {
         Box(mark.background(Glass.accent(dark)), contentAlignment = Alignment.Center) {
             Glyph(R.drawable.ic_check, Glass.onAccent(dark), 16.dp)

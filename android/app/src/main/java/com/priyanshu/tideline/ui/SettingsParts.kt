@@ -150,7 +150,7 @@ internal fun PillButton(
         onClick = onClick, modifier = modifier, enabled = enabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = container, contentColor = content,
-            disabledContainerColor = container.copy(alpha = 0.35f), disabledContentColor = content.copy(alpha = 0.7f),
+            disabledContainerColor = container.copy(alpha = 0.16f), disabledContentColor = container,
         ),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     ) {

@@ -148,13 +148,13 @@ private fun Header(dark: Boolean) {
 private fun LyricsGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Lyrics", dark) {
     SwitchRow(
         "Show lyrics",
-        if (state.lyrics) "Synced lyrics from LRCLIB in the widget and app." else "Nothing is fetched. The cover fills the widget.",
+        if (state.lyrics) "Synced lyrics from LRCLIB." else "Off: the cover fills the widget.",
         state.lyrics, actions.onLyrics, dark,
     )
     RowDivider(dark)
     SwitchRow(
         "Show over other apps",
-        if (state.lyrics) "One line floats over any app. Android asks once." else "Turn on Show lyrics first.",
+        if (state.lyrics) "One lyric line, floating over any app." else "Turn on Show lyrics first.",
         checked = state.floating && state.lyrics, onChange = actions.onFloating, dark = dark, enabled = state.lyrics,
     )
 }
@@ -191,7 +191,7 @@ private fun PlayerGroup(state: SettingsState, actions: SettingsActions, dark: Bo
 
 @Composable
 private fun UpdatesGroup(updates: UpdateUiState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Updates", dark) {
-    SwitchRow("Check automatically", "Once a day. Nothing installs without your OK.", updates.autoCheck, actions.onAutoCheckUpdates, dark)
+    SwitchRow("Check automatically", "Once a day. You approve every install.", updates.autoCheck, actions.onAutoCheckUpdates, dark)
     RowDivider(dark)
     val checking = updates.check == CheckUi.CHECKING
     ActionRow(
