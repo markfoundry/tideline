@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -107,6 +108,9 @@ class MainActivity : ComponentActivity() {
                 val canOpenSpotify = remember(resumed) { spotifyIntent() != null }
                 // Re-read on resume: the launcher's pin dialog and the widget picker both return here.
                 val widgetAdded = remember(resumed) { widgetIds().isNotEmpty() }
+                val batteryUnrestricted = remember(resumed) {
+                    getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+                }
                 SettingsScreen(
                     SettingsState(
                         accessGranted = granted,
@@ -120,6 +124,7 @@ class MainActivity : ComponentActivity() {
                         hero = hero,
                         canOpenSpotify = canOpenSpotify,
                         widgetAdded = widgetAdded,
+                        batteryUnrestricted = batteryUnrestricted,
                     ),
                     actions,
                 )
