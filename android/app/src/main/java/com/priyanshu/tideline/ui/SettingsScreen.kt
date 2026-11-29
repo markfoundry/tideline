@@ -203,13 +203,6 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
     }
 }
 
-private fun checkMessage(check: CheckUi): String? = when (check) {
-    CheckUi.CHECKING -> "Checking..."
-    CheckUi.UP_TO_DATE -> "You're up to date."
-    CheckUi.FAILED -> "Couldn't check for updates. Try again later."
-    CheckUi.IDLE -> null
-}
-
 @Composable
 private fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, actions: SettingsActions) {
     val onBanner = MaterialTheme.colorScheme.onPrimary
@@ -221,7 +214,7 @@ private fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, a
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Update available: v${update.version}", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(updateMessage(download), fontSize = 14.sp)
+            Text(bannerUi(download).message, fontSize = 14.sp)
             if (download is DownloadUi.Downloading && download.percent >= 0) {
                 LinearProgressIndicator(progress = { download.percent / 100f }, Modifier.fillMaxWidth(), color = onBanner)
             } else if (busy) {
@@ -238,17 +231,6 @@ private fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, a
             }
         }
     }
-}
-
-private fun updateMessage(download: DownloadUi): String = when (download) {
-    DownloadUi.None -> "A newer Tideline is ready. Download it and Android asks before it installs."
-    DownloadUi.Preparing -> "Getting ready..."
-    is DownloadUi.Downloading -> if (download.percent >= 0) "Downloading ${download.percent}%" else "Downloading..."
-    DownloadUi.Verifying -> "Checking the download..."
-    is DownloadUi.Ready ->
-        if (download.needsInstallPermission) "Allow Tideline to install apps in the screen that opened, then come back and tap Install."
-        else "Downloaded. Tap Install to continue."
-    is DownloadUi.Failed -> download.message
 }
 
 @Composable
