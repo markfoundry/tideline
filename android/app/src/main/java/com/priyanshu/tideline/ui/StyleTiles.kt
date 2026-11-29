@@ -37,15 +37,17 @@ import androidx.compose.ui.unit.sp
 import com.priyanshu.tideline.R
 import com.priyanshu.tideline.WidgetStyle
 
-/** The widget style picker: a tiny drawing of each style instead of two buttons. */
+/** The widget style picker: a tiny drawing of each style instead of a row of buttons. */
 @Composable
 internal fun StyleTiles(selected: WidgetStyle, onSelect: (WidgetStyle) -> Unit, dark: Boolean) {
     Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp)) {
         Text("Style", color = Glass.fg(dark), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().selectableGroup()) {
+            StyleTile(WidgetStyle.CARD, "Card", "Cover beside the lyric", selected == WidgetStyle.CARD, onSelect, dark)
+            Spacer(Modifier.size(10.dp))
             StyleTile(WidgetStyle.ART, "Art", "The cover fills it", selected == WidgetStyle.ART, onSelect, dark)
-            Spacer(Modifier.size(12.dp))
+            Spacer(Modifier.size(10.dp))
             StyleTile(WidgetStyle.CLEAN, "Clean", "Plain, light or dark", selected == WidgetStyle.CLEAN, onSelect, dark)
         }
     }
@@ -72,7 +74,13 @@ private fun RowScope.StyleTile(
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) accent else Glass.hairline(dark), ring)
                 .padding(5.dp).clip(RoundedCornerShape(13.dp)),
         ) {
-            Canvas(Modifier.fillMaxSize()) { if (style == WidgetStyle.ART) drawArtWidget() else drawCleanWidget(dark) }
+            Canvas(Modifier.fillMaxSize()) {
+                when (style) {
+                    WidgetStyle.CARD -> drawCardWidget()
+                    WidgetStyle.ART -> drawArtWidget()
+                    WidgetStyle.CLEAN -> drawCleanWidget(dark)
+                }
+            }
             if (selected) {
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(accent),
@@ -90,6 +98,30 @@ private fun RowScope.StyleTile(
 
 private fun DrawScope.bar(color: Color, x: Float, y: Float, w: Float, h: Float) =
     drawRoundRect(color, Offset(x * size.width, y * size.height), Size(w * size.width, h * size.height), CornerRadius(h * size.height / 2))
+
+/** The Card style in miniature: a cover card on the left of a cover-tinted backdrop, text and controls on the right. */
+private fun DrawScope.drawCardWidget() {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.linearGradient(listOf(Color(0xFFB04A72), Color(0xFF8A2E78), Color(0xFF3A2670)), start = Offset.Zero, end = Offset(w, h)))
+    val side = h * 0.7f
+    val artTopLeft = Offset(h * 0.15f, h * 0.15f)
+    drawRoundRect(
+        Brush.linearGradient(Glass.dusk, start = artTopLeft, end = artTopLeft + Offset(side, side)),
+        artTopLeft, Size(side, side), CornerRadius(side * 0.16f),
+    )
+    drawCircle(Color(0xFFFFD98A), radius = side * 0.13f, center = artTopLeft + Offset(side * 0.68f, side * 0.32f))
+    val x = (artTopLeft.x + side) / w + 0.06f
+    val room = 0.93f - x
+    bar(Color.White, x, 0.17f, room * 0.62f, 0.075f)
+    bar(Color.White.copy(alpha = 0.6f), x, 0.29f, room * 0.42f, 0.05f)
+    bar(Color.White, x, 0.43f, room * 0.9f, 0.065f)
+    bar(Color.White.copy(alpha = 0.35f), x, 0.6f, room, 0.025f)
+    bar(Color.White, x, 0.6f, room * 0.45f, 0.025f)
+    drawCircle(Color.White, radius = h * 0.085f, center = Offset(w * (x + room / 2), h * 0.79f))
+    drawCircle(Color.White.copy(alpha = 0.8f), radius = h * 0.035f, center = Offset(w * (x + room * 0.18f), h * 0.79f))
+    drawCircle(Color.White.copy(alpha = 0.8f), radius = h * 0.035f, center = Offset(w * (x + room * 0.82f), h * 0.79f))
+}
 
 /** The Art style in miniature: the cover fills the card, white text and controls on a bottom scrim. */
 private fun DrawScope.drawArtWidget() {

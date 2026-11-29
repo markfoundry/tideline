@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     private var lyrics by mutableStateOf(true)
     private var floating by mutableStateOf(false)
     private var awaitingOverlayPermission = false
-    private var style by mutableStateOf(WidgetStyle.ART)
+    private var style by mutableStateOf(WidgetStyle.CARD)
     private var autoUpdates by mutableStateOf(true)
     private val updates: UpdateViewModel by viewModels()
 
@@ -160,6 +160,8 @@ class MainActivity : ComponentActivity() {
             TrackerHolder.tracker?.syncOverlay()
         }
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
+        // The widget's lyrics bubble may have flipped it while we were away.
+        lyrics = Prefs.lyricsEnabled(this)
     }
 
     private fun changeFloating(value: Boolean) {

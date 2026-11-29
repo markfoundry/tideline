@@ -31,6 +31,7 @@ import com.priyanshu.tideline.widget.TidelineWidgetReceiver
  *
  *   adb shell am start -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics
  *   adb shell am start -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode nolyrics
+ * Optional: --es art pale (a light cover), --es title "..." and --es artist "..." (long names).
  *
  * Once it runs, drive it like a player would (the session gets no media-button routing on an emulator):
  *   adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle   (or play, pause, next)
@@ -70,7 +71,8 @@ class FakePlayerActivity : Activity() {
                 override fun onSkipToPrevious() { positionMs = 0; publishState() }
                 override fun onSeekTo(pos: Long) { positionMs = pos; publishState() }
             })
-            setMetadata(metadata(trackId, if (mode == "lyrics") "Slow Tide Signal" else "Quiet Instrumental"))
+            val title = intent.getStringExtra("title") ?: if (mode == "lyrics") "Slow Tide Signal" else "Quiet Instrumental"
+            setMetadata(metadata(trackId, title))
             isActive = true
         }
         publishState()
@@ -100,7 +102,7 @@ class FakePlayerActivity : Activity() {
     private fun metadata(trackId: String, title: String) = MediaMetadata.Builder()
         .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, trackId)
         .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-        .putString(MediaMetadata.METADATA_KEY_ARTIST, "Halcyon Static")
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, intent.getStringExtra("artist") ?: "Halcyon Static")
         .putString(MediaMetadata.METADATA_KEY_ALBUM, "Low Orbit Summer")
         .putLong(MediaMetadata.METADATA_KEY_DURATION, 228_000)
         .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art())
@@ -141,6 +143,16 @@ class FakePlayerActivity : Activity() {
         val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        if (intent.getStringExtra("art") == "pale") {
+            // A light grey studio cover, the kind white text disappears on.
+            paint.shader = LinearGradient(0f, 0f, 0f, 512f, intArrayOf(0xFFF4F2EE.toInt(), 0xFFD9D6D0.toInt()), null, Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, 512f, 512f, paint)
+            paint.shader = null
+            paint.color = 0xFFBDB8AE.toInt()
+            canvas.drawCircle(256f, 230f, 90f, paint)
+            canvas.drawOval(96f, 330f, 416f, 700f, paint)
+            return bitmap
+        }
         paint.shader = LinearGradient(0f, 0f, 512f, 512f, intArrayOf(0xFFFF7E5F.toInt(), 0xFFD6408F.toInt(), 0xFF3D2A86.toInt()), null, Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, 512f, 512f, paint)
         paint.shader = null

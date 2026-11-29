@@ -49,10 +49,11 @@ import androidx.glance.unit.ColorProvider
 import com.priyanshu.tideline.MainActivity
 import com.priyanshu.tideline.R
 import com.priyanshu.tideline.WidgetStyle
+import com.priyanshu.tideline.core.LyricsMode
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlaybackState
+import com.priyanshu.tideline.core.WidgetLyrics
 import com.priyanshu.tideline.media.ControllerPicker
-import kotlin.math.max
 
 private enum class Layout { SMALL, MEDIUM, LARGE }
 
@@ -70,22 +71,17 @@ private fun playerIntent(context: Context, track: NowPlaying?): Intent {
  * the user's font size shrinks sp text on top of that. Both are undone here so every size below is the size
  * the user actually sees.
  */
-private class UiScale(val k: Float, val fontScale: Float, val dark: Boolean)
+internal class UiScale(val k: Float, val fontScale: Float, val dark: Boolean)
 
-private val LocalScale = staticCompositionLocalOf { UiScale(1f, 1f, false) }
-
-@Composable
-private fun dp(visibleDp: Float): Dp = (visibleDp * LocalScale.current.k).dp
+internal val LocalScale = staticCompositionLocalOf { UiScale(1f, 1f, false) }
 
 @Composable
-private fun sp(visibleSp: Float): TextUnit = (visibleSp * LocalScale.current.k / LocalScale.current.fontScale).sp
+internal fun dp(visibleDp: Float): Dp = (visibleDp * LocalScale.current.k).dp
+
+@Composable
+internal fun sp(visibleSp: Float): TextUnit = (visibleSp * LocalScale.current.k / LocalScale.current.fontScale).sp
 
 private const val HS_RESIZE_RATIO = "hsResizeRatio"
-
-private fun clock(ms: Long): String {
-    val total = max(ms, 0) / 1000
-    return "%d:%02d".format(total / 60, total % 60)
-}
 
 /** The Clean style: a plain card that follows the system light or dark mode. */
 private class CleanPalette(val bg: Color, val fg: Color, val fg2: Color, val track: Color, val fill: Color) {
@@ -98,6 +94,9 @@ private class CleanPalette(val bg: Color, val fg: Color, val fg2: Color, val tra
         val Dark = CleanPalette(Color(0xFF141414), Color.White, Color(0xFF8E8E93), Color(0xFF3A3A3C), Color(0xFF8E8E93))
     }
 }
+
+/** The Art style keeps the picture: only a pale cover is dimmed, to about half, and the scrim does the rest. */
+private const val ART_VEIL_CAP = 0.5f
 
 private val ArtButton = ColorProvider(Color.White.copy(alpha = 0.88f))
 
@@ -127,13 +126,17 @@ fun TidelineContent(data: WidgetData) {
             modifier = root.cornerRadius(android.R.dimen.system_app_widget_background_radius)
                 .clickable(actionStartActivity(remember(track?.sourcePackage) { playerIntent(context, track) })),
         ) {
-            if (!clean) {
-                if (track == null) PlaceholderBackdrop() else CoverBackdrop(data.art)
-            }
             when {
-                track == null -> NothingPlaying(if (clean) palette.fgP else GlassColors.fg, if (clean) palette.fg2P else GlassColors.fg2)
+                track == null -> {
+                    if (!clean) PlaceholderBackdrop()
+                    NothingPlaying(if (clean) palette.fgP else GlassColors.fg, if (clean) palette.fg2P else GlassColors.fg2)
+                }
                 clean -> CleanContent(track, data, layout, width.value, height.value, palette)
-                else -> ArtContent(track, data, layout, height.value)
+                data.style == WidgetStyle.CARD -> CardContent(track, data, width.value, height.value)
+                else -> {
+                    CoverBackdrop(data.art, R.drawable.scrim_cover, if (isPale(data.brightness)) veilAlpha(data.brightness, cap = ART_VEIL_CAP) else 0f)
+                    ArtContent(track, data, layout, height.value)
+                }
             }
         }
     }
@@ -147,11 +150,15 @@ private fun PlaceholderBackdrop() {
     Box(GlanceModifier.fillMaxSize().background(GlassColors.veil)) {}
 }
 
+/** The cover filling the widget, under a dark veil of [veil] opacity (for pale covers) and a gradient scrim. */
 @Composable
-private fun CoverBackdrop(art: Bitmap?) {
+internal fun CoverBackdrop(art: Bitmap?, @DrawableRes scrim: Int, veil: Float = 0f, scrimLayers: Int = 1) {
     val image = art?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.art_placeholder)
     Image(image, null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    Image(ImageProvider(R.drawable.scrim_cover), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+    if (veil > 0f) Box(GlanceModifier.fillMaxSize().background(ColorProvider(Color.Black.copy(alpha = veil)))) {}
+    repeat(scrimLayers) {
+        Image(ImageProvider(scrim), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+    }
 }
 
 // endregion
@@ -159,17 +166,17 @@ private fun CoverBackdrop(art: Bitmap?) {
 // region pieces
 
 @Composable
-private fun text(color: ColorProvider, size: Float, weight: FontWeight = FontWeight.Normal) =
+internal fun text(color: ColorProvider, size: Float, weight: FontWeight = FontWeight.Normal) =
     TextStyle(color = color, fontSize = sp(size), fontWeight = weight)
 
 @Composable
-private fun ArtImage(art: Bitmap?, side: Float, radius: Float) {
+internal fun ArtImage(art: Bitmap?, side: Float, radius: Float) {
     val image = art?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.art_placeholder)
     Image(image, null, GlanceModifier.size(dp(side)).cornerRadius(dp(radius)), contentScale = ContentScale.Crop)
 }
 
 @Composable
-private fun Glyph(@DrawableRes icon: Int, tint: ColorProvider, side: Float) {
+internal fun Glyph(@DrawableRes icon: Int, tint: ColorProvider, side: Float) {
     Image(ImageProvider(icon), null, GlanceModifier.size(dp(side)), colorFilter = ColorFilter.tint(tint))
 }
 
@@ -186,8 +193,27 @@ private fun RoundPlayButton(playing: Boolean, diameter: Float) {
 
 /** A plain glyph button with a bigger tap area than the icon. */
 @Composable
-private fun GlyphButton(@DrawableRes icon: Int, tint: ColorProvider, action: Action, box: Float, glyph: Float) {
+internal fun GlyphButton(@DrawableRes icon: Int, tint: ColorProvider, action: Action, box: Float, glyph: Float) {
     Box(GlanceModifier.size(dp(box)).clickable(action), contentAlignment = Alignment.Center) { Glyph(icon, tint, glyph) }
+}
+
+/**
+ * The lyrics bubble in the top right corner: filled while lyrics are on, an outline while they are off. The tap
+ * area is 40 dp, the chip inside it is smaller.
+ */
+@Composable
+internal fun LyricsBubble(on: Boolean, overCover: Boolean) {
+    val chip = if (overCover) GlassColors.onArtPill else if (on) GlassColors.bubbleOn else GlassColors.bubbleOff
+    Box(GlanceModifier.fillMaxSize().padding(dp(5f)), contentAlignment = Alignment.TopEnd) {
+        Box(GlanceModifier.size(dp(40f)).clickable(actionRunCallback<ToggleLyricsAction>()), contentAlignment = Alignment.Center) {
+            Box(
+                GlanceModifier.size(dp(28f)).cornerRadius(dp(14f)).background(chip),
+                contentAlignment = Alignment.Center,
+            ) {
+                Glyph(if (on) R.drawable.ic_lyrics else R.drawable.ic_lyrics_off, if (on) GlassColors.onArt else GlassColors.onArt2, 17f)
+            }
+        }
+    }
 }
 
 @Composable
@@ -207,11 +233,14 @@ private fun NothingPlaying(fg: ColorProvider, fg2: ColorProvider) {
 @Composable
 private fun ArtContent(track: NowPlaying, data: WidgetData, layout: Layout, visibleHeight: Float) {
     val playing = track.state == PlaybackState.PLAYING
-    val lyric = if (data.lyricsEnabled) data.lyrics.current else null
+    val lyric = if (data.lyricsMode == LyricsMode.SYNCED) WidgetLyrics.headline(data.lyrics) else null
     when (layout) {
         Layout.SMALL -> ArtSmall(track, data, playing)
         Layout.MEDIUM -> ArtShort(track, data, playing, lyric)
-        Layout.LARGE -> ArtWide(track, data, playing, lyric, roomy = visibleHeight >= 240f)
+        Layout.LARGE -> {
+            ArtWide(track, data, playing, lyric, roomy = visibleHeight >= 240f)
+            LyricsBubble(data.lyricsEnabled, overCover = true)
+        }
     }
 }
 
@@ -331,7 +360,7 @@ private fun CleanControls(playing: Boolean, p: CleanPalette, side: Float, middle
 @Composable
 private fun CleanContent(track: NowPlaying, data: WidgetData, layout: Layout, visibleWidth: Float, visibleHeight: Float, p: CleanPalette) {
     val playing = track.state == PlaybackState.PLAYING
-    val lyric = if (data.lyricsEnabled) data.lyrics.current else null
+    val lyric = if (data.lyricsMode == LyricsMode.SYNCED) WidgetLyrics.headline(data.lyrics) else null
     if (layout == Layout.MEDIUM) {
         CleanShort(track, data, playing, p)
         return
