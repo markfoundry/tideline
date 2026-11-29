@@ -34,6 +34,12 @@ data class NowPlaying(
     fun fraction(nowMs: Long): Float =
         if (durationMs <= 0) 0f else (positionAt(nowMs).toFloat() / durationMs).coerceIn(0f, 1f)
 
+    /**
+     * A track read back from disk by a new process. Whatever was playing when it was saved is not known to be
+     * playing now, so it is shown frozen until the media session says otherwise.
+     */
+    fun pausedIfPlaying(): NowPlaying = if (state == PlaybackState.PLAYING) copy(state = PlaybackState.PAUSED) else this
+
     /** State straight after a play/pause tap, before the player confirms. Stopped stays stopped. */
     fun togglingPlayback(nowMs: Long): NowPlaying {
         if (state == PlaybackState.STOPPED) return this

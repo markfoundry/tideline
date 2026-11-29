@@ -33,7 +33,7 @@ object TidelineStore {
         if (dir != null) return
         val files = context.applicationContext.filesDir
         dir = files
-        nowPlaying = File(files, NOW_FILE).takeIf { it.exists() }?.readText()?.let(Json::decodeNowPlaying)
+        nowPlaying = File(files, NOW_FILE).takeIf { it.exists() }?.readText()?.let(Json::decodeNowPlaying)?.pausedIfPlaying()
         lyrics = File(files, LYRICS_FILE).takeIf { it.exists() }?.readText()?.let(Json::decodeLyrics)
     }
 
