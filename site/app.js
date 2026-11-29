@@ -5,9 +5,6 @@
   const RELEASES = `https://github.com/${REPO}/releases`;
   const root = document.documentElement;
 
-  // Which download to lead with.
-  if (/Android/i.test(navigator.userAgent)) root.dataset.os = "android";
-
   // Release links: the buttons start on the releases page and are upgraded to the real files.
   const CACHE_KEY = "tideline-latest-release";
 
@@ -66,6 +63,33 @@
 
   latestRelease().then(showRelease).catch(() => { /* keep the releases page links */ });
 
+  // The macOS | Android switch. head-init.js already picked the tab before first paint.
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+
+  function selectTab(id, { focus = false, remember = false } = {}) {
+    if (!tabs.some((t) => t.id === id)) return;
+    root.dataset.tab = id;
+    tabs.forEach((t) => {
+      const on = t.id === id;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
+    if (remember) history.replaceState(null, "", `#${id}`);
+  }
+
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => selectTab(t.id, { remember: true }));
+    t.addEventListener("keydown", (e) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      selectTab(tabs[(to + tabs.length) % tabs.length].id, { focus: true, remember: true });
+    });
+  });
+  window.addEventListener("hashchange", () => selectTab(location.hash.slice(1)));
+  selectTab(root.dataset.tab || "mac");
+
   // Copy buttons for the paste-in-Terminal blocks.
   document.querySelectorAll("[data-copy]").forEach((btn) => {
     const source = document.getElementById(btn.dataset.copy);
@@ -86,20 +110,17 @@
     });
   });
 
-  // The lyrics demo.
+  // The widget demo.
   const demo = document.querySelector("[data-demo]");
   if (!demo) return;
 
-  const view = demo.querySelector(".st-lyrics");
-  const list = demo.querySelector(".lyrics");
-  const buttons = [...list.querySelectorAll(".line")];
-  const times = buttons.map((b) => Number(b.dataset.t));
+  const lines = [...demo.querySelectorAll(".line")];
+  const times = lines.map((l) => Number(l.dataset.t));
   const total = Number(demo.dataset.total);
   const end = Number(demo.dataset.end);
   const first = times[0];
   const nowEl = demo.querySelector("[data-now]");
   const leftEl = demo.querySelector("[data-left]");
-  const stampEl = demo.querySelector("[data-stamp]");
   const playBtn = demo.querySelector("[data-play]");
   const iconPlay = playBtn.querySelector(".i-play");
   const iconPause = playBtn.querySelector(".i-pause");
@@ -121,25 +142,15 @@
     return found;
   }
 
-  function place() {
-    const ratio = parseFloat(getComputedStyle(view).getPropertyValue("--focus-ratio")) || 0.34;
-    const top = buttons[current].parentElement.offsetTop;
-    list.style.setProperty("--shift", `${view.clientHeight * ratio - top}px`);
-  }
-
   function render() {
     const i = indexAt(t);
     nowEl.textContent = clock(t);
     leftEl.textContent = `-${clock(total - t)}`;
     demo.style.setProperty("--p", ((t / total) * 100).toFixed(2));
     if (i === current) return;
+    if (current >= 0) lines[current].removeAttribute("aria-current");
     current = i;
-    buttons.forEach((b, k) => {
-      b.dataset.d = Math.abs(k - i);
-      if (k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
-    });
-    stampEl.textContent = `${String(Math.floor(times[i] / 60)).padStart(2, "0")}:${String(times[i] % 60).padStart(2, "0")}`;
-    place();
+    lines[i].setAttribute("aria-current", "true");
   }
 
   function tick() {
@@ -172,7 +183,6 @@
     render();
   }
 
-  buttons.forEach((b, i) => b.addEventListener("click", () => jumpTo(i)));
   demo.querySelector("[data-prev]").addEventListener("click", () => jumpTo(current - 1));
   demo.querySelector("[data-next]").addEventListener("click", () => jumpTo(current + 1));
   playBtn.addEventListener("click", () => {
@@ -186,7 +196,6 @@
     visible = entries[entries.length - 1].isIntersecting;
     sync();
   }, { threshold: 0.35 }).observe(demo);
-  new ResizeObserver(() => { if (current >= 0) place(); }).observe(view);
 
   // The lyrics bubble.
   const bubble = demo.querySelector("[data-bubble]");
@@ -195,8 +204,6 @@
     demo.dataset.lyrics = on ? "on" : "off";
     bubble.setAttribute("aria-pressed", String(on));
     bubble.setAttribute("aria-label", on ? "Lyrics are on. Turn lyrics off" : "Lyrics are off. Turn lyrics on");
-    // The list had no size while hidden, so line it up again once it is back.
-    if (on) requestAnimationFrame(() => { if (current >= 0) place(); });
   });
 
   render();
