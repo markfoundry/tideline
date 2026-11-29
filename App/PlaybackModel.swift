@@ -36,10 +36,11 @@ final class PlaybackModel: ObservableObject {
     init() {}
 
     /// For the preview tool: a model with fixed state that never talks to Spotify.
-    init(preview nowPlaying: NowPlaying, lyrics: LyricsFile?, art: NSImage?) {
+    init(preview nowPlaying: NowPlaying?, lyrics: LyricsFile?, art: NSImage?, accessDenied: Bool = false) {
         self.nowPlaying = nowPlaying
         self.lyrics = lyrics
         self.art = art
+        self.accessDenied = accessDenied
     }
 
     // MARK: lifecycle
