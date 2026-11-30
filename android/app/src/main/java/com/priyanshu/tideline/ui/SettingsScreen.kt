@@ -70,6 +70,8 @@ class SettingsState(
     val canOpenSpotify: Boolean,
     /** At least one Tideline widget is on the home screen. */
     val widgetAdded: Boolean,
+    /** Battery is set to Unrestricted, so Samsung's battery manager leaves the widget alone. */
+    val batteryUnrestricted: Boolean = false,
 )
 
 class SettingsActions(
@@ -186,7 +188,11 @@ private fun PlayerGroup(state: SettingsState, actions: SettingsActions, dark: Bo
         dark, actions.onOpenAccess,
     )
     RowDivider(dark)
-    ActionRow("Keep it running", "Widget freezing? Set battery to Unrestricted.", dark, actions.onOpenBattery)
+    ActionRow(
+        "Keep it running",
+        if (state.batteryUnrestricted) "On. Battery is set to Unrestricted." else "Widget freezing? Set battery to Unrestricted.",
+        dark, actions.onOpenBattery,
+    )
 }
 
 @Composable

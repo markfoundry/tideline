@@ -30,5 +30,7 @@ object GlassColors {
     val onArtDark = FixedColorProvider(ink)
     val onArtChipBg = FixedColorProvider(Color.Black.copy(alpha = 0.28f))
     val onArtPill = FixedColorProvider(Color.Black.copy(alpha = 0.32f))
+    val bubbleOn = FixedColorProvider(Color.White.copy(alpha = 0.24f))
+    val bubbleOff = FixedColorProvider(Color.Black.copy(alpha = 0.18f))
     val spotifyGreen = FixedColorProvider(Color(0xFF1ED760))
 }

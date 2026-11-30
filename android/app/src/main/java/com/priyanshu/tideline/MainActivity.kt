@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
     private var lyrics by mutableStateOf(true)
     private var floating by mutableStateOf(false)
     private var awaitingOverlayPermission = false
-    private var style by mutableStateOf(WidgetStyle.ART)
+    private var style by mutableStateOf(WidgetStyle.CARD)
     private var autoUpdates by mutableStateOf(true)
     private val updates: UpdateViewModel by viewModels()
 
@@ -107,6 +108,9 @@ class MainActivity : ComponentActivity() {
                 val canOpenSpotify = remember(resumed) { spotifyIntent() != null }
                 // Re-read on resume: the launcher's pin dialog and the widget picker both return here.
                 val widgetAdded = remember(resumed) { widgetIds().isNotEmpty() }
+                val batteryUnrestricted = remember(resumed) {
+                    getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+                }
                 SettingsScreen(
                     SettingsState(
                         accessGranted = granted,
@@ -120,6 +124,7 @@ class MainActivity : ComponentActivity() {
                         hero = hero,
                         canOpenSpotify = canOpenSpotify,
                         widgetAdded = widgetAdded,
+                        batteryUnrestricted = batteryUnrestricted,
                     ),
                     actions,
                 )
@@ -155,6 +160,8 @@ class MainActivity : ComponentActivity() {
             TrackerHolder.tracker?.syncOverlay()
         }
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
+        // The widget's lyrics bubble may have flipped it while we were away.
+        lyrics = Prefs.lyricsEnabled(this)
     }
 
     private fun changeFloating(value: Boolean) {

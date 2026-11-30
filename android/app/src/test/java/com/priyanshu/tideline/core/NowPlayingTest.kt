@@ -28,6 +28,16 @@ class NowPlayingTest {
     }
 
     @Test
+    fun pausedIfPlayingFreezesAStoredPlayingTrackOnly() {
+        val stored = track(4000)
+        val loaded = stored.pausedIfPlaying()
+        assertEquals(PlaybackState.PAUSED, loaded.state)
+        assertEquals(4000, loaded.positionAt(stored.positionAtMs + 600_000))
+        assertEquals(PlaybackState.PAUSED, track(4000, PlaybackState.PAUSED).pausedIfPlaying().state)
+        assertEquals(PlaybackState.STOPPED, track(4000, PlaybackState.STOPPED).pausedIfPlaying().state)
+    }
+
+    @Test
     fun togglingPlaybackFreezesAndResumes() {
         val paused = track(4000).togglingPlayback(1_002_000)
         assertEquals(PlaybackState.PAUSED, paused.state)

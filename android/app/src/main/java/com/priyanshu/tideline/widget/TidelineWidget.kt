@@ -1,5 +1,6 @@
 package com.priyanshu.tideline.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -16,11 +17,14 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.LyricWindow
+import com.priyanshu.tideline.core.LyricsMode
 import com.priyanshu.tideline.core.NowPlaying
+import com.priyanshu.tideline.core.WidgetLyrics
 import com.priyanshu.tideline.BuildConfig
 import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.WidgetStyle
 import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.media.SelfHeal
 
 /** Everything one draw of the widget needs, taken from the store at a single moment. */
 data class WidgetData(
@@ -28,8 +32,10 @@ data class WidgetData(
     val art: Bitmap?,
     val backdrop: Bitmap?,
     val lyrics: LyricWindow,
-    val hasSyncedLyrics: Boolean,
+    val lyricsMode: LyricsMode,
     val lyricsEnabled: Boolean,
+    /** Brightness of the cover, 0 to 1, for the veil behind white text. */
+    val brightness: Float,
     val style: WidgetStyle,
     val nowMs: Long,
 )
@@ -88,15 +94,17 @@ class TidelineWidget : GlanceAppWidget() {
 
 /** Everything one draw needs, from the store's current state. Also used by the debug preview screen. */
 internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, backdrop: Bitmap?, nowMs: Long): WidgetData {
-    val lines = TidelineStore.syncedLines()
+    val lines = WidgetLyrics.sung(TidelineStore.syncedLines())
+    val lyricsEnabled = Prefs.lyricsEnabled(context)
     val index = track?.let { LyricTimeline.indexAt(it, lines, nowMs) }
     return WidgetData(
         track = track,
         art = art,
         backdrop = backdrop,
         lyrics = LyricTimeline.window(lines, index, 3),
-        hasSyncedLyrics = lines.isNotEmpty(),
-        lyricsEnabled = Prefs.lyricsEnabled(context),
+        lyricsMode = WidgetLyrics.mode(lyricsEnabled, track, TidelineStore.lyrics),
+        lyricsEnabled = lyricsEnabled,
+        brightness = ArtTone.brightness(backdrop),
         style = Prefs.widgetStyle(context),
         nowMs = nowMs,
     )
@@ -104,4 +112,10 @@ internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, back
 
 class TidelineWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TidelineWidget()
+
+    // The system calls this every 30 minutes, which also starts a process that was killed for memory.
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        SelfHeal.run(context)
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+    }
 }
