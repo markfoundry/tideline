@@ -41,6 +41,8 @@ Then tell Gradle about it, under the play build's own four names: `TIDELINE_PLAY
 
 The GitHub (direct) build reads a different set of names (`TIDELINE_KEYSTORE_FILE` and so on, without `PLAY_`), so the two keys cannot be mixed up: with only the GitHub key set, the play bundle is **not** signed with it (it falls back to the debug key and warns, or fails with `-PrequireReleaseSigning`), and the other way round. Every release build prints one line saying which key and alias signed it, for example `Signing: bundlePlayRelease with the Google Play upload key (alias 'upload', ...)`. Read that line before you upload.
 
+**If you set up signing before the play build had its own names:** a `keystore.properties` (or shell environment) that holds the Play upload key under the plain `TIDELINE_` names now signs the GitHub build with it and leaves the play build with the debug key. Rename those four entries to their `TIDELINE_PLAY_` names (`TIDELINE_KEYSTORE_FILE` becomes `TIDELINE_PLAY_KEYSTORE_FILE`, and the same for the other three), and keep the plain names for the GitHub release key only. `-PrequireReleaseSigning` fails the build when the key for the flavour being built is missing.
+
 A release build without a key still succeeds, signed with the debug key, and prints a loud `WARNING ... signed with the DEBUG key` banner. Google Play rejects such a file. Add `-PrequireReleaseSigning` to make a missing key an error.
 
 ### 2. Play App Signing: an owner decision

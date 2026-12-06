@@ -32,7 +32,7 @@ What this means, plainly: **installs with the old app id stay on 0.2.0 for good.
 
 Do not rename the APK back, and do not add any other asset that starts with `Tideline-` and ends with `.apk`.
 
-The site's download button (`site/app.js`) still looks for `Tideline-*.apk` and has to be changed to the new name before the first release with it, or the button finds no Android download.
+The site's download button (`site/app.js`) accepts both names, `TidelineAndroid-*.apk` and the older `Tideline-*.apk`, so it finds the Android download of an old and a new release alike.
 
 ## Version numbers
 
@@ -94,6 +94,8 @@ export TIDELINE_KEY_PASSWORD=...
 ```
 
 These four names are the direct build's only. The play build reads its upload key from `TIDELINE_PLAY_...` names and never from these, so exporting the GitHub key cannot sign a Play bundle by accident (and `android/keystore.properties` with only the upload key cannot sign the GitHub APK). The build prints which key and alias signed each release output.
+
+An older `keystore.properties` that holds the Play upload key under these plain names has to be changed: rename its four entries to the `TIDELINE_PLAY_` names. See docs/play/RELEASING.md.
 
 ## The Mac build
 
