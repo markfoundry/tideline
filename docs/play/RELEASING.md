@@ -96,6 +96,8 @@ The application id used to be `com.priyanshu.tideline` and is now `com.markfound
 
    (`androidx.core.content.FileProvider` still appears: it is library code, and the play manifest declares no provider.)
 
+   CI runs the same proof on every push (`scripts/check-flavours.sh`: the play APK has no `REQUEST_INSTALL_PACKAGES` and no updater classes, the direct APK has both), and the release workflow refuses to publish an APK that is not the direct build.
+
 4. In Play Console, create a release on the **Internal testing** track and upload the `.aab`. Add yourself and a few people as testers, install from the opt-in link on a real phone and run the checks in `CHECKLIST.md` under "Test on a phone".
 
 5. Move to **Closed testing**. **Verify the current closed-testing rule in Play Console**: for some new developer accounts Google requires a minimum number of testers opted in for a minimum number of days before production access is granted, and the numbers have changed before. Do not rely on this file for them.
