@@ -60,6 +60,7 @@
     <string name="how_to_add_widget">Touch and hold the home screen, tap Widgets, then Tideline.</string>
     <string name="restricted_help">Switch greyed out? Open App info, tap the three dots at the top, then Allow restricted settings.</string>
     <string name="open_app_info">Open App info</string>
+    <string name="overlay_settings_missing">This phone has no screen for that permission. Look for Display over other apps in Android settings.</string>
     <string name="could_not_add_widget">Could not add the widget. Try the Widgets list on your home screen.</string>
 
     <!-- Settings groups -->

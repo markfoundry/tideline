@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,6 +36,7 @@ import com.priyanshu.tideline.ui.SettingsState
 import com.priyanshu.tideline.ui.TidelineTheme
 import com.priyanshu.tideline.ui.createHomeFlavor
 import com.priyanshu.tideline.ui.rememberHeroState
+import com.priyanshu.tideline.ui.startFirst
 import com.priyanshu.tideline.widget.TidelineWidget
 import com.priyanshu.tideline.widget.TidelineWidgetReceiver
 import androidx.lifecycle.lifecycleScope
@@ -67,6 +69,8 @@ class MainActivity : ComponentActivity() {
         TidelineStore.init(this)
         flavor = createHomeFlavor(this)
         disclosure = savedInstanceState?.getString(DISCLOSURE)?.let { name -> Disclosure.entries.firstOrNull { it.name == name } }
+        // Android may recreate the activity while its permission page is open; onResume must still know to look.
+        awaitingOverlayPermission = savedInstanceState?.getBoolean(AWAITING_OVERLAY) ?: false
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
@@ -179,6 +183,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         disclosure?.let { outState.putString(DISCLOSURE, it.name) }
+        outState.putBoolean(AWAITING_OVERLAY, awaitingOverlayPermission)
     }
 
     /** Android's page opens only after the disclosure was accepted once. After that it needs no explanation again. */
@@ -206,8 +211,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Disclosure.OVERLAY -> {
-                awaitingOverlayPermission = true
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)))
+                // Tideline's own page, else the list of all apps. Some phones have neither.
+                val pages = listOf(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)),
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+                )
+                if (startFirst(pages, ::startActivity) != null) {
+                    awaitingOverlayPermission = true
+                } else {
+                    Log.e("Tideline", "MainActivity.continueDisclosure: no screen for the display over other apps permission")
+                    Toast.makeText(this, R.string.overlay_settings_missing, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -238,5 +252,6 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val TICK_MS = 250L
         const val DISCLOSURE = "disclosure"
+        const val AWAITING_OVERLAY = "awaitingOverlayPermission"
     }
 }
