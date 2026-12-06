@@ -109,3 +109,11 @@ jobs:
           scripts/check-flavours.sh "$tools" \
             android/app/build/outputs/apk/play/release/app-play-release.apk \
             android/app/build/outputs/apk/direct/release/app-direct-release.apk
+
+      # The check itself is tested: a missing, empty or corrupt APK, a swapped pair and an APK without dex must fail.
+      - name: The flavour check fails closed
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          scripts/test-check-flavours.sh "$tools" \
+            android/app/build/outputs/apk/play/release/app-play-release.apk \
+            android/app/build/outputs/apk/direct/release/app-direct-release.apk
