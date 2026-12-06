@@ -52,7 +52,7 @@ class FloatingLyrics(context: Context) {
     }
 
     private fun shouldShow(): Boolean {
-        if (!Prefs.floatingLyrics(app) || !Prefs.lyricsEnabled(app) || !Settings.canDrawOverlays(app)) return false
+        if (!Prefs.floatingLyrics(app) || !Prefs.lyricsActive(app) || !Settings.canDrawOverlays(app)) return false
         if (app.getSystemService(PowerManager::class.java)?.isInteractive == false) return false
         val track = TidelineStore.nowPlaying ?: return false
         return track.state == PlaybackState.PLAYING && TidelineStore.syncedLines().isNotEmpty()

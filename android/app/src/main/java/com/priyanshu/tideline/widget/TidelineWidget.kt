@@ -100,7 +100,7 @@ class TidelineWidget : GlanceAppWidget() {
 /** Everything one draw needs, from the store's current state. Also used by the debug preview screen. */
 internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, backdrop: Bitmap?, nowMs: Long): WidgetData {
     val lines = WidgetLyrics.sung(TidelineStore.syncedLines())
-    val lyricsEnabled = Prefs.lyricsEnabled(context)
+    val lyricsEnabled = Prefs.lyricsActive(context)
     val index = track?.let { LyricTimeline.indexAt(it, lines, nowMs) }
     val window = LyricTimeline.window(lines, index, 3)
     val mode = WidgetLyrics.mode(lyricsEnabled, track, TidelineStore.lyrics)

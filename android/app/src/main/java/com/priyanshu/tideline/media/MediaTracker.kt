@@ -17,6 +17,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.priyanshu.tideline.Prefs
+import com.priyanshu.tideline.core.Consent
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlayerStates
@@ -207,7 +208,7 @@ class MediaTracker(context: Context) {
 
         val artDue = artFollower.shouldLoad(trackId, artSource(metadata))
         // Same track but no answer for it yet (the lookup failed and gave up, or this process just started): ask again.
-        if (sameTrack && Prefs.lyricsEnabled(app)) lyricsLoader.ensure(next, TidelineStore.lyrics)
+        if (sameTrack && Prefs.lyricsActive(app)) lyricsLoader.ensure(next, TidelineStore.lyrics)
 
         when {
             !sameTrack -> beginTrack(next, metadata)
@@ -280,10 +281,10 @@ class MediaTracker(context: Context) {
         }
     }
 
-    /** Called when the lyrics switch changes: fetch for the current track, or drop what we have. */
+    /** Called when the lyrics switch changes or the disclosure is accepted: fetch for the current track, or drop what we have. */
     fun onLyricsSettingChanged() {
         val track = TidelineStore.nowPlaying
-        if (Prefs.lyricsEnabled(app) && track != null) {
+        if (Prefs.lyricsActive(app) && track != null) {
             loadLyrics(track)
         } else {
             lyricsLoader.cancel()
@@ -293,7 +294,7 @@ class MediaTracker(context: Context) {
     }
 
     private fun loadLyrics(track: NowPlaying) {
-        if (!Prefs.lyricsEnabled(app)) {
+        if (!Prefs.lyricsActive(app)) {
             lyricsLoader.cancel()
             TidelineStore.setLyrics(null)
             publishWhenReady()
@@ -350,6 +351,8 @@ class MediaTracker(context: Context) {
         return runCatching {
             val parsed = Uri.parse(uri)
             val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
+                // A download tells a server what is playing here, so it waits for the disclosure like the lyrics do.
+                if (!Consent.coverDownload(Prefs.disclosureAccepted(app))) return null
                 // A player-supplied address on a server we do not control: never wait on it for long.
                 (URL(uri).openConnection() as HttpURLConnection).apply {
                     connectTimeout = ART_TIMEOUT_MS

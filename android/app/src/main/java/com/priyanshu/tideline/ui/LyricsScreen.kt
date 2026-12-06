@@ -96,7 +96,7 @@ fun LyricsScreen(now: State<Long>, accessGranted: Boolean, actions: LyricsAction
     val revision by TidelineStore.changes.collectAsState()
     val track = remember(revision) { TidelineStore.nowPlaying }
     val lines = remember(revision) { TidelineStore.syncedLines() }
-    val lyricsMode = remember(revision) { WidgetLyrics.mode(Prefs.lyricsEnabled(context), track, TidelineStore.lyrics) }
+    val lyricsMode = remember(revision) { WidgetLyrics.mode(Prefs.lyricsActive(context), track, TidelineStore.lyrics) }
     val artVersion = track?.artVersion ?: -1L
     val art = remember(artVersion) { loadImage(TidelineStore.artFile(context)) }
     val backdrop = remember(artVersion) { loadImage(TidelineStore.backdropFile(context)) }

@@ -19,7 +19,9 @@ Paths are under `android/app/src/`. The merged permission list of the play build
 
 **If the user says no:** the app does not crash. The home screen explains what is missing and offers the setup step again (`ui/SetupChecklist.kt`, `ui/NowPlayingCard.kt`), the widget shows "Nothing playing", and the rest of the settings still work. If access is switched off later, `NowPlayingListener.onListenerDisconnected` stops following, forgets the last song and redraws the widget (`media/MediaTracker.kt` `TrackerHolder.forget`).
 
-**Consent before Android's page opens:** the dialog below is shown whenever the user taps a button that would open the notification access page and access is not yet on (`MainActivity.openNotificationAccess`, `ui/Disclosure.kt`). Its **Not now** button changes nothing.
+**Consent before Android's page opens:** the dialog below is shown whenever the user taps a button that would open the notification access page, until it has been accepted once (`MainActivity.openNotificationAccess`, `ui/Disclosure.kt`). Its **Not now** button changes nothing.
+
+**Consent before anything is sent:** notification access can also be switched on directly in Android's settings, without the dialog. Access alone is therefore not treated as consent. Tideline keeps its own flag, set only by **Continue** (`Prefs.disclosureAccepted`), and until it is set no lyrics are looked up and no cover is downloaded (`core/Consent.kt`, used by `MediaTracker`). If access is on and the flag is not, the dialog comes up by itself when Tideline is opened.
 
 ### Prominent disclosure text, notification access
 

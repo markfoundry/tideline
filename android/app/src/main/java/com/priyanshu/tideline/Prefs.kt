@@ -1,6 +1,7 @@
 package com.priyanshu.tideline
 
 import android.content.Context
+import com.priyanshu.tideline.core.Consent
 
 /**
  * CARD: a cover card beside the title, lyric line and controls, tinted from the cover. ART: cover art fills the
@@ -16,6 +17,7 @@ object Prefs {
     private const val FLOATING = "floatingLyrics"
     private const val OVERLAY_X = "overlayX"
     private const val OVERLAY_Y = "overlayY"
+    private const val DISCLOSURE_ACCEPTED = "accessDisclosureAccepted"
 
     /** The one preferences file. The direct flavour keeps its update switch in it too. */
     internal fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -29,6 +31,16 @@ object Prefs {
     fun setLyricsEnabled(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(LYRICS, value).apply()
     }
+
+    /** The user read the notification access disclosure and chose Continue. Until then nothing is looked up or downloaded. */
+    fun disclosureAccepted(context: Context): Boolean = prefs(context).getBoolean(DISCLOSURE_ACCEPTED, false)
+
+    fun setDisclosureAccepted(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(DISCLOSURE_ACCEPTED, value).apply()
+    }
+
+    /** Lyrics are fetched and shown: the switch is on and the disclosure was accepted ([Consent.lyricsLookups]). */
+    fun lyricsActive(context: Context): Boolean = Consent.lyricsLookups(lyricsEnabled(context), disclosureAccepted(context))
 
     /** A lyric line floating over other apps. Off by default: it needs the "display over other apps" permission. */
     fun floatingLyrics(context: Context): Boolean = prefs(context).getBoolean(FLOATING, false)

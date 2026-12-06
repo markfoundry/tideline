@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.priyanshu.tideline.core.Consent
 import com.priyanshu.tideline.data.TidelineStore
 import com.priyanshu.tideline.media.ControllerPicker
 import com.priyanshu.tideline.media.NotificationAccess
@@ -57,6 +58,8 @@ class MainActivity : ComponentActivity() {
 
     // Android's own settings page for a sensitive access only opens after the user has read what it is for.
     private var disclosure by mutableStateOf<Disclosure?>(null)
+    // "Not now" on the dialog that came up by itself: do not bring it back until the app is opened again.
+    private var declinedAccessDisclosure = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,7 +127,7 @@ class MainActivity : ComponentActivity() {
                     actions,
                     flavor,
                 )
-                disclosure?.let { DisclosureDialog(it, onContinue = ::continueDisclosure, onDismiss = { disclosure = null }) }
+                disclosure?.let { DisclosureDialog(it, onContinue = ::continueDisclosure, onDismiss = ::dismissDisclosure) }
             }
         }
     }
@@ -159,6 +162,18 @@ class MainActivity : ComponentActivity() {
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
         // The widget's lyrics bubble may have flipped it while we were away.
         lyrics = Prefs.lyricsEnabled(this)
+        // Access switched on straight from Android's settings, without the explanation: show it now. Until it is
+        // accepted nothing is looked up or downloaded.
+        if (disclosure == null &&
+            Consent.disclosureDue(NotificationAccess.isGranted(this), Prefs.disclosureAccepted(this), declinedAccessDisclosure)
+        ) {
+            disclosure = Disclosure.NOTIFICATION_ACCESS
+        }
+    }
+
+    private fun dismissDisclosure() {
+        if (disclosure == Disclosure.NOTIFICATION_ACCESS) declinedAccessDisclosure = true
+        disclosure = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -166,9 +181,13 @@ class MainActivity : ComponentActivity() {
         disclosure?.let { outState.putString(DISCLOSURE, it.name) }
     }
 
-    /** Switching access off again needs no explanation, so only the first grant shows the disclosure. */
+    /** Android's page opens only after the disclosure was accepted once. After that it needs no explanation again. */
     private fun openNotificationAccess() {
-        if (NotificationAccess.isGranted(this)) NotificationAccess.openSettings(this) else disclosure = Disclosure.NOTIFICATION_ACCESS
+        if (Consent.disclosureBeforeSettings(Prefs.disclosureAccepted(this))) {
+            disclosure = Disclosure.NOTIFICATION_ACCESS
+        } else {
+            NotificationAccess.openSettings(this)
+        }
     }
 
     /** The user read the disclosure and chose Continue: now Android's own page opens. */
@@ -176,7 +195,16 @@ class MainActivity : ComponentActivity() {
         val shown = disclosure ?: return
         disclosure = null
         when (shown) {
-            Disclosure.NOTIFICATION_ACCESS -> NotificationAccess.openSettings(this)
+            Disclosure.NOTIFICATION_ACCESS -> {
+                Prefs.setDisclosureAccepted(this, true)
+                if (NotificationAccess.isGranted(this)) {
+                    // Access was already on: lookups may start now, for the song that is playing.
+                    TrackerHolder.tracker?.onLyricsSettingChanged()
+                    lifecycleScope.launch { TidelineWidget.refresh(applicationContext) }
+                } else {
+                    NotificationAccess.openSettings(this)
+                }
+            }
             Disclosure.OVERLAY -> {
                 awaitingOverlayPermission = true
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)))
