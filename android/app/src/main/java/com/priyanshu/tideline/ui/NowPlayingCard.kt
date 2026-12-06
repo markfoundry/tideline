@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -155,7 +154,7 @@ private fun ColumnScope.Playing(mode: HeroMode.Playing, hero: HeroState, actions
     Row(verticalAlignment = Alignment.CenterVertically) {
         val artModifier = Modifier.size(76.dp).clip(RoundedCornerShape(16.dp))
         if (hero.art != null) Image(hero.art, null, artModifier, contentScale = ContentScale.Crop)
-        else Image(painterResource(R.drawable.art_placeholder), null, artModifier, contentScale = ContentScale.Crop)
+        else ArtPlaceholder(artModifier)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(

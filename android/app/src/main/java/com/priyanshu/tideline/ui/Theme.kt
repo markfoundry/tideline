@@ -1,10 +1,13 @@
 package com.priyanshu.tideline.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -50,4 +53,15 @@ fun TidelineTheme(content: @Composable () -> Unit) {
         )
     }
     MaterialTheme(colorScheme = scheme, content = content)
+}
+
+/**
+ * The cover shown when a song has none: the same sunset gradient as res/drawable/art_placeholder.xml, which the
+ * widget uses. It is drawn here because that file is a shape, and painterResource throws on anything but a vector
+ * or a picture (PainterResourceTest).
+ */
+@Composable
+fun ArtPlaceholder(modifier: Modifier = Modifier) {
+    // angle 315 in the XML: from the top left corner to the bottom right.
+    Box(modifier.background(Brush.linearGradient(listOf(Color(0xFFFF7E5F), Color(0xFFD6408F), Color(0xFF3D2A86)))))
 }

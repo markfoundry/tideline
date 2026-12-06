@@ -157,7 +157,7 @@ private fun ArtThumb(art: ImageBitmap?, size: Int) {
     if (art != null) {
         Image(art, null, Modifier.size(size.dp).clip(shape), contentScale = ContentScale.Crop)
     } else {
-        Image(painterResource(R.drawable.art_placeholder), null, Modifier.size(size.dp).clip(shape), contentScale = ContentScale.Crop)
+        ArtPlaceholder(Modifier.size(size.dp).clip(shape))
     }
 }
 
@@ -167,7 +167,7 @@ private fun CoverArt(art: ImageBitmap?, dark: Boolean, lyricsMode: LyricsMode) {
         val shape = RoundedCornerShape(28.dp)
         val modifier = Modifier.fillMaxWidth(0.86f).aspectRatio(1f).clip(shape)
         if (art != null) Image(art, null, modifier, contentScale = ContentScale.Crop)
-        else Image(painterResource(R.drawable.art_placeholder), null, modifier, contentScale = ContentScale.Crop)
+        else ArtPlaceholder(modifier)
         Spacer(Modifier.height(16.dp))
         Text(
             stringResource(
