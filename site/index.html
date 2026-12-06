@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tideline: a Spotify widget that looks good, for Mac and Android</title>
 <meta name="description" content="A good-looking Spotify widget for macOS and Android, with optional synced lyrics you can switch off. No sign-in and no API key. Download it from GitHub.">
 <meta name="color-scheme" content="light dark">
@@ -14,29 +14,64 @@
 <meta property="og:title" content="Tideline: a Spotify widget that looks good, for Mac and Android">
 <meta property="og:description" content="macOS has no Spotify widget and Android’s is basic, so I made one. Optional synced lyrics. No sign-in and no API key.">
 <meta property="og:url" content="https://markfoundry.github.io/tideline/">
-<meta property="og:image" content="https://markfoundry.github.io/tideline/img/preview-medium-dark-paused.png">
-<meta property="og:image:alt" content="The Tideline medium widget showing a song, its progress and the current lyric line">
+<meta property="og:image" content="https://markfoundry.github.io/tideline/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Tideline app icon and a medium widget showing a made-up song with its current lyric line">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tideline: a Spotify widget that looks good, for Mac and Android">
+<meta name="twitter:description" content="macOS has no Spotify widget and Android’s is basic, so I made one. Optional synced lyrics. No sign-in and no API key.">
+<meta name="twitter:image" content="https://markfoundry.github.io/tideline/img/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=dev">
 <script src="head-init.js?v=dev"></script>
+<link rel="stylesheet" href="motion.css?v=dev">
+<link rel="stylesheet" href="style.css?v=dev">
+<script src="motion.js?v=dev" defer></script>
 <script src="app.js?v=dev" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ti-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a36a8"/><stop offset=".6" stop-color="#2b1f63"/><stop offset="1" stop-color="#150f36"/>
+    </linearGradient>
+    <linearGradient id="tide-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6408f" stop-opacity=".6"/><stop offset="1" stop-color="#d6408f" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="ti-sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset=".5" stop-color="#ffd98a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <symbol id="ti-art" viewBox="0 0 108 108">
+    <rect width="108" height="108" fill="url(#ti-bg)"/>
+    <circle cx="82" cy="27" r="26" fill="url(#ti-sun)"/>
+    <circle cx="82" cy="27" r="9.5" fill="#ffd98a"/>
+    <path d="M0 84c13.5-8 27-8 40.5 0s27 8 40.5 0c9-5.3 18-6 27-2.5V108H0z" fill="#d6408f" opacity=".6"/>
+    <path d="M0 94c13.5-8 27-8 40.5 0s27 8 40.5 0c9-5.3 18-6 27-2.5V108H0z" fill="#ff7e5f" opacity=".55"/>
+    <g transform="translate(30 25) scale(2)"><path fill="#fff" d="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"/></g>
+  </symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
 <header class="nav">
   <div class="wrap nav-row">
     <a class="brand" href="#top">
-      <svg class="mark" viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="26" fill="#2B1F63"/><g transform="translate(30 30) scale(2)"><path fill="#fff" d="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"/></g></svg>
+      <svg class="mark" aria-hidden="true"><use href="#ti-art"/></svg>
       <span translate="no">Tideline</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#get">Get it</a>
-      <a href="#faq">Questions</a>
-      <a href="https://github.com/markfoundry/tideline">GitHub</a>
-      <a class="nav-cta" href="#get">Download</a>
+      <a class="nl" href="#top">Mac</a>
+      <a class="nl" href="#android">Android</a>
+      <a class="nl" href="#get">Install</a>
+      <a class="nl" href="#faq">Questions</a>
+      <a class="nl gh" href="https://github.com/markfoundry/tideline"><svg aria-hidden="true"><use href="#i-gh"/></svg><span>GitHub</span></a>
+      <a class="nav-cta press" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest">Download</a>
     </nav>
   </div>
 </header>
@@ -44,32 +79,50 @@
 <main id="main">
 <div class="glow" aria-hidden="true"></div>
 
-<section class="hero wrap" id="top">
-  <div class="hero-copy">
-    <h1>A Spotify widget that looks&nbsp;good.</h1>
-    <p class="lede">macOS has no Spotify widget, and the one on Android is basic. So I made my own, for Mac and Android, and you can use it too. It has synced lyrics built in. Don’t want them? Switch them off.</p>
-    <div class="cta-row">
-      <a class="btn btn-mac" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest">Download for macOS</a>
-      <a class="btn btn-android" data-dl="android" href="https://github.com/markfoundry/tideline/releases/latest">Download for Android</a>
+<!-- The Mac app, laid out like an app page -->
+<section class="hero wrap" id="top" aria-labelledby="app-name">
+  <div class="app-head">
+    <div class="app-id">
+      <svg class="app-icon" data-reveal="scale" role="img" aria-label="Tideline app icon"><use href="#ti-art"/></svg>
+      <div class="app-titles" data-stagger>
+        <h1 id="app-name" data-reveal translate="no">Tideline</h1>
+        <p class="app-sub" data-reveal>A Spotify widget that looks good.</p>
+      </div>
     </div>
-    <p class="hero-meta"><span data-release>Free, and the code is on GitHub.</span> Needs the Spotify app, plus macOS&nbsp;14 or later or Android&nbsp;8 or later. No sign-in, no API key.</p>
-    <p class="hero-meta">On a Mac, the first time you open it, right-click the app and choose Open. <a href="#get">See the install steps</a>.</p>
+
+    <p class="app-line" data-reveal>For macOS 14 or later. Synced lyrics built in, or switch them off. No sign-in, no API key.</p>
+
+    <div class="cta-row" id="hero-cta" data-reveal>
+      <a class="btn btn-fill press" data-magnet="0.22" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for macOS</a>
+      <a class="btn btn-line press" href="https://github.com/markfoundry/tideline"><svg aria-hidden="true"><use href="#i-gh"/></svg>View on GitHub</a>
+    </div>
+    <p class="hero-meta" data-reveal><span data-release>Free, and the code is on GitHub.</span> Source available. Not in an app store.</p>
+
+    <ul class="stats" aria-label="The Mac app at a glance" data-reveal>
+      <li><span>Requires</span><strong>macOS 14+</strong></li>
+      <li><span>Price</span><strong>Free</strong></li>
+      <li><span>Size</span><strong data-size="mac">543 KB</strong></li>
+      <li><span>Sign-in</span><strong>None</strong></li>
+    </ul>
   </div>
 
-  <div class="stage-wrap">
-    <div class="stage" data-demo data-start="87" data-total="228" data-end="126" data-lyrics="on" role="group" aria-label="Live demo of a Tideline widget">
-      <div class="st-top">
-        <div class="st-meta">
-          <p class="st-title">Slow Tide Signal</p>
-          <p class="st-artist">Halcyon Static</p>
+  <div class="stage-wrap" data-reveal="scale" data-delay="120">
+    <div class="stage" id="w3d" data-tilt data-max="9" data-explode="0.9" data-demo data-start="87" data-total="228" data-end="126" data-lyrics="on" role="group" aria-label="Live demo of a Tideline widget">
+      <div class="w-body" data-tilt-body>
+        <div class="w-sun" data-z="-20 -130" data-depth="16" aria-hidden="true"></div>
+        <svg class="w-tide" viewBox="0 0 600 120" data-z="-12 -90" data-depth="10" aria-hidden="true" preserveAspectRatio="none"><path d="M0 50c50-34 100-34 150 0s100 34 150 0 100-34 150 0 100 34 150 0V120H0z" fill="url(#tide-fade)"/></svg>
+        <div class="w-card" data-z="0 0" aria-hidden="true"></div>
+        <div class="w-cover art" data-z="6 40" data-depth="5" aria-hidden="true"></div>
+        <div class="w-top" data-z="12 56">
+          <div class="st-meta">
+            <p class="st-title">Slow Tide Signal</p>
+            <p class="st-artist">Halcyon Static</p>
+          </div>
+          <button type="button" class="bubble" data-bubble aria-pressed="true" aria-label="Lyrics are on. Turn lyrics off">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+          </button>
         </div>
-        <button type="button" class="bubble" data-bubble aria-pressed="true" aria-label="Lyrics are on. Turn lyrics off">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
-        </button>
-      </div>
-      <div class="st-lyrics">
-        <div class="art cover-big" aria-hidden="true"></div>
-        <ol class="lyrics">
+        <ol class="lyrics w-lyric" data-z="14 72" aria-live="off">
           <li class="line" data-t="74">Streetlights hum a borrowed tune</li>
           <li class="line" data-t="78">Your window glows a quiet blue</li>
           <li class="line" data-t="82">I keep the radio turned down low</li>
@@ -83,49 +136,164 @@
           <li class="line" data-t="117">And all our small hours start to pass</li>
           <li class="line" data-t="121">Keep the lights on, let them show</li>
         </ol>
-      </div>
-      <div class="st-bottom">
-        <div class="bar"><span class="fill"></span></div>
-        <div class="times"><span data-now>1:27</span><span data-left>-2:21</span></div>
-        <div class="ctl">
-          <button type="button" class="ctl-btn" data-prev aria-label="Previous line">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12 18 18V6z"/></svg>
-          </button>
-          <button type="button" class="ctl-play" data-play aria-label="Play demo">
-            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-          </button>
-          <button type="button" class="ctl-btn" data-next aria-label="Next line">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-          </button>
+        <div class="w-bottom" data-z="12 68">
+          <div class="bar"><span class="fill"></span></div>
+          <div class="times"><span data-now>1:27</span><span data-left>-2:21</span></div>
+          <div class="ctl">
+            <button type="button" class="ctl-btn" data-prev aria-label="Previous line">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12 18 18V6z"/></svg>
+            </button>
+            <button type="button" class="ctl-play" data-play aria-label="Play demo">
+              <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <button type="button" class="ctl-btn" data-next aria-label="Next line">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+          </div>
         </div>
+        <div class="w-glass" data-z="26 96" data-depth="-8" aria-hidden="true"></div>
       </div>
     </div>
-    <p class="demo-note">A made-up song. Press play, skip with the arrows, or tap the bubble to switch lyrics off.</p>
+    <div class="stage-tools">
+      <button type="button" class="chip press" data-explode-for="w3d" aria-pressed="false">Pull apart</button>
+      <p class="demo-note"><span class="hint-fine">Move over it to tilt.</span><span class="hint-touch">Drag it to turn.</span> A made-up song: press play, skip with the arrows, or tap the bubble to switch lyrics off.</p>
+    </div>
   </div>
 </section>
 
+<!-- Preview rail for the Mac app -->
+<section class="shots" id="preview" aria-labelledby="preview-h">
+  <div data-rail-wrap>
+    <div class="wrap rail-head">
+      <h2 id="preview-h" class="sd" data-reveal>Preview</h2>
+      <div class="rail-nav"><button type="button" class="arrow" data-rail-prev aria-label="Previous screenshots"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="arrow" data-rail-next aria-label="Next screenshots"><svg aria-hidden="true"><use href="#i-next"/></svg></button></div>
+    </div>
+    <div class="rail shots-mac" data-rail tabindex="0" role="region" aria-label="Mac screenshots, scroll sideways">
+      <figure class="card-shot"><img src="img/preview-medium-dark-paused.png" width="640" height="332" loading="lazy" alt="The medium widget: cover art, title, artist, progress, controls and the current lyric line" draggable="false"><figcaption>Medium: cover, controls and the current line</figcaption></figure>
+      <figure class="card-shot"><img src="img/preview-panel-dark.png" width="364" height="440" loading="lazy" alt="The lyrics panel with the current line in white and the lines around it faded" draggable="false"><figcaption>Lyrics panel: click the menu bar icon, then a line to jump to it</figcaption></figure>
+      <figure class="card-shot"><img src="img/preview-large-dark-paused.png" width="440" height="460" loading="lazy" alt="The large widget with several lyric lines" draggable="false"><figcaption>Large: more lyric lines</figcaption></figure>
+      <figure class="card-shot"><img src="img/preview-small-dark-paused.png" width="320" height="320" loading="lazy" alt="The small widget" draggable="false"><figcaption>Small</figcaption></figure>
+      <figure class="card-shot"><img src="img/preview-mini-dark-paused.png" width="320" height="320" loading="lazy" alt="The Mini widget with the cover art and three controls" draggable="false"><figcaption>Mini: cover and controls only</figcaption></figure>
+    </div>
+    <div class="dots" data-rail-dots></div>
+  </div>
+</section>
+
+<!-- What's new and About -->
+<section class="info wrap" id="about" aria-label="What is new and about this app">
+  <div class="new sd" data-reveal>
+    <h2>What’s new</h2>
+    <p class="ver"><strong>Version <span data-version>0.2.0</span></strong><span data-date>29 Nov 2026</span></p>
+    <ul class="new-list">
+      <li><strong>Downloads from GitHub.</strong> Every release has the Mac app, the Android APK and a <code translate="no">SHA256SUMS.txt</code> file to check them.</li>
+      <li><strong>Update check.</strong> Both apps look for a newer release once a day, which you can switch off, and have a <strong>Check for updates</strong> button.</li>
+      <li><strong>A website.</strong> This page, with the install steps for both apps.</li>
+    </ul>
+    <p class="more-link"><a href="https://github.com/markfoundry/tideline/releases">All releases</a></p>
+  </div>
+  <div class="about sd" data-reveal data-delay="80">
+    <h2>About this app</h2>
+    <p class="about-lede">macOS has no Spotify widget, and the one on Android is basic. So I made my own, for Mac and Android, and you can use it too. It has synced lyrics built in. Don’t want them? Switch them off.</p>
+    <ul class="feat" data-stagger>
+      <li data-reveal><strong>The widget.</strong> Album art, title, artist, progress, previous, play and pause, next, and the current lyric line.</li>
+      <li data-reveal><strong>A lyrics view.</strong> Synced and karaoke-style, it follows the song. Tap or click a line to jump to it.</li>
+      <li data-reveal><strong>Lyrics from LRCLIB.</strong> A free lyrics database that needs no key. Spotify only by default.</li>
+      <li data-reveal><strong>Lyrics off.</strong> The speech bubble switches them off. Nothing is fetched and the cover art fills the widget.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- The Android app, laid out like a different kind of app page -->
+<section class="droid" id="android" aria-labelledby="droid-h">
+  <div class="wrap droid-grid">
+    <div class="droid-main">
+      <div class="droid-head" data-stagger>
+        <svg class="droid-icon" data-reveal="scale" role="img" aria-label="Tideline app icon"><use href="#ti-art"/></svg>
+        <div data-reveal>
+          <h2 id="droid-h"><span translate="no">Tideline</span> for Android</h2>
+          <p class="droid-sub">Home-screen widget and lyrics screen</p>
+        </div>
+      </div>
+      <ul class="chips" aria-label="The Android app at a glance" data-reveal>
+        <li>Android 8+</li>
+        <li data-size="android">9.4 MB</li>
+        <li>Free</li>
+        <li>APK from GitHub</li>
+      </ul>
+      <div class="cta-row" data-reveal>
+        <a class="btn btn-fill press" data-dl="android" href="https://github.com/markfoundry/tideline/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for Android</a>
+        <a class="btn btn-line press" href="#get" data-goto="android">Install steps</a>
+      </div>
+      <p class="hero-meta" data-reveal>An APK from GitHub Releases, not from an app store. Your phone asks once to allow installs from your browser or file manager.</p>
+      <ul class="droid-feat" data-stagger>
+        <li data-reveal><strong>Three widget styles,</strong> in 2x2, 4x2 and 4x1 and taller. Pick Art, Clean or the default Card in settings.</li>
+        <li data-reveal><strong>Floating lyrics, if you want them.</strong> One line over other apps while a song plays. Drag it anywhere.</li>
+        <li data-reveal><strong>Any player, if you want it.</strong> Spotify only by default. Turn on Any player to follow YouTube Music, a browser and more.</li>
+      </ul>
+    </div>
+
+    <div class="phone-wrap" data-reveal="scale" data-delay="100">
+      <div class="phone" id="ph3d" data-tilt data-max="12" data-explode="0.9" role="img" aria-label="The Android lyrics screen on a phone, with a widget floating in front">
+        <div class="ph-body" data-tilt-body>
+          <div class="w-sun ph-sun" data-z="-30 -170" data-depth="16" aria-hidden="true"></div>
+          <div class="ph-slab ph-s3" data-z="-9 -52"></div>
+          <div class="ph-slab ph-s2" data-z="-6 -34"></div>
+          <div class="ph-slab ph-s1" data-z="-3 -17"></div>
+          <div class="ph-frame" data-z="0 0"></div>
+          <img class="ph-screen" data-z="3 22" src="img/android-lyrics.png" width="252" height="560" alt="" draggable="false">
+          <img class="ph-widget" data-z="26 108" data-depth="8" src="img/android-art-wide.png" width="442" height="232" alt="" draggable="false">
+          <div class="ph-glass" data-z="12 70" data-depth="-6"></div>
+        </div>
+      </div>
+      <div class="stage-tools">
+        <button type="button" class="chip press" data-explode-for="ph3d" aria-pressed="false">Pull apart</button>
+        <p class="demo-note">The lyrics screen, with the Art widget floating in front.</p>
+      </div>
+    </div>
+  </div>
+
+  <div data-rail-wrap class="droid-rail">
+    <div class="wrap rail-head">
+      <h3 class="rh sd" data-reveal>Widgets</h3>
+      <div class="rail-nav"><button type="button" class="arrow" data-rail-prev aria-label="Previous widgets"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="arrow" data-rail-next aria-label="Next widgets"><svg aria-hidden="true"><use href="#i-next"/></svg></button></div>
+    </div>
+    <div class="rail shots-android" data-rail tabindex="0" role="region" aria-label="Android widgets, scroll sideways">
+      <figure class="card-shot"><img src="img/android-art-wide.png" width="442" height="232" loading="lazy" alt="The 4x2 widget in Art style, with the cover filling the card" draggable="false"><figcaption>Art style, 4x2</figcaption></figure>
+      <figure class="card-shot"><img src="img/android-clean-dark-wide.png" width="442" height="232" loading="lazy" alt="The 4x2 widget in Clean style in dark mode" draggable="false"><figcaption>Clean style, dark</figcaption></figure>
+      <figure class="card-shot"><img src="img/android-art-small.png" width="205" height="232" loading="lazy" alt="The 2x2 widget in Art style" draggable="false"><figcaption>Art style, 2x2</figcaption></figure>
+      <figure class="card-shot"><img src="img/android-clean-light-small.png" width="205" height="232" loading="lazy" alt="The 2x2 widget in Clean style in light mode" draggable="false"><figcaption>Clean style, light</figcaption></figure>
+      <figure class="card-shot"><img src="img/android-clean-light-wide.png" width="442" height="232" loading="lazy" alt="The 4x2 widget in Clean style in light mode" draggable="false"><figcaption>Clean style, light, 4x2</figcaption></figure>
+      <figure class="card-shot"><img src="img/android-clean-dark-small.png" width="205" height="232" loading="lazy" alt="The 2x2 widget in Clean style in dark mode" draggable="false"><figcaption>Clean style, dark, 2x2</figcaption></figure>
+    </div>
+    <div class="dots" data-rail-dots></div>
+  </div>
+</section>
+
+<!-- Install -->
 <section class="get wrap" id="get" aria-labelledby="get-h">
-  <div class="get-head">
-    <h2 id="get-h">Get Tideline</h2>
+  <div class="get-head sd" data-reveal>
+    <h2 id="get-h">Install <span translate="no">Tideline</span></h2>
     <p>Neither app is on an app store. Each release has the Mac app, the Android APK and a <code translate="no">SHA256SUMS.txt</code> file to check them. <span data-release-note></span></p>
     <p class="when-none">No release is available at the moment. The buttons open the releases page.</p>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Platform">
-    <button type="button" role="tab" id="mac" aria-controls="panel-mac" aria-selected="true">macOS</button>
-    <button type="button" role="tab" id="android" aria-controls="panel-android" aria-selected="false" tabindex="-1">Android</button>
+    <button type="button" role="tab" id="mac" data-tab="mac" aria-controls="panel-mac" aria-selected="true">macOS</button>
+    <button type="button" role="tab" id="android-tab" data-tab="android" aria-controls="panel-android" aria-selected="false" tabindex="-1">Android</button>
   </div>
 
   <div class="panel" id="panel-mac" role="tabpanel" aria-labelledby="mac">
     <div class="p-install">
       <h3>macOS&nbsp;14 or later</h3>
-      <a class="btn btn-mac" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest">Download for macOS</a>
+      <a class="btn btn-fill press" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for macOS</a>
       <ol class="steps">
         <li>Unzip it and move <strong>Tideline.app</strong> to Applications.</li>
         <li>Right-click the app and choose <strong>Open</strong>. macOS blocks the first launch because the app is signed without an Apple account and isn’t notarized.</li>
         <li>Allow Tideline to control Spotify when macOS asks. Then click the date and time in the menu bar, choose <strong>Edit Widgets</strong> and add Tideline.</li>
       </ol>
+    </div>
+    <div class="p-more">
       <details class="more">
         <summary>Still blocked on macOS&nbsp;15 or later?</summary>
         <p>Open System Settings, Privacy &amp; Security and click <strong>Open Anyway</strong>. Or run <code translate="no">xattr -dr com.apple.quarantine /Applications/Tideline.app</code> in a terminal.</p>
@@ -151,46 +319,62 @@
         </div>
       </details>
     </div>
-    <div class="p-shots shots-mac">
-      <figure class="s-medium"><img src="img/preview-medium-dark-paused.png" width="640" height="332" loading="lazy" alt="The medium widget: cover art, title, artist, progress, controls and the current lyric line"><figcaption>Medium: cover, controls and the current line</figcaption></figure>
-      <figure><img src="img/preview-panel-dark.png" width="364" height="440" loading="lazy" alt="The lyrics panel with the current line in white and the lines around it faded"><figcaption>Lyrics panel: click the menu bar icon, then a line to jump to it</figcaption></figure>
-      <figure><img src="img/preview-large-dark-paused.png" width="440" height="460" loading="lazy" alt="The large widget with several lyric lines"><figcaption>Large: more lyric lines</figcaption></figure>
-      <figure><img src="img/preview-small-dark-paused.png" width="320" height="320" loading="lazy" alt="The small widget"><figcaption>Small</figcaption></figure>
-      <figure><img src="img/preview-mini-dark-paused.png" width="320" height="320" loading="lazy" alt="The Mini widget with the cover art and three controls"><figcaption>Mini: cover and controls only</figcaption></figure>
-    </div>
   </div>
 
-  <div class="panel" id="panel-android" role="tabpanel" aria-labelledby="android">
+  <div class="panel" id="panel-android" role="tabpanel" aria-labelledby="android-tab">
     <div class="p-install">
       <h3>Android&nbsp;8 or later</h3>
-      <a class="btn btn-android" data-dl="android" href="https://github.com/markfoundry/tideline/releases/latest">Download for Android</a>
+      <a class="btn btn-fill press" data-dl="android" href="https://github.com/markfoundry/tideline/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for Android</a>
       <ol class="steps">
         <li>Open the APK on your phone. When Android asks, let your browser or file manager <strong>install unknown apps</strong>.</li>
         <li>Open Tideline, tap <strong>Grant access</strong> and switch Tideline on. Android shows what’s playing only to apps with notification access, and Tideline uses it for media sessions only.</li>
         <li>Tap <strong>Add widget</strong> in the app, or touch and hold the home screen and pick Widgets, then Tideline. On Samsung phones, set the app’s battery use to <strong>Unrestricted</strong> or the widget freezes.</li>
       </ol>
+    </div>
+    <div class="p-more">
       <details class="more">
         <summary>Built Tideline yourself before?</summary>
         <p>Remove that copy first. Android won’t update a self-built app with the release build, because they’re signed with different keys.</p>
       </details>
     </div>
-    <div class="p-shots shots-android">
-      <div class="pair">
-        <figure class="p-wide"><img src="img/android-art-wide.png" width="442" height="232" loading="lazy" alt="The 4×2 widget in Art style, with the cover filling the card"><figcaption>Art style, 4×2</figcaption></figure>
-        <figure class="p-small"><img src="img/android-art-small.png" width="205" height="232" loading="lazy" alt="The 2×2 widget in Art style"><figcaption>2×2</figcaption></figure>
-      </div>
-      <div class="pair">
-        <figure class="p-wide"><img src="img/android-clean-dark-wide.png" width="442" height="232" loading="lazy" alt="The 4×2 widget in Clean style in dark mode"><figcaption>Clean style, dark</figcaption></figure>
-        <figure class="p-small"><img src="img/android-clean-light-small.png" width="205" height="232" loading="lazy" alt="The 2×2 widget in Clean style in light mode"><figcaption>Clean style, light</figcaption></figure>
-      </div>
-      <figure class="phone"><img src="img/android-lyrics.png" width="252" height="560" loading="lazy" alt="The lyrics screen with the current line large and a seek bar at the bottom"><figcaption>Lyrics screen, plus floating lyrics over other apps</figcaption></figure>
-    </div>
+  </div>
+</section>
+
+<!-- What it reads and sends, and App info -->
+<section class="facts wrap" id="data" aria-labelledby="data-h">
+  <div class="safety sd" data-reveal>
+    <h2 id="data-h">What it reads and sends</h2>
+    <p class="facts-lede">Tideline has no account and no sign-in. Here is what it reads and what it sends.</p>
+    <dl class="rows">
+      <div><dt>Reads on your device</dt><dd>What Spotify is playing: title, artist, album, cover and position. The Mac app asks Spotify through AppleScript and its playback notifications, and macOS asks you to allow that. The Android app reads the media session through notification access, which it uses for nothing else.</dd></div>
+      <div><dt>Sent to LRCLIB</dt><dd>The song’s title, artist, album and length, to look up its lyrics. With lyrics switched off, nothing is sent.</dd></div>
+      <div><dt>Downloaded</dt><dd>On the Mac, the cover image, from the address Spotify reports for it. Cover art and a lyrics cache stay on your device.</dd></div>
+      <div><dt>Sent to GitHub</dt><dd>A request for the latest release, once a day and when you press Check for updates. You can switch the daily check off. The Android app also downloads the new APK from GitHub when you tap Download.</dd></div>
+      <div><dt>Android permissions</dt><dd>Internet, for the two lookups above. Notification access, for media sessions only. Display over other apps, only if you turn on floating lyrics. Installing apps, used only for updates, and Android asks first.</dd></div>
+      <div><dt>Not in it</dt><dd>No sign-in, no Spotify API key, and no analytics or advertising code.</dd></div>
+    </dl>
+  </div>
+
+  <div class="appinfo sd" data-reveal data-delay="80">
+    <h2>App info</h2>
+    <table>
+      <tbody>
+        <tr><th scope="row">Version</th><td><span data-version>0.2.0</span>, <span data-date>29 Nov 2026</span></td></tr>
+        <tr><th scope="row">Size</th><td>Mac <span data-size="mac">543 KB</span>, Android <span data-size="android">9.4 MB</span></td></tr>
+        <tr><th scope="row">Requires</th><td>macOS 14 or later, or Android 8 or later, and the Spotify app</td></tr>
+        <tr><th scope="row">Price</th><td>Free</td></tr>
+        <tr><th scope="row">Mac signing</th><td>Signed without an Apple account, not notarized</td></tr>
+        <tr><th scope="row">Checks</th><td><code translate="no">SHA256SUMS.txt</code> in every release</td></tr>
+        <tr><th scope="row">Licence</th><td><a href="https://github.com/markfoundry/tideline/blob/main/LICENSE">PolyForm Strict 1.0.0</a>. Free for personal and noncommercial use. No sharing or changes, except a pull request.</td></tr>
+        <tr><th scope="row">Source</th><td><a href="https://github.com/markfoundry/tideline">github.com/markfoundry/tideline</a></td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
 <section class="faq wrap" id="faq" aria-labelledby="faq-h">
-  <h2 id="faq-h">Questions</h2>
-  <div class="faq-list">
+  <h2 id="faq-h" class="sd" data-reveal>Questions</h2>
+  <div class="faq-list" data-reveal>
     <details>
       <summary>Does Tideline read my notifications?</summary>
       <p>No. Android only shows what’s playing to apps with notification access, and Tideline uses it for media sessions only.</p>
@@ -222,10 +406,19 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <p>Tideline is an independent project and is not affiliated with or endorsed by Spotify. Lyrics come from <a href="https://lrclib.net">LRCLIB</a>.</p>
-    <p class="foot-links"><a href="https://github.com/markfoundry/tideline">Source on GitHub</a> <a href="https://github.com/markfoundry/tideline/releases">All releases</a></p>
+    <div>
+      <p class="foot-line"><strong>Source available. Not in an app store.</strong></p>
+      <p>Tideline is an independent project and is not affiliated with or endorsed by Spotify. Lyrics come from <a href="https://lrclib.net">LRCLIB</a>.</p>
+    </div>
+    <p class="foot-links"><a href="https://github.com/markfoundry/tideline">Source on GitHub</a> <a href="https://github.com/markfoundry/tideline/releases">All releases</a> <a href="https://github.com/markfoundry/tideline/blob/main/LICENSE">Licence</a> <a href="https://github.com/markfoundry/tideline/blob/main/CONTRIBUTING.md">Contributing</a></p>
   </div>
 </footer>
+
+<nav class="dock" data-bar="#hero-cta" aria-label="Quick actions">
+  <a class="btn btn-fill press dock-mac" data-dl="mac" href="https://github.com/markfoundry/tideline/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download<span class="long"> for macOS</span></a>
+  <a class="btn btn-fill press dock-android" data-dl="android" href="https://github.com/markfoundry/tideline/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download<span class="long"> for Android</span></a>
+  <a class="btn btn-line press" href="https://github.com/markfoundry/tideline"><svg aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a>
+</nav>
 
 </body>
 </html>
