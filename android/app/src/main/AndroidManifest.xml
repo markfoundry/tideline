@@ -6,10 +6,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.HOME" />
-        </intent>
+        <!-- Spotify: lets the Open Spotify buttons and the widget tap find its launch screen. -->
         <package android:name="com.spotify.music" />
         <!-- "Any player" opens whichever app is playing; this lets us look up launchable apps without a broad permission. -->
         <intent>
