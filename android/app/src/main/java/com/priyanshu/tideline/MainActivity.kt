@@ -24,6 +24,8 @@ import com.priyanshu.tideline.media.NotificationAccess
 import com.priyanshu.tideline.media.PlayerControls
 import com.priyanshu.tideline.media.TrackerHolder
 import com.priyanshu.tideline.media.Transport
+import com.priyanshu.tideline.ui.Disclosure
+import com.priyanshu.tideline.ui.DisclosureDialog
 import com.priyanshu.tideline.ui.HomeFlavor
 import com.priyanshu.tideline.ui.LyricsActivity
 import com.priyanshu.tideline.ui.SettingsActions
@@ -53,18 +55,22 @@ class MainActivity : ComponentActivity() {
     private var style by mutableStateOf(WidgetStyle.CARD)
     private lateinit var flavor: HomeFlavor
 
+    // Android's own settings page for a sensitive access only opens after the user has read what it is for.
+    private var disclosure by mutableStateOf<Disclosure?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         TidelineStore.init(this)
         flavor = createHomeFlavor(this)
+        disclosure = savedInstanceState?.getString(DISCLOSURE)?.let { name -> Disclosure.entries.firstOrNull { it.name == name } }
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
         style = Prefs.widgetStyle(this)
         flavor.onCreate()
         val actions = SettingsActions(
-            onOpenAccess = { NotificationAccess.openSettings(this) },
+            onOpenAccess = ::openNotificationAccess,
             onOpenAppInfo = { startActivity(appInfoIntent()) },
             onOpenBattery = { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
             onAnyPlayer = { value ->
@@ -118,6 +124,7 @@ class MainActivity : ComponentActivity() {
                     actions,
                     flavor,
                 )
+                disclosure?.let { DisclosureDialog(it, onContinue = ::continueDisclosure, onDismiss = { disclosure = null }) }
             }
         }
     }
@@ -154,10 +161,32 @@ class MainActivity : ComponentActivity() {
         lyrics = Prefs.lyricsEnabled(this)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        disclosure?.let { outState.putString(DISCLOSURE, it.name) }
+    }
+
+    /** Switching access off again needs no explanation, so only the first grant shows the disclosure. */
+    private fun openNotificationAccess() {
+        if (NotificationAccess.isGranted(this)) NotificationAccess.openSettings(this) else disclosure = Disclosure.NOTIFICATION_ACCESS
+    }
+
+    /** The user read the disclosure and chose Continue: now Android's own page opens. */
+    private fun continueDisclosure() {
+        val shown = disclosure ?: return
+        disclosure = null
+        when (shown) {
+            Disclosure.NOTIFICATION_ACCESS -> NotificationAccess.openSettings(this)
+            Disclosure.OVERLAY -> {
+                awaitingOverlayPermission = true
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)))
+            }
+        }
+    }
+
     private fun changeFloating(value: Boolean) {
         if (value && !Settings.canDrawOverlays(this)) {
-            awaitingOverlayPermission = true
-            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)))
+            disclosure = Disclosure.OVERLAY
             return
         }
         floating = value
@@ -180,5 +209,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val TICK_MS = 250L
+        const val DISCLOSURE = "disclosure"
     }
 }
