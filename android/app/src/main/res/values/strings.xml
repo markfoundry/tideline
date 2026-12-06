@@ -19,6 +19,7 @@
     <string name="a11y_next">Next track</string>
     <string name="a11y_lyrics_turn_off">Turn lyrics off</string>
     <string name="a11y_lyrics_turn_on">Turn lyrics on</string>
+    <string name="a11y_lyrics_set_up">Set up lyrics in Tideline</string>
     <string name="a11y_widget_idle">Nothing playing. Opens %1$s.</string>
     <string name="a11y_widget_playing">%1$s by %2$s. Opens %3$s.</string>
     <string name="a11y_widget_playing_with_lyric">%1$s by %2$s. %3$s. Opens %4$s.</string>
@@ -36,6 +37,7 @@
     <string name="lyrics_none_for_track">No synced lyrics for this track</string>
     <string name="lyrics_loading">Looking for lyrics</string>
     <string name="lyrics_off_hint">Lyrics are off. Turn them on in Tideline settings.</string>
+    <string name="lyrics_need_consent_hint">Lyrics are not set up yet. Open Tideline settings to allow lookups.</string>
 
     <!-- Now-playing card -->
     <string name="card_setup">Setup</string>
@@ -103,6 +105,8 @@
     <!-- disclosure_access_other_requests is different in each build (direct: the GitHub update check; play: none), so it is in the flavour's own strings file. -->
     <string name="disclosure_access_4">Only Spotify is followed unless you turn on Any player in the settings. With Any player on, other apps that show media controls are followed too.</string>
     <string name="disclosure_access_5">On the next screen, switch Tideline on. You can switch it off in Android settings at any time. Tideline then shows nothing playing.</string>
+    <string name="disclosure_lookups_title">Lyrics and cover lookups</string>
+    <string name="disclosure_lookups_last">Notification access is already on. Continue lets Tideline make these requests. Not now keeps them off: no lyrics are looked up and no cover is downloaded. To switch notification access off, tap Notification access in Tideline at any time. It opens the Android settings page.</string>
     <string name="disclosure_overlay_1">Tideline can float one line of lyrics over other apps while a song plays, so you can keep reading along. For that, Android asks you to allow Display over other apps.</string>
     <string name="disclosure_overlay_2">Tideline uses this permission only to draw that one line. It does not read, record or capture what is on your screen or in other apps.</string>
     <string name="disclosure_overlay_3">On the next screen, allow Tideline. You can turn the floating line off in Tideline, or take the permission back in Android settings, at any time.</string>

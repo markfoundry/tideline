@@ -1,6 +1,7 @@
 package com.priyanshu.tideline.ui
 
 import com.priyanshu.tideline.AppStrings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,10 +57,23 @@ class DisclosureTest {
     }
 
     @Test
-    fun bothAskForTheSettingsPageInPlainWords() {
-        for (disclosure in Disclosure.entries) {
+    fun theOnesThatOpenASettingsPageSayIt() {
+        for (disclosure in listOf(Disclosure.NOTIFICATION_ACCESS, Disclosure.OVERLAY)) {
             assertTrue(AppStrings.text(disclosure.title).isNotBlank())
             assertTrue(text(disclosure).contains("On the next screen"))
+        }
+    }
+
+    @Test
+    fun theLookupsPromptListsTheSameRequestsButPromisesNoNextScreen() {
+        // Shown when access was switched on in Android's settings: Continue opens nothing, it only allows the lookups.
+        val lookups = text(Disclosure.LOOKUPS)
+        assertTrue(AppStrings.text(Disclosure.LOOKUPS.title).isNotBlank())
+        assertFalse(lookups.contains("next screen"))
+        assertEquals("everything but the last paragraph is the access disclosure",
+            Disclosure.NOTIFICATION_ACCESS.paragraphs.dropLast(1), Disclosure.LOOKUPS.paragraphs.dropLast(1))
+        for (part in listOf("Notification access is already on", "Not now keeps them off", "To switch notification access off")) {
+            assertTrue("missing: $part", lookups.contains(part))
         }
     }
 }

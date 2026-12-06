@@ -230,11 +230,17 @@ private fun PlayPauseGlyphButton(playing: Boolean, tint: ColorProvider, box: Flo
  * area is 40 dp, the chip inside it is smaller.
  */
 @Composable
-internal fun LyricsBubble(on: Boolean, overCover: Boolean) {
+internal fun LyricsBubble(on: Boolean, overCover: Boolean, needsConsent: Boolean) {
     val chip = if (overCover) GlassColors.onArtPill else if (on) GlassColors.bubbleOn else GlassColors.bubbleOff
     Box(GlanceModifier.fillMaxSize().padding(dp(5f)), contentAlignment = Alignment.TopEnd) {
-        val label = LocalContext.current.getString(if (on) R.string.a11y_lyrics_turn_off else R.string.a11y_lyrics_turn_on)
-        Box(GlanceModifier.size(dp(40f)).tap(actionRunCallback<ToggleLyricsAction>(), label), contentAlignment = Alignment.Center) {
+        val context = LocalContext.current
+        // Before the disclosure is accepted the bubble shows "off" and a tap opens the app's prompt: it must not
+        // flip the Show lyrics switch behind a state the widget cannot show.
+        val label = context.getString(
+            if (needsConsent) R.string.a11y_lyrics_set_up else if (on) R.string.a11y_lyrics_turn_off else R.string.a11y_lyrics_turn_on,
+        )
+        val action = if (needsConsent) actionStartActivity(consentIntent(context)) else actionRunCallback<ToggleLyricsAction>()
+        Box(GlanceModifier.size(dp(40f)).tap(action, label), contentAlignment = Alignment.Center) {
             Box(
                 GlanceModifier.size(dp(28f)).cornerRadius(dp(14f)).background(chip),
                 contentAlignment = Alignment.Center,
@@ -256,6 +262,11 @@ private fun NothingPlaying(fg: ColorProvider, fg2: ColorProvider) {
     }
 }
 
+private fun consentIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java)
+        .putExtra(MainActivity.EXTRA_ASK_CONSENT, true)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
 // endregion
 
 // region art style: the cover fills the card
@@ -269,7 +280,7 @@ private fun ArtContent(track: NowPlaying, data: WidgetData, layout: Layout, visi
         Layout.MEDIUM -> ArtShort(track, data, playing, lyric)
         Layout.LARGE -> {
             ArtWide(track, data, playing, lyric, roomy = visibleHeight >= 240f)
-            LyricsBubble(data.lyricsEnabled, overCover = true)
+            LyricsBubble(data.lyricsEnabled, overCover = true, needsConsent = data.lyricsNeedConsent)
         }
     }
 }

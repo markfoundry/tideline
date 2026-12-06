@@ -13,12 +13,33 @@ object Consent {
     fun coverDownload(disclosureAccepted: Boolean): Boolean = disclosureAccepted
 
     /**
-     * The dialog is shown on its own when access is already on but was never accepted in the app, unless the user
-     * already said "Not now" in this visit.
+     * What still has to be asked. Before access is granted it is the disclosure that leads to Android's page
+     * ([ConsentPrompt.ACCESS]). With access already on (switched on in Android's settings, behind the dialog's back)
+     * there is no next screen, so it is a prompt that only allows the lookups ([ConsentPrompt.LOOKUPS]).
      */
-    fun disclosureDue(accessGranted: Boolean, disclosureAccepted: Boolean, declinedThisVisit: Boolean): Boolean =
-        accessGranted && !disclosureAccepted && !declinedThisVisit
+    fun prompt(accessGranted: Boolean, disclosureAccepted: Boolean): ConsentPrompt? = when {
+        disclosureAccepted -> null
+        accessGranted -> ConsentPrompt.LOOKUPS
+        else -> ConsentPrompt.ACCESS
+    }
 
-    /** The button that opens Android's notification access page goes through the dialog until it was accepted once. */
-    fun disclosureBeforeSettings(disclosureAccepted: Boolean): Boolean = !disclosureAccepted
+    /** The lookups prompt comes up on its own once per visit: "Not now" is respected until the app is opened again. */
+    fun disclosureDue(accessGranted: Boolean, disclosureAccepted: Boolean, declinedThisVisit: Boolean): Boolean =
+        prompt(accessGranted, disclosureAccepted) == ConsentPrompt.LOOKUPS && !declinedThisVisit
+
+    /**
+     * The Notification access row. The disclosure stands only in front of granting. With access on, the row opens
+     * Android's page straight away, so saying "Not now" never leaves the user without a way to switch access off.
+     */
+    fun accessRowOpensSettings(accessGranted: Boolean, disclosureAccepted: Boolean): Boolean = accessGranted || disclosureAccepted
+
+    /**
+     * The widget's lyrics bubble flips the Show lyrics switch only once the disclosure was accepted. Before that the
+     * bubble shows "off" whatever the switch says, so a tap that flipped the switch would change a setting the user
+     * cannot see. It opens the prompt instead.
+     */
+    fun switchAfterBubbleTap(lyricsSwitchOn: Boolean, disclosureAccepted: Boolean): Boolean =
+        if (disclosureAccepted) !lyricsSwitchOn else lyricsSwitchOn
 }
+
+enum class ConsentPrompt { ACCESS, LOOKUPS }

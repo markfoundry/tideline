@@ -172,7 +172,8 @@ private fun CoverArt(art: ImageBitmap?, dark: Boolean, lyricsMode: LyricsMode) {
         Text(
             stringResource(
                 when (lyricsMode) {
-                    LyricsMode.OFF -> R.string.lyrics_off_hint
+                    // Off because the disclosure was never accepted: the Show lyrics switch may well be on.
+                    LyricsMode.OFF -> if (Prefs.disclosureAccepted(LocalContext.current)) R.string.lyrics_off_hint else R.string.lyrics_need_consent_hint
                     LyricsMode.PENDING -> R.string.lyrics_loading
                     LyricsMode.FAILED -> R.string.lyrics_load_failed_retrying
                     else -> R.string.lyrics_none_for_track

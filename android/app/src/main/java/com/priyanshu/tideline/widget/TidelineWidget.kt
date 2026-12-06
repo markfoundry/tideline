@@ -39,6 +39,8 @@ data class WidgetData(
     /** What TalkBack reads for the widget as a whole: the track, the lyric line, and what a tap opens. */
     val summary: String,
     val lyricsEnabled: Boolean,
+    /** The disclosure is not accepted yet: the lyrics bubble opens the app's prompt instead of flipping the switch. */
+    val lyricsNeedConsent: Boolean,
     /** Brightness of the cover, 0 to 1, for the veil behind white text. */
     val brightness: Float,
     val style: WidgetStyle,
@@ -114,6 +116,7 @@ internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, back
         lyricLine = lyricLine,
         summary = widgetSummary(context, track, lyricLine),
         lyricsEnabled = lyricsEnabled,
+        lyricsNeedConsent = !Prefs.disclosureAccepted(context),
         brightness = ArtTone.brightness(backdrop),
         style = Prefs.widgetStyle(context),
         nowMs = nowMs,

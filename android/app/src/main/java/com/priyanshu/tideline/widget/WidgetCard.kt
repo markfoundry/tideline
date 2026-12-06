@@ -63,7 +63,7 @@ internal fun CardContent(track: NowPlaying, data: WidgetData, visibleWidth: Floa
         CardVariant.TALL -> CardTall(track, data, playing, visibleHeight)
         CardVariant.COVER -> CardCover(track, data, playing, roomy = visibleHeight >= 240f)
     }
-    if (variant != CardVariant.SMALL && variant != CardVariant.STRIP) LyricsBubble(data.lyricsEnabled, overCover = variant == CardVariant.COVER)
+    if (variant != CardVariant.SMALL && variant != CardVariant.STRIP) LyricsBubble(data.lyricsEnabled, overCover = variant == CardVariant.COVER, needsConsent = data.lyricsNeedConsent)
 }
 
 /** The pre-blurred cover as a soft gradient, veiled just enough for white text. */

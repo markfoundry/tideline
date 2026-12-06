@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.priyanshu.tideline.core.Consent
+import com.priyanshu.tideline.core.ConsentPrompt
 import com.priyanshu.tideline.data.TidelineStore
 import com.priyanshu.tideline.media.ControllerPicker
 import com.priyanshu.tideline.media.NotificationAccess
@@ -60,8 +61,8 @@ class MainActivity : ComponentActivity() {
 
     // Android's own settings page for a sensitive access only opens after the user has read what it is for.
     private var disclosure by mutableStateOf<Disclosure?>(null)
-    // "Not now" on the dialog that came up by itself: do not bring it back until the app is opened again.
-    private var declinedAccessDisclosure = false
+    // "Not now" on the lookups prompt: do not bring it back by itself until the app is opened again.
+    private var declinedLookups = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +72,8 @@ class MainActivity : ComponentActivity() {
         disclosure = savedInstanceState?.getString(DISCLOSURE)?.let { name -> Disclosure.entries.firstOrNull { it.name == name } }
         // Android may recreate the activity while its permission page is open; onResume must still know to look.
         awaitingOverlayPermission = savedInstanceState?.getBoolean(AWAITING_OVERLAY) ?: false
+        declinedLookups = savedInstanceState?.getBoolean(DECLINED_LOOKUPS) ?: false
+        if (savedInstanceState == null) askConsentIfSentFor(intent)
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
@@ -89,6 +92,8 @@ class MainActivity : ComponentActivity() {
                 lyrics = value
                 Prefs.setLyricsEnabled(this, value)
                 TrackerHolder.tracker?.onLyricsSettingChanged()
+                // Switched on with access granted behind the dialog's back: nothing is looked up until this is answered.
+                if (value && consentPrompt() == ConsentPrompt.LOOKUPS) disclosure = Disclosure.LOOKUPS
             },
             onFloating = ::changeFloating,
             onStyle = { value ->
@@ -166,17 +171,34 @@ class MainActivity : ComponentActivity() {
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
         // The widget's lyrics bubble may have flipped it while we were away.
         lyrics = Prefs.lyricsEnabled(this)
-        // Access switched on straight from Android's settings, without the explanation: show it now. Until it is
-        // accepted nothing is looked up or downloaded.
+        // Access switched on straight from Android's settings, without the explanation: ask now, once per visit.
+        // Until it is accepted nothing is looked up or downloaded.
         if (disclosure == null &&
-            Consent.disclosureDue(NotificationAccess.isGranted(this), Prefs.disclosureAccepted(this), declinedAccessDisclosure)
+            Consent.disclosureDue(NotificationAccess.isGranted(this), Prefs.disclosureAccepted(this), declinedLookups)
         ) {
-            disclosure = Disclosure.NOTIFICATION_ACCESS
+            disclosure = Disclosure.LOOKUPS
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        askConsentIfSentFor(intent)
+    }
+
+    private fun consentPrompt(): ConsentPrompt? = Consent.prompt(NotificationAccess.isGranted(this), Prefs.disclosureAccepted(this))
+
+    /** The widget's lyrics bubble sends the user here while the disclosure is not accepted yet. */
+    private fun askConsentIfSentFor(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_ASK_CONSENT, false) != true) return
+        disclosure = when (consentPrompt()) {
+            ConsentPrompt.ACCESS -> Disclosure.NOTIFICATION_ACCESS
+            ConsentPrompt.LOOKUPS -> Disclosure.LOOKUPS
+            null -> disclosure
         }
     }
 
     private fun dismissDisclosure() {
-        if (disclosure == Disclosure.NOTIFICATION_ACCESS) declinedAccessDisclosure = true
+        if (disclosure == Disclosure.LOOKUPS) declinedLookups = true
         disclosure = null
     }
 
@@ -184,31 +206,38 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         disclosure?.let { outState.putString(DISCLOSURE, it.name) }
         outState.putBoolean(AWAITING_OVERLAY, awaitingOverlayPermission)
+        outState.putBoolean(DECLINED_LOOKUPS, declinedLookups)
     }
 
-    /** Android's page opens only after the disclosure was accepted once. After that it needs no explanation again. */
+    /**
+     * The disclosure stands in front of granting access, until it was accepted once. With access already on the row
+     * opens Android's page directly: no dialog, and nothing is recorded as consent.
+     */
     private fun openNotificationAccess() {
-        if (Consent.disclosureBeforeSettings(Prefs.disclosureAccepted(this))) {
-            disclosure = Disclosure.NOTIFICATION_ACCESS
-        } else {
+        if (Consent.accessRowOpensSettings(NotificationAccess.isGranted(this), Prefs.disclosureAccepted(this))) {
             NotificationAccess.openSettings(this)
+        } else {
+            disclosure = Disclosure.NOTIFICATION_ACCESS
         }
     }
 
-    /** The user read the disclosure and chose Continue: now Android's own page opens. */
+    /** The user read the disclosure and chose Continue. */
     private fun continueDisclosure() {
         val shown = disclosure ?: return
         disclosure = null
         when (shown) {
+            // It promised "the next screen": Android's page always opens.
             Disclosure.NOTIFICATION_ACCESS -> {
                 Prefs.setDisclosureAccepted(this, true)
-                if (NotificationAccess.isGranted(this)) {
-                    // Access was already on: lookups may start now, for the song that is playing.
-                    TrackerHolder.tracker?.onLyricsSettingChanged()
-                    lifecycleScope.launch { TidelineWidget.refresh(applicationContext) }
-                } else {
-                    NotificationAccess.openSettings(this)
-                }
+                // The widget's lyrics bubble goes back to being a switch.
+                lifecycleScope.launch { TidelineWidget.refresh(applicationContext) }
+                NotificationAccess.openSettings(this)
+            }
+            // Access is already on: lookups may start now, for the song that is playing.
+            Disclosure.LOOKUPS -> {
+                Prefs.setDisclosureAccepted(this, true)
+                TrackerHolder.tracker?.onLyricsSettingChanged()
+                lifecycleScope.launch { TidelineWidget.refresh(applicationContext) }
             }
             Disclosure.OVERLAY -> {
                 // Tideline's own page, else the list of all apps. Some phones have neither.
@@ -249,9 +278,12 @@ class MainActivity : ComponentActivity() {
         if (!requested) Toast.makeText(this, R.string.could_not_add_widget, Toast.LENGTH_LONG).show()
     }
 
-    private companion object {
-        const val TICK_MS = 250L
-        const val DISCLOSURE = "disclosure"
-        const val AWAITING_OVERLAY = "awaitingOverlayPermission"
+    companion object {
+        /** Set by the widget's lyrics bubble: open with the consent prompt that is still due. */
+        const val EXTRA_ASK_CONSENT = "com.priyanshu.tideline.ASK_CONSENT"
+        private const val DECLINED_LOOKUPS = "declinedLookups"
+        private const val TICK_MS = 250L
+        private const val DISCLOSURE = "disclosure"
+        private const val AWAITING_OVERLAY = "awaitingOverlayPermission"
     }
 }

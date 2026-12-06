@@ -34,13 +34,25 @@ enum class Disclosure(@StringRes val title: Int, val paragraphs: List<Int>) {
             R.string.disclosure_access_4, R.string.disclosure_access_5,
         ),
     ),
+    /**
+     * Access is already on (granted in Android's settings without the dialog). Same list of what is read and sent,
+     * but no "next screen": Continue only allows the lookups, Not now keeps them off.
+     */
+    LOOKUPS(
+        R.string.disclosure_lookups_title,
+        listOf(
+            R.string.disclosure_access_1, R.string.disclosure_access_2, R.string.disclosure_access_lyrics,
+            R.string.disclosure_access_cover, R.string.disclosure_access_other_requests,
+            R.string.disclosure_access_4, R.string.disclosure_lookups_last,
+        ),
+    ),
     OVERLAY(
         R.string.show_over_apps,
         listOf(R.string.disclosure_overlay_1, R.string.disclosure_overlay_2, R.string.disclosure_overlay_3),
     ),
 }
 
-/** The disclosure as a dialog. [onContinue] opens Android's page, [onDismiss] (Not now) changes nothing. */
+/** The disclosure as a dialog. [onContinue] opens Android's page (or, for LOOKUPS, allows the lookups), [onDismiss] (Not now) changes nothing. */
 @Composable
 fun DisclosureDialog(disclosure: Disclosure, onContinue: () -> Unit, onDismiss: () -> Unit) {
     val dark = isSystemInDarkTheme()
