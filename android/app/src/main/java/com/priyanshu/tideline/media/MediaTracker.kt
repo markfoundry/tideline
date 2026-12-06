@@ -36,6 +36,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import android.media.session.PlaybackState as AndroidPlaybackState
 
 /**
@@ -312,7 +314,11 @@ class MediaTracker(context: Context) {
             awaitingArt = false
             val current = TidelineStore.nowPlaying ?: return@launch
             if (bitmap != null) {
-                val version = withContext(Dispatchers.IO) { ArtProcessor.process(app, bitmap) }
+                val version = withContext(Dispatchers.IO) {
+                    // Writing the files cannot be interrupted. If the song was forgotten meanwhile (access taken
+                    // away), the files just written belong to nothing and are removed again.
+                    ArtProcessor.process(app, bitmap).also { if (TidelineStore.nowPlaying == null) ArtProcessor.clear(app) }
+                }
                 TidelineStore.setNowPlaying(current.copy(artVersion = version))
             } else if (!late) {
                 ArtProcessor.clear(app)
@@ -442,13 +448,32 @@ object TrackerHolder {
         tracker = null
     }
 
-    /** Notification access is off: drop the last song, so the widget and home screen stop showing one we cannot follow. */
+    /**
+     * Notification access is off: drop the last song, so the widget and home screen stop showing one we cannot follow.
+     * This runs when the process starts (Application.onCreate, through SelfHeal), so the file reads and deletes go
+     * to a background thread and the widget is redrawn when they are done.
+     */
     fun forget(context: Context) {
         val app = context.applicationContext
-        TidelineStore.init(app)
-        if (TidelineStore.nowPlaying == null && TidelineStore.lyrics == null) return
-        TidelineStore.setNowPlaying(null)
-        TidelineStore.setLyrics(null)
-        ArtProcessor.clear(app)
+        forgetOn(
+            background,
+            open = { TidelineStore.init(app) },
+            clearArt = { ArtProcessor.clear(app) },
+            redraw = { CoroutineScope(Dispatchers.Main).launch { runCatching { TidelineWidget.refresh(app) } } },
+        )
     }
+
+    /** [forget] with its parts passed in, so a test can hold the executor and count what ran. */
+    internal fun forgetOn(executor: Executor, open: () -> Unit, clearArt: () -> Unit, redraw: () -> Unit) {
+        executor.execute {
+            open()
+            if (TidelineStore.nowPlaying == null && TidelineStore.lyrics == null) return@execute
+            TidelineStore.setNowPlaying(null)
+            TidelineStore.setLyrics(null)
+            clearArt()
+            redraw()
+        }
+    }
+
+    private val background: Executor = Executors.newSingleThreadExecutor { task -> Thread(task, "tideline-forget").apply { isDaemon = true } }
 }

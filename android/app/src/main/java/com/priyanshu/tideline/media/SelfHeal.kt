@@ -14,7 +14,8 @@ object SelfHeal {
     fun run(context: Context) {
         val app = context.applicationContext
         if (!NotificationAccess.isGranted(app)) {
-            // The widget redraws right after this, so it shows "Nothing playing" instead of a song we cannot follow.
+            // Off the main thread (this runs in Application.onCreate). The widget is redrawn once the song is
+            // dropped, so it shows "Nothing playing" instead of a song we cannot follow.
             TrackerHolder.forget(app)
             return
         }
