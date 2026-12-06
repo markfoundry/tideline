@@ -161,3 +161,7 @@ The website, <https://markfoundry.github.io/tideline/>, lives in `site/`: plain 
 - **"Nothing playing" on Android while music plays**: notification access is off, or the app is battery-restricted. See the Android steps above.
 - **Android widget stuck on an old song**: Android can end Tideline's process when memory runs low, and it does not always restart the listener. Tideline reads the live player again whenever it starts (a tap on the widget, opening the app) and every 30 minutes through the widget's update period, so it recovers by itself. Setting battery to Unrestricted helps the system restart it sooner.
 - **No lyrics**: LRCLIB does not have every track; the app says so and shows the cover instead.
+
+## Licence
+
+The code is (c) 2026 Priyanshu Garg, under the [PolyForm Strict License 1.0.0](LICENSE): personal and other noncommercial use is fine. Sharing it or changing it is not, unless the owner agrees; a pull request to `main` is always welcome (see [`CONTRIBUTING.md`](CONTRIBUTING.md)). Third-party libraries and assets keep their own licences.
