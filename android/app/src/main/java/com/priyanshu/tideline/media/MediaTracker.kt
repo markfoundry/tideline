@@ -59,6 +59,7 @@ class MediaTracker(context: Context) {
         publishWhenReady()
     }
     private val overlay = FloatingLyrics(app)
+    private val artFollower = ArtFollower()
 
     private var controllers: List<MediaController> = emptyList()
     private var refreshWork: Runnable? = null
@@ -205,6 +206,7 @@ class MediaTracker(context: Context) {
         // The widget's own play/pause flips the stored state first, so the player's confirmation is no "change" below.
         overlay.sync()
 
+        val artDue = artFollower.shouldLoad(trackId, artSource(metadata))
         // Same track but no answer for it yet (the lookup failed and gave up, or this process just started): ask again.
         if (sameTrack && Prefs.lyricsEnabled(app)) lyricsLoader.ensure(next, TidelineStore.lyrics)
 
@@ -217,6 +219,8 @@ class MediaTracker(context: Context) {
             }
             drift > DRIFT_PUBLISH_MS && SystemClock.elapsedRealtime() - lastPublish > 1000 -> publish()
         }
+        // The picture often comes in a later snapshot than the title. Load it then, instead of only once per track.
+        if (sameTrack && artDue) loadArt(next, metadata, late = true)
         restartTicker()
     }
 
@@ -240,6 +244,7 @@ class MediaTracker(context: Context) {
         if (TidelineStore.nowPlaying == null) return
         holding = false
         tickerJob?.cancel()
+        artFollower.reset()
         TidelineStore.setNowPlaying(null)
         TidelineStore.setLyrics(null)
         ArtProcessor.clear(app)
@@ -298,7 +303,8 @@ class MediaTracker(context: Context) {
         lyricsLoader.load(track)
     }
 
-    private fun loadArt(track: NowPlaying, metadata: MediaMetadata) {
+    /** [late]: art for a track that is already showing. A failed load then keeps the cover that is up. */
+    private fun loadArt(track: NowPlaying, metadata: MediaMetadata, late: Boolean = false) {
         artJob?.cancel()
         artJob = scope.launch {
             Log.i(TAG, "MediaTracker.loadArt: metadata keys=${metadataKeys(metadata)}")
@@ -309,7 +315,7 @@ class MediaTracker(context: Context) {
             if (bitmap != null) {
                 val version = withContext(Dispatchers.IO) { ArtProcessor.process(app, bitmap) }
                 TidelineStore.setNowPlaying(current.copy(artVersion = version))
-            } else {
+            } else if (!late) {
                 ArtProcessor.clear(app)
                 TidelineStore.setNowPlaying(current.copy(artVersion = 0))
             }
@@ -324,14 +330,24 @@ class MediaTracker(context: Context) {
 
     private fun metadataKeys(metadata: MediaMetadata): String = metadata.keySet().sorted().joinToString(",")
 
+    /** A cheap fingerprint of the snapshot's art: the bitmap's size and a few of its pixels, and the art URI. */
+    private fun artSource(metadata: MediaMetadata): ArtSource {
+        val bitmap = ART_BITMAP_KEYS.firstNotNullOfOrNull { metadata.getBitmap(it) }
+        val uri = ART_URI_KEYS.firstNotNullOfOrNull { metadata.getString(it) }
+        val print = bitmap?.let { b ->
+            // A hardware bitmap cannot be read: its size alone still tells a thumbnail from the full cover.
+            val sample = runCatching {
+                (1..3).flatMap { x -> (1..3).map { y -> b.getPixel(b.width * x / 4, b.height * y / 4) } }.hashCode()
+            }.getOrDefault(0)
+            "${b.width}x${b.height}:$sample"
+        }
+        return ArtSource(print, uri)
+    }
+
     /** The bitmap if the player supplies one, otherwise whatever its art URI points at. */
     private fun artBitmap(metadata: MediaMetadata): Bitmap? {
-        listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            .firstNotNullOfOrNull { metadata.getBitmap(it) }?.let { return it }
-        val uri = listOf(
-            MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI,
-            MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
-        ).firstNotNullOfOrNull { metadata.getString(it) } ?: return null
+        ART_BITMAP_KEYS.firstNotNullOfOrNull { metadata.getBitmap(it) }?.let { return it }
+        val uri = ART_URI_KEYS.firstNotNullOfOrNull { metadata.getString(it) } ?: return null
         return runCatching {
             val parsed = Uri.parse(uri)
             val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
@@ -399,6 +415,11 @@ class MediaTracker(context: Context) {
         const val DRIFT_PUBLISH_MS = 600L
         const val PROGRESS_MS = 5000L
         const val MIN_TICK_MS = 1200L
+        val ART_BITMAP_KEYS = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        val ART_URI_KEYS = listOf(
+            MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI,
+            MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
+        )
     }
 }
 
