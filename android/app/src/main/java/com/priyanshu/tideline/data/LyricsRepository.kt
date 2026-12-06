@@ -12,8 +12,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -146,10 +144,7 @@ class LyricsRepository(
 /** The real network: 10 s to connect, 10 s to read. */
 private object UrlConnectionHttp : LyricsHttp {
     override fun get(url: String): HttpReply {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 10_000
-        connection.readTimeout = 10_000
-        connection.setRequestProperty("User-Agent", UserAgent.value)
+        val connection = UserAgent.open(url)
         connection.setRequestProperty("Accept", "application/json")
         return try {
             val status = connection.responseCode

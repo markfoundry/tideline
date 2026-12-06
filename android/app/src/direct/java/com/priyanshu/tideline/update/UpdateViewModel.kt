@@ -49,7 +49,7 @@ sealed interface DownloadUi {
  * ViewModel so a screen rotation does not cancel a download.
  */
 class UpdateViewModel(app: Application) : AndroidViewModel(app) {
-    private val fetcher = GithubReleaseFetcher(BuildConfig.VERSION_NAME)
+    private val fetcher = GithubReleaseFetcher()
     private val checker = UpdateChecker(BuildConfig.VERSION_NAME, PrefsUpdateStore(app), fetcher)
     private val context: Context get() = getApplication<Application>().applicationContext
 

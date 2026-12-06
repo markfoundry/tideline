@@ -7,7 +7,6 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
-import java.net.URL
 
 /** One answer from a cover server: the status, where a redirect points, and the body to read. */
 class CoverReply(val status: Int, val location: String?, val body: InputStream?, val close: () -> Unit = {})
@@ -22,7 +21,7 @@ class CoverReply(val status: Int, val location: String?, val body: InputStream?,
  * (DNS rebinding) is not caught: the connection resolves the name again.
  */
 class CoverDownload(
-    private val open: (url: String) -> CoverReply = ::openConnection,
+    private val open: (url: String) -> CoverReply = ::connect,
     private val resolve: (host: String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
@@ -95,13 +94,10 @@ class CoverDownload(
             }
         }
 
-        private fun openConnection(url: String): CoverReply {
-            val connection = URL(url).openConnection() as HttpURLConnection
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 10_000
+        private fun connect(url: String): CoverReply {
+            val connection = UserAgent.open(url)
             // Redirects are followed by fetch(), one checked hop at a time.
             connection.instanceFollowRedirects = false
-            connection.setRequestProperty("User-Agent", UserAgent.value)
             val status = connection.responseCode
             val body = if (status == HttpURLConnection.HTTP_OK) connection.inputStream else null
             return CoverReply(status, connection.getHeaderField("Location"), body) { connection.disconnect() }

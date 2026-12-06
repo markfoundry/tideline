@@ -1,12 +1,12 @@
 package com.priyanshu.tideline.update
 
 import java.io.ByteArrayOutputStream
+import com.priyanshu.tideline.data.UserAgent
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
 
 /** Talks to GitHub without a token. Blocking: call it off the main thread. */
-class GithubReleaseFetcher(private val appVersion: String) : ReleaseFetcher {
+class GithubReleaseFetcher : ReleaseFetcher {
     override fun fetch(etag: String?): FetchResult {
         val connection = open(LATEST_RELEASE, api = true)
         try {
@@ -39,11 +39,8 @@ class GithubReleaseFetcher(private val appVersion: String) : ReleaseFetcher {
         }
     }
 
-    private fun open(url: String, api: Boolean): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = TIMEOUT_MS
-        readTimeout = TIMEOUT_MS
+    private fun open(url: String, api: Boolean): HttpURLConnection = UserAgent.open(url, TIMEOUT_MS).apply {
         useCaches = false
-        setRequestProperty("User-Agent", "Tideline/$appVersion (+https://github.com/markfoundry/tideline)")
         if (api) {
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
