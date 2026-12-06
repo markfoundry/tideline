@@ -12,6 +12,12 @@ class ConsentTest {
         assertFalse(Consent.coverDownload(disclosureAccepted = false))
     }
 
+    @Test fun theSwitchRowSaysWhenItIsOnButWaitingForConsent() {
+        assertTrue(Consent.lyricsWaitingForConsent(lyricsSwitchOn = true, disclosureAccepted = false))
+        assertFalse(Consent.lyricsWaitingForConsent(lyricsSwitchOn = true, disclosureAccepted = true))
+        assertFalse("off is just off", Consent.lyricsWaitingForConsent(lyricsSwitchOn = false, disclosureAccepted = false))
+    }
+
     @Test fun afterAcceptingTheLyricsSwitchDecides() {
         assertTrue(Consent.lyricsLookups(lyricsSwitchOn = true, disclosureAccepted = true))
         assertFalse(Consent.lyricsLookups(lyricsSwitchOn = false, disclosureAccepted = true))

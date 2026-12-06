@@ -69,6 +69,7 @@
     <string name="group_lyrics">Lyrics</string>
     <string name="show_lyrics">Show lyrics</string>
     <string name="show_lyrics_on">Synced lyrics from LRCLIB.</string>
+    <string name="show_lyrics_waiting">Needs your OK first. Nothing is looked up until then.</string>
     <string name="show_lyrics_off">Off: the cover fills the widget.</string>
     <string name="show_over_apps">Show over other apps</string>
     <string name="show_over_apps_on">One lyric line, floating over any app.</string>

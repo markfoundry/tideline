@@ -9,6 +9,9 @@ object Consent {
     /** Lyrics are looked up (and shown) only with the Show lyrics switch on and the disclosure accepted. */
     fun lyricsLookups(lyricsSwitchOn: Boolean, disclosureAccepted: Boolean): Boolean = lyricsSwitchOn && disclosureAccepted
 
+    /** The Show lyrics switch is on but nothing is looked up yet: its row has to say so, not "Synced lyrics from LRCLIB". */
+    fun lyricsWaitingForConsent(lyricsSwitchOn: Boolean, disclosureAccepted: Boolean): Boolean = lyricsSwitchOn && !disclosureAccepted
+
     /** A cover is downloaded from a player-supplied address only once the disclosure is accepted. */
     fun coverDownload(disclosureAccepted: Boolean): Boolean = disclosureAccepted
 

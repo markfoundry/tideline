@@ -124,6 +124,8 @@ class MainActivity : ComponentActivity() {
                         accessGranted = granted,
                         anyPlayer = anyPlayer,
                         lyrics = lyrics,
+                        // Re-read on resume and when a dialog closes (Continue may just have accepted it).
+                        lyricsWaiting = remember(resumed, disclosure, lyrics) { Consent.lyricsWaitingForConsent(lyrics, Prefs.disclosureAccepted(this)) },
                         floating = floating,
                         style = style,
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,

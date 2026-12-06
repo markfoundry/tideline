@@ -46,6 +46,8 @@ class SettingsState(
     val accessGranted: Boolean,
     val anyPlayer: Boolean,
     val lyrics: Boolean,
+    /** Show lyrics is on but the disclosure was not accepted, so nothing is looked up yet. */
+    val lyricsWaiting: Boolean = false,
     /** The floating line is switched on and Android lets us draw it. */
     val floating: Boolean,
     val style: WidgetStyle,
@@ -132,7 +134,9 @@ private fun Header(dark: Boolean) {
 private fun LyricsGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup(stringResource(R.string.group_lyrics), dark) {
     SwitchRow(
         stringResource(R.string.show_lyrics),
-        stringResource(if (state.lyrics) R.string.show_lyrics_on else R.string.show_lyrics_off),
+        stringResource(
+            if (state.lyricsWaiting) R.string.show_lyrics_waiting else if (state.lyrics) R.string.show_lyrics_on else R.string.show_lyrics_off,
+        ),
         state.lyrics, actions.onLyrics, dark,
     )
     RowDivider(dark)
