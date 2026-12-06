@@ -4,19 +4,23 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * The words in res/values/strings.xml, for JVM tests (which have no Android resources). Looks a string up by the
- * name of its R.string field, so a test can check what the user will actually read.
+ * The words in the strings files of this build (main plus the flavour's own), for JVM tests, which have no Android
+ * resources. Looks a string up by the name of its R.string field, so a test can check what the user will actually read.
  */
 object AppStrings {
     /** Gradle runs unit tests from the module folder (android/app). */
-    private val file = File("src/main/res/values/strings.xml")
+    private val files = listOf("main", BuildConfig.FLAVOR).flatMap { set ->
+        File("src/$set/res/values").listFiles { file -> file.extension == "xml" }.orEmpty().toList()
+    }
 
     val byName: Map<String, String> by lazy {
-        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
-        (0 until nodes.length).associate { i ->
-            val node = nodes.item(i)
-            node.attributes.getNamedItem("name").nodeValue to node.textContent.replace("\\'", "'").replace("\\\"", "\"")
-        }
+        files.flatMap { file ->
+            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
+            (0 until nodes.length).map { i ->
+                val node = nodes.item(i)
+                node.attributes.getNamedItem("name").nodeValue to node.textContent.replace("\\'", "'").replace("\\\"", "\"")
+            }
+        }.toMap()
     }
 
     private val names: Map<Int, String> by lazy {

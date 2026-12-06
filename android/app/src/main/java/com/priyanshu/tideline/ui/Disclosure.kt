@@ -21,13 +21,16 @@ import com.priyanshu.tideline.R
 /**
  * The sensitive accesses Tideline asks for. Each one is explained in plain words, with Continue and Not now, before
  * Android's own settings page opens, because Google Play requires an in-app disclosure for them. Keep the wording in
- * step with docs/play/permissions-declarations.md. The text is in res/values/strings.xml (disclosure_*).
+ * step with docs/play/permissions-declarations.md. The text is in res/values/strings.xml (disclosure_*). It lists
+ * every network request the build makes, so one paragraph (disclosure_access_other_requests) is written per build:
+ * the direct build also checks GitHub for updates, the play build does not.
  */
 enum class Disclosure(@StringRes val title: Int, val paragraphs: List<Int>) {
     NOTIFICATION_ACCESS(
         R.string.notification_access,
         listOf(
-            R.string.disclosure_access_1, R.string.disclosure_access_2, R.string.disclosure_access_3,
+            R.string.disclosure_access_1, R.string.disclosure_access_2, R.string.disclosure_access_lyrics,
+            R.string.disclosure_access_cover, R.string.disclosure_access_other_requests,
             R.string.disclosure_access_4, R.string.disclosure_access_5,
         ),
     ),

@@ -8,4 +8,7 @@
     <string name="privacy_policy_summary">What Tideline reads, sends and keeps.</string>
     <string name="independent_app">Independent app</string>
     <string name="independent_app_summary">Tideline is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.</string>
+
+    <!-- The part of the notification access disclosure that differs per build. Keep in step with docs/play/permissions-declarations.md. -->
+    <string name="disclosure_access_other_requests">Tideline makes no other network requests, and it has no accounts and no analytics.</string>
 </resources>

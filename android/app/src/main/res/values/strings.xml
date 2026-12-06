@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Tideline</string>
-    <string name="widget_description">Now playing, controls and synced lyrics for Spotify.</string>
+    <string name="widget_description">Now playing, controls and synced lyrics. Works with Spotify.</string>
     <string name="default_player_name" translatable="false">Spotify</string>
 
     <!-- Shared words -->
@@ -95,9 +95,11 @@
     <string name="style_clean_caption">Plain, light or dark</string>
 
     <!-- The in-app disclosures Google Play requires. Keep the wording in step with docs/play/permissions-declarations.md -->
-    <string name="disclosure_access_1">Tideline needs notification access to see which song is playing. It reads the title, artist, album and length that your music player shares for its media controls, and it uses the player\'s play, pause, next and previous controls.</string>
+    <string name="disclosure_access_1">Tideline needs notification access to see which song is playing. It reads what your music player shares for its media controls: the title, artist, album and length of the song, where it is in the song, its cover picture and the name of the player. It also uses the player\'s play, pause, next and previous controls.</string>
     <string name="disclosure_access_2">Tideline does not read, keep or send your other notifications or messages.</string>
-    <string name="disclosure_access_3">To find synced lyrics, the title, artist, album and length of the song are sent to the lyrics service LRCLIB (lrclib.net). Nothing else leaves your phone, and Tideline has no accounts and no analytics.</string>
+    <string name="disclosure_access_lyrics">To find synced lyrics, the title, artist, album and length of the song are sent to the lyrics service LRCLIB (lrclib.net). That happens only while Show lyrics is on.</string>
+    <string name="disclosure_access_cover">If your player gives a web address for the cover instead of the picture itself, Tideline downloads the picture from that address. The server it comes from sees the request, as with any download.</string>
+    <!-- disclosure_access_other_requests is different in each build (direct: the GitHub update check; play: none), so it is in the flavour's own strings file. -->
     <string name="disclosure_access_4">Only Spotify is followed unless you turn on Any player in the settings. With Any player on, other apps that show media controls are followed too.</string>
     <string name="disclosure_access_5">On the next screen, switch Tideline on. You can switch it off in Android settings at any time. Tideline then shows nothing playing.</string>
     <string name="disclosure_overlay_1">Tideline can float one line of lyrics over other apps while a song plays, so you can keep reading along. For that, Android asks you to allow Display over other apps.</string>

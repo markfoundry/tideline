@@ -15,7 +15,7 @@ Paths are under `android/app/src/`. The merged permission list of the play build
 - It does not read, keep or send the content of any notification. The service class (`media/NowPlayingListener.kt`) overrides only `onListenerConnected` and `onListenerDisconnected`; there is no `onNotificationPosted` or any other use of notifications.
 - It posts no notifications and runs no foreground service.
 
-**What is sent off the phone as a result:** the song title, artist, album and length, to LRCLIB, to find lyrics, and only while **Show lyrics** is on. See `data-safety.md`.
+**What is sent off the phone as a result:** the song title, artist, album and length, to LRCLIB, to find lyrics, and only while **Show lyrics** is on. Separately, when the player supplies a web address for the cover instead of the image, Tideline downloads the image from that address, whatever the lyrics switch says. See `data-safety.md`.
 
 **If the user says no:** the app does not crash. The home screen explains what is missing and offers the setup step again (`ui/SetupChecklist.kt`, `ui/NowPlayingCard.kt`), the widget shows "Nothing playing", and the rest of the settings still work. If access is switched off later, `NowPlayingListener.onListenerDisconnected` stops following, forgets the last song and redraws the widget (`media/MediaTracker.kt` `TrackerHolder.forget`).
 
@@ -25,17 +25,27 @@ Paths are under `android/app/src/`. The merged permission list of the play build
 
 > **Notification access**
 >
-> Tideline needs notification access to see which song is playing. It reads the title, artist, album and length that your music player shares for its media controls, and it uses the player's play, pause, next and previous controls.
+> Tideline needs notification access to see which song is playing. It reads what your music player shares for its media controls: the title, artist, album and length of the song, where it is in the song, its cover picture and the name of the player. It also uses the player's play, pause, next and previous controls.
 >
 > Tideline does not read, keep or send your other notifications or messages.
 >
-> To find synced lyrics, the title, artist, album and length of the song are sent to the lyrics service LRCLIB (lrclib.net). Nothing else leaves your phone, and Tideline has no accounts and no analytics.
+> To find synced lyrics, the title, artist, album and length of the song are sent to the lyrics service LRCLIB (lrclib.net). That happens only while Show lyrics is on.
+>
+> If your player gives a web address for the cover instead of the picture itself, Tideline downloads the picture from that address. The server it comes from sees the request, as with any download.
+>
+> Tideline makes no other network requests, and it has no accounts and no analytics.
 >
 > Only Spotify is followed unless you turn on Any player in the settings. With Any player on, other apps that show media controls are followed too.
 >
 > On the next screen, switch Tideline on. You can switch it off in Android settings at any time. Tideline then shows nothing playing.
 
 Buttons: **Continue**, **Not now**.
+
+That is the Google Play build, word for word. The dialog lists every network request the build makes, so the GitHub (direct) build, which also has the update check, shows this in place of the paragraph that begins "Tideline makes no other network requests":
+
+> This build of Tideline, from GitHub, also asks GitHub whether a newer version exists: at most once a day when you open the app (you can turn that off in the settings) and when you tap Check for updates. It downloads an update only when you ask. Tideline makes no other network requests, and it has no accounts and no analytics.
+
+The paragraph is the string `disclosure_access_other_requests`, defined once per build (`play/res/values/play_strings.xml`, `direct/res/values/strings.xml`); the rest is in `main/res/values/strings.xml`.
 
 ## 2. Display over other apps (`SYSTEM_ALERT_WINDOW`)
 
@@ -92,4 +102,4 @@ Tideline needs a music player and a permission before it shows anything. Paste t
 
 ## 7. Where the same wording must stay in step
 
-- `ui/Disclosure.kt` (what the user sees), this file (what Play Console and the reviewer see), `docs/play/privacy-policy.md` and `docs/play/data-safety.md`. `DisclosureTest` checks that the dialog keeps the key facts, but not that this file matches it: after changing the dialog, paste it again here.
+- `ui/Disclosure.kt` (what the user sees), this file (what Play Console and the reviewer see), `docs/play/privacy-policy.md` and `docs/play/data-safety.md`. `DisclosureTest` (and `DisclosureNetworkTest`, one per build) hold the dialog to what the code does: what is read, each network request, no absolute "nothing else leaves" claim, and the GitHub update check in the direct build only. They do not check that this file matches the dialog: after changing the dialog, paste it again here.

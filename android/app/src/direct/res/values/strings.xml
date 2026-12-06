@@ -1,5 +1,8 @@
 <resources>
 
+    <!-- The part of the notification access disclosure that differs per build. Keep in step with docs/play/permissions-declarations.md. -->
+    <string name="disclosure_access_other_requests">This build of Tideline, from GitHub, also asks GitHub whether a newer version exists: at most once a day when you open the app (you can turn that off in the settings) and when you tap Check for updates. It downloads an update only when you ask. Tideline makes no other network requests, and it has no accounts and no analytics.</string>
+
     <!-- The Updates group (GitHub build only) -->
     <string name="group_updates">Updates</string>
     <string name="check_automatically">Check automatically</string>

@@ -19,10 +19,10 @@ Text and facts for the Google Play listing. Limits are the ones Play Console enf
 ## Short description (80 characters max)
 
 ```
-Synced lyrics and a now-playing widget for Spotify.
+Synced lyrics and a now-playing widget. Works with Spotify.
 ```
 
-51 characters. "for Spotify" is only a description of what it works with.
+59 characters. "Works with Spotify" says what it works with and does not read as a Spotify product.
 
 ## Full description (4000 characters max)
 
@@ -48,7 +48,8 @@ ANY PLAYER (OPTIONAL)
 PRIVACY, IN PLAIN WORDS
 - No account, no ads, no analytics.
 - To see what is playing, Tideline needs notification access. It uses it only to read the media session of your player (title, artist, album, length and position) and to send play, pause and skip. It does not read your other notifications.
-- To find lyrics, the title, artist, album and length of the song are sent to LRCLIB (lrclib.net), a free public lyrics service. Nothing else leaves your phone. Turn off Show lyrics and nothing is sent at all.
+- To find lyrics, the title, artist, album and length of the song are sent to LRCLIB (lrclib.net), a free public lyrics service. Turn off Show lyrics and nothing is sent to LRCLIB.
+- If your player gives a web address for the cover instead of the picture, Tideline downloads the picture from that address. It makes no other network requests.
 - Everything Tideline stores stays on your phone. Clear the app's data or uninstall to remove it.
 
 GOOD TO KNOW
@@ -97,6 +98,6 @@ Suggested phone screenshots: the widget on a home screen (Card, Art, Clean), the
 
 - No Spotify logo or lookalike in the app: the launcher icon is a note on indigo and the header glyph is four vertical bars.
 - The one use of Spotify's brand green (a dot on the lyrics screen and an unused colour constant) was removed.
-- "Spotify" appears in the app only as a plain mention: "Open Spotify", "Start a song in Spotify", "Any player ... Spotify only", the widget description "for Spotify" and the About group notice "not affiliated with or endorsed by Spotify".
+- "Spotify" appears in the app only as a plain mention: "Open Spotify", "Start a song in Spotify", "Any player ... Spotify only", the widget description "Works with Spotify", the permission disclosure "Only Spotify is followed unless you turn on Any player" and the About group notice "not affiliated with or endorsed by Spotify".
 - The app posts no notifications, so there is no notification text to review.
 - The app name is a working title `[owner to decide]`. Do not add "Spotify" to it.

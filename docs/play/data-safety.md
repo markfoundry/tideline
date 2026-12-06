@@ -4,7 +4,7 @@ Answers for the **Data safety** section of Play Console, each with the code that
 
 ## What the app does with data, in one paragraph
 
-Tideline reads the title, artist, album and length of the current song from the player's media session, keeps it on the phone, and sends the title, artist, album and length to **LRCLIB** (`https://lrclib.net`, a third party) to fetch lyrics. That is the only user-related data that leaves the phone. There are no accounts, no analytics, no ads and no developer server.
+Tideline reads the title, artist, album and length of the current song from the player's media session, keeps it on the phone, and sends the title, artist, album and length to **LRCLIB** (`https://lrclib.net`, a third party) to fetch lyrics. Those are the only song details that leave the phone. The one other request is the download of a cover image when the player supplies a web address for it: it carries no song details, but the server it goes to sees the request and the phone's IP address. There are no accounts, no analytics, no ads and no developer server.
 
 ## Top-level questions
 

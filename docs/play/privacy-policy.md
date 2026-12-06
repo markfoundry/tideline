@@ -3,7 +3,7 @@
 Draft for Google Play. Items in `[owner to confirm]` need the owner's answer before this is published. Publish it at a public web address that is not a PDF, and use that same address in Play Console and in the app (`privacy_policy_url` in `android/app/src/play/res/values/play_strings.xml`).
 
 **Last updated:** [date, owner to confirm]
-**Applies to:** Tideline for Android (package `com.markfoundry.tideline`), from Google Play.
+**Applies to:** Tideline for Android (package `com.markfoundry.tideline`), from Google Play. The build offered on GitHub is the same app plus an update check: it also asks GitHub (`api.github.com`) whether a newer version exists, at most once a day and when you ask, and downloads an update from GitHub when you choose to. The Google Play build has no such code.
 **Developer:** [developer name as it will appear on Google Play, owner to confirm]
 
 Tideline shows what is playing in your music app as a home-screen widget, a lyrics screen and an optional floating lyric line. It has no accounts, no ads and no analytics. This page says exactly what it reads, what leaves your phone, what stays on it, and how to remove it.
@@ -29,7 +29,7 @@ Tideline makes these network requests, all over HTTPS:
 | To | When | What is sent |
 |---|---|---|
 | LRCLIB (`lrclib.net`), a free public lyrics service run by someone else | A new song starts and **Show lyrics** is on | The song title, artist, album and length in seconds, as query parameters. If that finds nothing, a second request with the title and artist. |
-| The server a cover image comes from | Only if the player supplies a web address for the cover instead of the image itself | A plain request for that image |
+| The server a cover image comes from | A new song starts and the player supplies a web address for the cover instead of the image itself. This does not depend on **Show lyrics**. | A plain request for that image |
 
 Every request carries an app name and version in the User-Agent header (`Tideline/<version> (https://github.com/markfoundry/tideline)`), as LRCLIB asks, and, as for any internet request, the server can see your IP address. Tideline sends no account, device identifier, advertising identifier, location or contact detail, because it has none of them. Advertisements in Spotify are skipped and are not looked up.
 
@@ -49,7 +49,7 @@ Everything below is in Tideline's private storage and is not included in Android
 
 - No account, sign-in or profile.
 - No analytics, crash-reporting or advertising software, and no advertising identifier.
-- No sale of data, and no sharing of data except the lyrics lookups described above.
+- No sale of data, and no sharing of data except the lyrics lookups described above. The cover download sends no song details, only the request for the image.
 - It does not read your screen, other apps, your messages, contacts, location, photos or files.
 
 ## Permissions
@@ -60,7 +60,7 @@ Everything below is in Tideline's private storage and is not included in Android
 
 ## Your choices and deleting your data
 
-- Turn off **Show lyrics** to stop all lookups. Turn off **Floating lyrics** or remove the permission in Android settings to stop the floating line. Take back notification access in Android settings to stop Tideline seeing what plays.
+- Turn off **Show lyrics** to stop all lyrics lookups. A cover that the player supplies as a web address is still downloaded; players that hand over the image itself cause no download. Turn off **Floating lyrics** or remove the permission in Android settings to stop the floating line. Take back notification access in Android settings to stop Tideline seeing what plays.
 - Everything Tideline stores is on your phone. To delete it, open Android Settings, Apps, Tideline, Storage, and choose **Clear data** (or uninstall Tideline). Tideline holds no data about you anywhere else, so there is nothing for the developer to delete.
 - To ask LRCLIB about requests it has received, contact LRCLIB. [owner to confirm: LRCLIB contact or policy link]
 
