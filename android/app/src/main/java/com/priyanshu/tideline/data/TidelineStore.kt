@@ -4,16 +4,26 @@ import android.content.Context
 import com.priyanshu.tideline.core.Json
 import com.priyanshu.tideline.core.LyricsFile
 import com.priyanshu.tideline.core.NowPlaying
+import android.util.Log
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The state the widget draws. Held in memory and mirrored to files, so a widget callback that runs in a
  * freshly started process sees the same state as the media tracker. Both live in the same app.
+ *
+ * The memory copy changes at once, on the caller's thread. The files are written afterwards on one background
+ * thread, in the order the changes were made, each as an atomic replace ([AtomicFiles]): the player fires 10 to 15
+ * events per track change on the main thread and none of them waits for the disk. A process killed in between
+ * loses at most the last few changes, which the next read of the player puts right.
  */
 object TidelineStore {
     private var dir: File? = null
+    private var writer: Executor = Executors.newSingleThreadExecutor { task -> Thread(task, "tideline-store").apply { isDaemon = true } }
 
     @Volatile
     var nowPlaying: NowPlaying? = null
@@ -31,7 +41,13 @@ object TidelineStore {
     @Synchronized
     fun init(context: Context) {
         if (dir != null) return
-        val files = context.applicationContext.filesDir
+        open(context.applicationContext.filesDir)
+    }
+
+    /** Tests: use [files] as the folder and [executor] for the writes, and read whatever is there. */
+    @Synchronized
+    internal fun open(files: File, executor: Executor? = null) {
+        executor?.let { writer = it }
         dir = files
         nowPlaying = File(files, NOW_FILE).takeIf { it.exists() }?.readText()?.let(Json::decodeNowPlaying)?.pausedIfPlaying()
         lyrics = File(files, LYRICS_FILE).takeIf { it.exists() }?.readText()?.let(Json::decodeLyrics)
@@ -44,16 +60,26 @@ object TidelineStore {
     fun setNowPlaying(value: NowPlaying?) {
         nowPlaying = value
         revision.value += 1
-        val file = dir?.let { File(it, NOW_FILE) } ?: return
-        if (value == null) file.delete() else file.writeText(Json.encode(value))
+        persist(NOW_FILE, value?.let(Json::encode))
     }
 
     @Synchronized
     fun setLyrics(value: LyricsFile?) {
         lyrics = value
         revision.value += 1
-        val file = dir?.let { File(it, LYRICS_FILE) } ?: return
-        if (value == null) file.delete() else file.writeText(Json.encode(value))
+        persist(LYRICS_FILE, value?.let(Json::encode))
+    }
+
+    /** Queues the write (or the delete, for null). Called under the lock, so the queue order is the change order. */
+    private fun persist(name: String, text: String?) {
+        val file = dir?.let { File(it, name) } ?: return
+        writer.execute {
+            try {
+                if (text == null) file.delete() else AtomicFiles.write(file, text)
+            } catch (e: IOException) {
+                Log.e("Tideline", "TidelineStore.persist: file=$name ${e.message}")
+            }
+        }
     }
 
     /** Flips play/pause right away, before the player confirms, so the widget can redraw instantly. */

@@ -20,7 +20,6 @@ import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlayerStates
-import com.priyanshu.tideline.core.PlaybackState
 import com.priyanshu.tideline.data.ArtProcessor
 import com.priyanshu.tideline.data.LyricsLoader
 import com.priyanshu.tideline.data.LyricsRepository
@@ -374,10 +373,14 @@ class MediaTracker(context: Context) {
         restartTicker()
     }
 
+    /** With the screen off nobody can see the widget, so nothing is drawn: turning the screen on draws it once. */
     private fun updateWidget() {
         overlay.sync()
+        if (!RedrawPolicy.drawNow(screenOn())) return
         scope.launch { runCatching { TidelineWidget.refresh(app) } }
     }
+
+    private fun screenOn(): Boolean = app.getSystemService(PowerManager::class.java)?.isInteractive != false
 
     /** Called when the floating-lyrics switch changes, its permission arrives, or play/pause is flipped by hand. */
     fun syncOverlay() {
@@ -385,19 +388,24 @@ class MediaTracker(context: Context) {
     }
 
     /**
-     * Re-draws the widget at most once per lyric-line change (and every few seconds for the progress bar),
-     * only while playing and the screen is on.
+     * Re-draws the widget once per lyric-line change (and every few seconds for the progress bar), only while
+     * playing and the screen is on. The screen is checked again on every tick, not only when the screen-off
+     * broadcast arrives.
+     *
+     * What this still costs, honestly: with the screen on and music playing, every tick is a full Glance update for
+     * each widget (a DataStore write, a new RemoteViews, a binder call to the launcher), every 1.2 to 5 seconds,
+     * and that includes time spent inside other apps, because Android does not tell a widget whether the home
+     * screen is showing. The battery cost of that has not been measured.
      */
     private fun restartTicker() {
         tickerJob?.cancel()
-        val power = app.getSystemService(PowerManager::class.java)
-        if (TidelineStore.nowPlaying?.state != PlaybackState.PLAYING || power?.isInteractive == false) return
+        if (!RedrawPolicy.tickerRuns(TidelineStore.nowPlaying?.state, screenOn())) return
         tickerJob = scope.launch {
             while (isActive) {
                 val track = TidelineStore.nowPlaying ?: break
-                if (track.state != PlaybackState.PLAYING) break
                 val untilLine = LyricTimeline.msUntilNextLine(track, TidelineStore.syncedLines(), System.currentTimeMillis())
-                delay((untilLine ?: PROGRESS_MS).coerceIn(MIN_TICK_MS, PROGRESS_MS))
+                delay(RedrawPolicy.tickDelayMs(untilLine))
+                if (!RedrawPolicy.tickerRuns(TidelineStore.nowPlaying?.state, screenOn())) break
                 updateWidget()
             }
         }
@@ -413,8 +421,6 @@ class MediaTracker(context: Context) {
         const val LEADING_GAP_MS = 100L
         const val CLEAR_DELAY_MS = 1500L
         const val DRIFT_PUBLISH_MS = 600L
-        const val PROGRESS_MS = 5000L
-        const val MIN_TICK_MS = 1200L
         val ART_BITMAP_KEYS = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
         val ART_URI_KEYS = listOf(
             MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI,
