@@ -154,7 +154,7 @@ private fun CardMedium(track: NowPlaying, data: WidgetData, playing: Boolean, vi
 /** The macOS large widget: a small cover and the title in the header, lyric lines, then bar and controls. */
 @Composable
 private fun CardTall(track: NowPlaying, data: WidgetData, playing: Boolean, visibleHeight: Float) {
-    val room = lyricRoom(visibleHeight)
+    val room = lyricRoom(visibleHeight, LocalScale.current.textScale)
     Column(GlanceModifier.fillMaxSize().padding(dp(16f))) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ArtImage(data.art, 56f, 13f)

@@ -32,6 +32,16 @@ class CardLogicTest {
         assertEquals(LyricRoom(previous = false, currentLines = 1, next = 1), lyricRoom(240f))
     }
 
+    @Test fun largerTextLeavesRoomForFewerLyricRows() {
+        // 4x3 on a Galaxy S24: four rows at the default size. At the largest size the widget follows, the fourth
+        // was cut in half by the progress bar.
+        assertEquals(LyricRoom(previous = false, currentLines = 1, next = 1), lyricRoom(275f, textScale = MAX_TEXT_SCALE))
+        // 4x4 still has room for the line before and three after, with the current line on one row.
+        assertEquals(LyricRoom(previous = true, currentLines = 1, next = 3), lyricRoom(363f, textScale = MAX_TEXT_SCALE))
+        // Smaller text never adds rows the layout was not drawn for.
+        assertEquals(lyricRoom(275f), lyricRoom(275f, textScale = MIN_TEXT_SCALE))
+    }
+
     @Test fun lumaOfBlackWhiteAndBrightest() {
         assertEquals(0f, luma(0xFF000000.toInt()), 0.001f)
         assertEquals(1f, luma(0xFFFFFFFF.toInt()), 0.001f)

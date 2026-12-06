@@ -72,7 +72,7 @@ private fun playerIntent(context: Context, track: NowPlaying?): Intent {
  * undone here so every dp below is the size the user actually sees. Text follows the user's text size setting,
  * within the limits of [textScale]: [text] is the factor that turns the system's own scaling into that.
  */
-internal class UiScale(val k: Float, val text: Float, val dark: Boolean)
+internal class UiScale(val k: Float, val text: Float, val dark: Boolean, /** The text size in use, 1 is the default. */ val textScale: Float = 1f)
 
 internal val LocalScale = staticCompositionLocalOf { UiScale(1f, 1f, false) }
 
@@ -127,7 +127,7 @@ fun TidelineContent(data: WidgetData) {
     val clean = data.style == WidgetStyle.CLEAN
     val palette = if (dark) CleanPalette.Dark else CleanPalette.Light
 
-    CompositionLocalProvider(LocalScale provides UiScale(1f / ratio, text, dark)) {
+    CompositionLocalProvider(LocalScale provides UiScale(1f / ratio, text, dark, textScale(context.resources.configuration.fontScale))) {
         var root = GlanceModifier.fillMaxSize().appWidgetBackground()
         if (clean) root = root.background(palette.bgP)
         Box(

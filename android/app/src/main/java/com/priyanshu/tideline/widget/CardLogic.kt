@@ -58,15 +58,23 @@ internal fun spCorrection(fontScale: Float): Float = if (fontScale > 0f) textSca
 /** How many lyric rows the tall layout has room for. */
 internal data class LyricRoom(val previous: Boolean, val currentLines: Int, val next: Int)
 
-internal fun lyricRoom(visibleHeight: Float): LyricRoom {
-    val space = visibleHeight - TALL_FIXED_DP
-    val currentLines = if (space >= 150f) 2 else 1
-    val others = ((space - currentLines * CURRENT_ROW_DP) / ROW_DP).toInt().coerceAtLeast(0)
+/**
+ * [textScale] is the text size the widget applies ([textScale] of the font scale, 1 is the default). Larger text
+ * makes every row taller and the header's three text lines too, so fewer rows fit: without this the last row was
+ * cut in half by the progress bar on a 4x3 widget at a large text size.
+ */
+internal fun lyricRoom(visibleHeight: Float, textScale: Float = 1f): LyricRoom {
+    val grow = textScale.coerceAtLeast(1f)
+    val space = visibleHeight - TALL_FIXED_DP - TALL_HEADER_TEXT_DP * (grow - 1f)
+    val currentLines = if (space >= 150f * grow) 2 else 1
+    val others = ((space - currentLines * CURRENT_ROW_DP * grow) / (ROW_DP * grow)).toInt().coerceAtLeast(0)
     val previous = others >= 2
     return LyricRoom(previous, currentLines, (others - if (previous) 1 else 0).coerceIn(0, 3))
 }
 
 private const val TALL_FIXED_DP = 180f
+// Title, artist and album in the header: as tall as the cover beside them at the default size, taller than it above.
+private const val TALL_HEADER_TEXT_DP = 60f
 private const val CURRENT_ROW_DP = 25f
 private const val ROW_DP = 21f
 
