@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Tideline</string>
-    <string name="widget_description">Spotify track, controls and lyrics.</string>
+    <string name="widget_description">Now playing, controls and synced lyrics for Spotify.</string>
 </resources>

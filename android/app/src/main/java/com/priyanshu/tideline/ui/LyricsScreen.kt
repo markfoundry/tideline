@@ -135,7 +135,7 @@ private fun Header(track: NowPlaying, art: ImageBitmap?, showArt: Boolean, dark:
                 Modifier.clip(RoundedCornerShape(50)).background(Glass.chip(dark)).padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF1ED760)))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Glass.accent(dark)))
                 Spacer(Modifier.width(6.dp))
                 Text(track.source, color = Glass.fg(dark), fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
