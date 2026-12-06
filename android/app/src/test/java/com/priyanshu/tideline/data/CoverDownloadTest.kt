@@ -9,6 +9,8 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
 
 class CoverDownloadTest {
     private val image = ByteArray(2000) { it.toByte() }
@@ -20,7 +22,7 @@ class CoverDownloadTest {
         val asked = mutableListOf<String>()
         var closed = 0
 
-        fun open(url: String): CoverReply {
+        fun open(url: String, timeoutMs: Int): CoverReply {
             asked += url
             val reply = pages.getValue(url)()
             return CoverReply(reply.status, reply.location, reply.body) { closed += 1 }
@@ -87,7 +89,7 @@ class CoverDownloadTest {
 
     @Test fun aNameThatAlsoResolvesToAPrivateAddressIsRefused() {
         val web = Web(mapOf("https://art.example/a" to redirect("https://mixed.test/a.jpg"), "https://mixed.test/a.jpg" to ok()))
-        val download = CoverDownload(web::open, { host -> if (host == "mixed.test") listOf(public, home) else listOf(public) }, { 0 })
+        val download = CoverDownload(web::open, { host -> if (host == "mixed.test") listOf(public, home) else listOf(public) })
         assertNull(download.fetch("https://art.example/a"))
     }
 
@@ -133,6 +135,60 @@ class CoverDownloadTest {
         val web = Web(mapOf("https://art.example/slow" to { CoverReply(200, null, trickle) }))
         assertNull(download(web, nowMs = { now }).fetch("https://art.example/slow"))
         assertTrue("gave up after about 15 seconds, not never", trickle.served in 7..9)
+    }
+
+    @Test fun everyHopGetsOnlyTheTimeThatIsLeftAndNoneStartsAfterTheDeadline() {
+        var now = 0L
+        val timeouts = mutableListOf<Int>()
+        // Each server takes 6 s to answer with a redirect: two fit in 15 s, the third hop must not start.
+        val open = { url: String, timeoutMs: Int ->
+            timeouts += timeoutMs
+            now += 6_000
+            CoverReply(302, "https://art.example/next${timeouts.size}", null)
+        }
+        assertNull(CoverDownload(open, { listOf(public) }, { now }).fetch("https://art.example/a"))
+        assertEquals("half of what is left, never more than 10 s", listOf(7_500, 4_500, 1_500), timeouts)
+        assertEquals("the deadline passed during the third hop, so there is no fourth", 18_000L, now)
+    }
+
+    /** Real sockets and real timeouts: a server on this machine that is slow at every hop and stalls in the body. */
+    @Test fun aSlowServerCannotHoldTheDownloadPastTheTotal() {
+        ServerSocket(0, 10, InetAddress.getByName("127.0.0.1")).use { server ->
+            thread(isDaemon = true) {
+                runCatching {
+                    while (true) {
+                        val socket = server.accept()
+                        thread(isDaemon = true) {
+                            runCatching {
+                                socket.use {
+                                    val path = it.getInputStream().bufferedReader().readLine().orEmpty().split(" ").getOrElse(1) { "/" }
+                                    val out = it.getOutputStream()
+                                    if (path == "/stall") {
+                                        out.write("HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\nstart".toByteArray())
+                                        out.flush()
+                                        Thread.sleep(10_000) // then says nothing more
+                                    } else {
+                                        Thread.sleep(700) // slow to answer, at every hop
+                                        out.write("HTTP/1.1 302 Found\r\nLocation: https://art.example$path/r\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                                        out.flush()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // The addresses are https for the checks; the bytes go to the local server over the real connection code.
+            val local = { url: String, timeoutMs: Int ->
+                CoverDownload.connect(url.replace("https://art.example", "http://127.0.0.1:${server.localPort}"), timeoutMs)
+            }
+            for (first in listOf("https://art.example/hop", "https://art.example/stall")) {
+                val started = System.nanoTime()
+                assertNull(CoverDownload(local, { listOf(public) }, totalMs = 1_000).fetch(first))
+                val tookMs = (System.nanoTime() - started) / 1_000_000
+                assertTrue("$first took $tookMs ms with a total of 1000 ms", tookMs < 1_250)
+            }
+        }
     }
 
     @Test fun anErrorStatusOrANetworkErrorGivesNothing() {
