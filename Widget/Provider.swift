@@ -68,31 +68,34 @@ struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> TrackEntry { .sample }
 
     func getSnapshot(in context: Context, completion: @escaping (TrackEntry) -> Void) {
-        completion(context.isPreview ? .sample : entries(now: Date()).first ?? .nothing(at: Date()))
+        completion(context.isPreview ? .sample : entries(now: Date()).entries.first ?? .nothing(at: Date()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TrackEntry>) -> Void) {
         let now = Date()
-        let all = entries(now: now)
+        let (all, reloadAt) = entries(now: now)
         if let track = Store.readNowPlaying(), track.state == .playing {
-            // Reload when the track should have ended. The host also reloads on every Spotify event.
+            // A long song has more lines than one timeline holds: reload before this window runs out. Otherwise
+            // reload when the track should have ended. The host also reloads on every Spotify event.
             let end = max(track.progressEnd.addingTimeInterval(2), now.addingTimeInterval(60))
-            completion(Timeline(entries: all, policy: .after(end)))
+            completion(Timeline(entries: all, policy: .after(reloadAt ?? end)))
         } else {
             completion(Timeline(entries: all, policy: .never))
         }
     }
 
-    private func entries(now: Date) -> [TrackEntry] {
-        guard let track = Store.readNowPlaying(), track.state != .stopped else { return [.nothing(at: now)] }
+    private func entries(now: Date) -> (entries: [TrackEntry], reloadAt: Date?) {
+        guard let track = Store.readNowPlaying(), track.state != .stopped else { return ([.nothing(at: now)], nil) }
         let enabled = Store.readSettings().lyricsEnabled
         let lyrics = enabled ? Store.readLyrics() : nil
         let art = track.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
         let usable = (lyrics?.synced == true && lyrics?.trackID == track.trackID) ? lyrics?.lines ?? [] : []
-        return TimelinePlanner.plan(now: now, track: track, lyrics: lyrics).map { step in
+        let window = TimelinePlanner.window(now: now, track: track, lyrics: lyrics)
+        let entries = window.entries.map { step in
             TrackEntry(date: step.date, track: track, art: art,
                        lyrics: LyricTimeline.window(lines: usable, index: step.lineIndex, next: 3),
                        hasSyncedLyrics: !usable.isEmpty, lyricsEnabled: enabled)
         }
+        return (entries, window.reloadAt)
     }
 }

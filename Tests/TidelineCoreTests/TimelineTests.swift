@@ -113,4 +113,103 @@ final class TimelineTests: XCTestCase {
                               positionMs: 0, positionAt: now, state: .playing)
         XCTAssertLessThanOrEqual(TimelinePlanner.plan(now: now, track: long, lyrics: file, maxEntries: 10).count, 10)
     }
+
+    // MARK: long songs (more lines than one widget timeline holds)
+
+    private func longSong(lines count: Int, at now: Date) -> (NowPlaying, LyricsFile) {
+        let many = (0..<count).map { LyricLine(startMs: 2000 + $0 * 1500, text: "l\($0)") }
+        let track = NowPlaying(trackID: "t", title: "", artist: "", album: "", durationMs: 2000 + count * 1500 + 5000,
+                               positionMs: 0, positionAt: now, state: .playing)
+        return (track, LyricsFile(trackID: "t", synced: true, lines: many))
+    }
+
+    func testAShortSongNeedsNoReloadBeforeItEnds() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let (track, file) = longSong(lines: 40, at: now)
+        let window = TimelinePlanner.window(now: now, track: track, lyrics: file)
+        XCTAssertNil(window.reloadAt)
+        XCTAssertEqual(window.entries.last?.lineIndex, 39)
+    }
+
+    func testAWindowThatLeavesLinesOutAsksForAReloadBeforeItRunsOut() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let (track, file) = longSong(lines: 300, at: now)
+        let window = TimelinePlanner.window(now: now, track: track, lyrics: file)
+        XCTAssertEqual(window.entries.count, 80)
+        let reloadAt = try? XCTUnwrap(window.reloadAt)
+        XCTAssertNotNil(reloadAt)
+        XCTAssertEqual(reloadAt, window.entries[80 - 1 - TimelinePlanner.reloadMargin].date, "a few lines of slack for a late reload")
+        XCTAssertGreaterThan(reloadAt!, now)
+    }
+
+    /// Plays a 300-line song through the widget: plan a window, show its entries until the reload, plan again.
+    func testTheWidgetFollowsALongSongToItsLastLine() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let (track, file) = longSong(lines: 300, at: start)
+        var now = start
+        var shown: [Int] = []
+        var reloads = 0
+        while true {
+            let window = TimelinePlanner.window(now: now, track: track, lyrics: file)
+            XCTAssertLessThanOrEqual(window.entries.count, 80)
+            let until = window.reloadAt ?? .distantFuture
+            // WidgetKit shows each entry from its date until the next one, and stops at the reload.
+            for entry in window.entries where entry.date <= until {
+                if let index = entry.lineIndex, shown.last != index { shown.append(index) }
+            }
+            guard let reloadAt = window.reloadAt else { break }
+            XCTAssertGreaterThan(reloadAt, now, "every reload must move forward")
+            now = reloadAt
+            reloads += 1
+            if reloads > 50 { return XCTFail("the widget keeps reloading without reaching the end") }
+        }
+        XCTAssertEqual(shown, Array(0..<300), "every line is shown, in order, none skipped")
+        XCTAssertLessThanOrEqual(reloads, 4, "a 300-line song costs a handful of reloads, well inside WidgetKit's budget")
+    }
+
+    func testALateReloadStillLandsOnTheRightLine() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let (track, file) = longSong(lines: 300, at: start)
+        let first = TimelinePlanner.window(now: start, track: track, lyrics: file)
+        // WidgetKit delivers the reload four lines late: still inside the planned entries, so nothing froze.
+        let late = first.reloadAt!.addingTimeInterval(4 * 1.5)
+        XCTAssertLessThanOrEqual(late, first.entries.last!.date)
+        let second = TimelinePlanner.window(now: late, track: track, lyrics: file)
+        let expected = LyricTimeline.currentIndex(in: file.lines, at: track.positionMs(at: late) + LyricTimeline.displayLeadMs)
+        XCTAssertEqual(second.entries.first?.lineIndex, expected)
+    }
+
+    func testAPausedLongSongPlansOneEntryAndNoReload() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        var (track, file) = longSong(lines: 300, at: now)
+        track.state = .paused
+        let window = TimelinePlanner.window(now: now, track: track, lyrics: file)
+        XCTAssertEqual(window.entries.count, 1)
+        XCTAssertNil(window.reloadAt)
+    }
+
+    // MARK: the AppleScript reply
+
+    func testReplyParsesTheEightFields() {
+        let text = ["playing", "spotify:track:1", "Slow Tide", "The Band", "Album", "200000", "1500", "https://i.scdn.co/image/abc"]
+        let expected = SpotifyReply(state: "playing", trackID: "spotify:track:1", title: "Slow Tide", artist: "The Band", album: "Album",
+                                    durationMs: 200_000, positionMs: 1500, artworkURL: "https://i.scdn.co/image/abc")
+        XCTAssertEqual(SpotifyReply.parse(text.joined(separator: "\t")), expected)
+    }
+
+    func testATabInTheTitleDoesNotBreakTheReply() {
+        let reply = SpotifyReply.parse("paused\tspotify:track:1\tSlow\tTide\tThe Band\tAlbum\t200000\t1500\t")
+        XCTAssertEqual(reply?.title, "Slow Tide")
+        XCTAssertEqual(reply?.artist, "The Band")
+        XCTAssertEqual(reply?.album, "Album")
+        XCTAssertEqual(reply?.durationMs, 200_000)
+        XCTAssertEqual(reply?.positionMs, 1500)
+        XCTAssertEqual(reply?.artworkURL, "")
+    }
+
+    func testAReplyThatIsNotATrackIsRejected() {
+        XCTAssertNil(SpotifyReply.parse("stopped"))
+        XCTAssertNil(SpotifyReply.parse("playing\tid\ttitle\tartist\talbum\tnot a number\t5\turl"))
+        XCTAssertNil(SpotifyReply.parse("playing\tid\ttitle\tartist\t200000\t5\turl"))
+    }
 }

@@ -136,10 +136,10 @@ final class LyricsLookupTests: XCTestCase {
 
     func testLyricsWinOverTheCaptions() {
         let line = [LyricLine(startMs: 0, text: "one")]
-        XCTAssertEqual(LyricsDisplay.resolve(enabled: true, lyrics: LyricsFile(trackID: "t", synced: true, lines: line), failed: false), .synced)
-        XCTAssertEqual(LyricsDisplay.resolve(enabled: true, lyrics: LyricsFile(trackID: "t", synced: false, lines: line), failed: false), .plain)
-        XCTAssertEqual(LyricsDisplay.resolve(enabled: true, lyrics: LyricsFile(trackID: "t", synced: false, instrumental: true, lines: []),
-                                             failed: false), .instrumental)
+        func display(_ file: LyricsFile) -> LyricsDisplay { LyricsDisplay.resolve(enabled: true, lyrics: file, failed: false) }
+        XCTAssertEqual(display(LyricsFile(trackID: "t", synced: true, lines: line)), .synced)
+        XCTAssertEqual(display(LyricsFile(trackID: "t", synced: false, lines: line)), .plain)
+        XCTAssertEqual(display(LyricsFile(trackID: "t", synced: false, instrumental: true, lines: [])), .instrumental)
         XCTAssertNil(LyricsDisplay.synced.caption)
     }
 }

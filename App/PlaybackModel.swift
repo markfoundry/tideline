@@ -173,8 +173,9 @@ final class PlaybackModel: ObservableObject {
         switch result {
         case .failure(.notAuthorized):
             accessDenied = true
-        case .failure:
-            break
+        case .failure(.script(let message)):
+            // Not a permission problem: keep what is showing, but say so in the log instead of hiding it.
+            log.error("PlaybackModel.apply: could not read Spotify: \(message, privacy: .public)")
         case .success(nil):
             accessDenied = false
             clearTrack()
@@ -290,6 +291,11 @@ final class PlaybackModel: ObservableObject {
         }
         publishWhenReady()
     }
+
+}
+
+extension PlaybackModel {
+    // MARK: lyrics
 
     private func loadLyrics(for track: NowPlaying) {
         lyricsTask?.cancel()

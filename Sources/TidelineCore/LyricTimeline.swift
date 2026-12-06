@@ -72,25 +72,55 @@ public struct PlannedEntry: Equatable {
     }
 }
 
+/// One window of the widget's timeline: the entries to hand to WidgetKit now, and when to ask for the next window.
+public struct TimelineWindow: Equatable {
+    public var entries: [PlannedEntry]
+    /// When the widget must reload to keep following the song, because lines were left out of this window
+    /// (the entry cap or the horizon was reached). Nil when the window runs to the last line of the track.
+    public var reloadAt: Date?
+}
+
 /// Decides which widget timeline entries to schedule. One entry now, then one per lyric line
 /// that starts within the horizon, so the widget advances without the host waking it.
+///
+/// WidgetKit timelines should stay small, so a window holds at most `maxEntries`. A long song has more lines
+/// than that, so the window also says when to reload: a few lines before it runs out, which leaves room for a
+/// reload that WidgetKit delivers late. That costs one reload per `maxEntries - reloadMargin` lines (two or
+/// three for a long song), far fewer than the host's own reloads on Spotify events.
 public enum TimelinePlanner {
+    /// How many planned lines before the end of a window the reload is asked for.
+    public static let reloadMargin = 5
+
     public static func plan(now: Date, track: NowPlaying, lyrics: LyricsFile?,
                             maxEntries: Int = 80, horizon: TimeInterval = 20 * 60) -> [PlannedEntry] {
+        window(now: now, track: track, lyrics: lyrics, maxEntries: maxEntries, horizon: horizon).entries
+    }
+
+    public static func window(now: Date, track: NowPlaying, lyrics: LyricsFile?,
+                              maxEntries: Int = 80, horizon: TimeInterval = 20 * 60) -> TimelineWindow {
         let lines = (lyrics?.synced == true && lyrics?.trackID == track.trackID) ? lyrics?.lines ?? [] : []
         let position = track.positionMs(at: now) + LyricTimeline.displayLeadMs
         let first = PlannedEntry(date: now, lineIndex: lines.isEmpty ? nil : LyricTimeline.currentIndex(in: lines, at: position))
-        guard track.state == .playing, !lines.isEmpty else { return [first] }
+        guard track.state == .playing, !lines.isEmpty else { return TimelineWindow(entries: [first], reloadAt: nil) }
 
         var entries = [first]
+        var cutShort = false
         let startAfter = (first.lineIndex ?? -1) + 1
         for index in startAfter..<lines.count {
             let startMs = lines[index].startMs - LyricTimeline.displayLeadMs
             let date = track.positionAt.addingTimeInterval(Double(startMs - track.positionMs) / 1000)
             if date <= now { continue }
-            if date > now.addingTimeInterval(horizon) || lines[index].startMs > track.durationMs || entries.count >= maxEntries { break }
+            if lines[index].startMs > track.durationMs { break }
+            if date > now.addingTimeInterval(horizon) || entries.count >= maxEntries {
+                cutShort = true
+                break
+            }
             entries.append(PlannedEntry(date: date, lineIndex: index))
         }
-        return entries
+        guard cutShort else { return TimelineWindow(entries: entries, reloadAt: nil) }
+        // At least one line ahead of now, so a reload always makes progress.
+        let reloadIndex = max(entries.count - 1 - reloadMargin, min(1, entries.count - 1))
+        let reloadAt = entries.count > 1 ? entries[reloadIndex].date : now.addingTimeInterval(horizon)
+        return TimelineWindow(entries: entries, reloadAt: reloadAt)
     }
 }

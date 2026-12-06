@@ -3,8 +3,9 @@ import Foundation
 /// Where the host app and the widget exchange files.
 ///
 /// The widget is sandboxed and the build is ad-hoc signed (no team ID), so App Groups are not
-/// usable. The host (not sandboxed) writes here and the widget reads it through a sandbox
-/// read-only exception. Moving to a team-prefixed App Group later only changes `dataDir`.
+/// usable. The host (not sandboxed) writes here and the widget reaches it through a sandbox
+/// read-write exception for this one folder: it reads the files, and its buttons write `now.json`
+/// and `settings.json`. Moving to a team-prefixed App Group later only changes `dataDir`.
 public enum TidelinePaths {
     /// The real home directory. `NSHomeDirectory()` returns the container inside the sandbox.
     public static var realHome: URL {

@@ -87,3 +87,29 @@ public struct LyricsFile: Codable, Equatable {
         LyricsFile(trackID: trackID, synced: false, lines: [])
     }
 }
+
+/// The text reply of the AppleScript that reads Spotify: eight fields joined by tabs
+/// (state, id, title, artist, album, duration, position, artwork URL).
+public struct SpotifyReply: Equatable {
+    public var state: String
+    public var trackID: String
+    public var title: String
+    public var artist: String
+    public var album: String
+    public var durationMs: Int
+    public var positionMs: Int
+    public var artworkURL: String
+
+    /// Nil when the reply is not a track. A tab inside a title, artist or album adds fields in the middle; the
+    /// first two and the last three never contain one, so they are read from the ends and the extra pieces are
+    /// put back into the title (the usual place for one), joined by a space.
+    public static func parse(_ text: String) -> SpotifyReply? {
+        let parts = text.components(separatedBy: "\t")
+        guard parts.count >= 8, let duration = Int(parts[parts.count - 3]), let position = Int(parts[parts.count - 2]) else { return nil }
+        let middle = Array(parts[2..<(parts.count - 3)])
+        let extra = middle.count - 3
+        return SpotifyReply(state: parts[0], trackID: parts[1], title: middle[0...extra].joined(separator: " "),
+                            artist: middle[extra + 1], album: middle[extra + 2], durationMs: duration, positionMs: position,
+                            artworkURL: parts[parts.count - 1])
+    }
+}

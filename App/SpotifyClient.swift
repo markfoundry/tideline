@@ -84,15 +84,14 @@ final class SpotifyClient {
         case .failure(let error): return .failure(error)
         case .success(let text):
             if text == "stopped" { return .success(nil) }
-            let parts = text.components(separatedBy: "\t")
-            guard parts.count == 8, let duration = Int(parts[5]), let position = Int(parts[6]) else {
+            guard let reply = SpotifyReply.parse(text) else {
                 log.error("SpotifyClient.readSync: unexpected reply \(text, privacy: .private)")
                 return .failure(.script("unexpected reply"))
             }
-            let state = PlaybackState(rawValue: parts[0]) ?? .paused
-            return .success(SpotifyReading(trackID: parts[1], title: parts[2], artist: parts[3], album: parts[4],
-                                           durationMs: duration, positionMs: position, state: state,
-                                           artworkURL: URL(string: parts[7]), sampledAt: sampledAt))
+            let state = PlaybackState(rawValue: reply.state) ?? .paused
+            return .success(SpotifyReading(trackID: reply.trackID, title: reply.title, artist: reply.artist, album: reply.album,
+                                           durationMs: reply.durationMs, positionMs: reply.positionMs, state: state,
+                                           artworkURL: URL(string: reply.artworkURL), sampledAt: sampledAt))
         }
     }
 

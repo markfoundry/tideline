@@ -125,11 +125,11 @@ It builds a release APK, signs it with the debug key and installs it. With no ph
 Spotify.app --(PlaybackStateChanged notification + AppleScript)--> Tideline host (menu bar agent)
 Host --> ~/Library/Application Support/Tideline/{now.json, lyrics.json, art-*.jpg}
 Host --> WidgetCenter.reloadTimelines
-Widget (sandboxed, read-only access to that folder) --> timeline entry per lyric line
+Widget (sandboxed, read-write access to that one folder: it reads the files, its buttons write now.json and settings.json) --> timeline entry per lyric line
 Widget buttons --> Darwin notification --> host runs the AppleScript
 ```
 
-The widget is sandboxed and cannot script Spotify or fetch images, so the host app does that and the widget only reads files. App Groups need a team ID, so a sandbox read exception on the data folder is used instead (the path lives in one place: `TidelinePaths`). On Android, a notification listener gives the app access to the Spotify media session instead; see [`android/README.md`](android/README.md).
+The widget is sandboxed and cannot script Spotify or fetch images, so the host app does that. The widget reads the files, and its buttons flip `now.json` and `settings.json` themselves so a tap shows at once. App Groups need a team ID, so a sandbox read-write exception for that one folder is used instead (the path lives in one place: `TidelinePaths`). On Android, a notification listener gives the app access to the Spotify media session instead; see [`android/README.md`](android/README.md).
 
 ## Limits (WidgetKit, not bugs)
 
