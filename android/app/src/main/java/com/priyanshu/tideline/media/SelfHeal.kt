@@ -13,7 +13,11 @@ import android.util.Log
 object SelfHeal {
     fun run(context: Context) {
         val app = context.applicationContext
-        if (!NotificationAccess.isGranted(app)) return
+        if (!NotificationAccess.isGranted(app)) {
+            // The widget redraws right after this, so it shows "Nothing playing" instead of a song we cannot follow.
+            TrackerHolder.forget(app)
+            return
+        }
         runCatching { NotificationListenerService.requestRebind(ComponentName(app, NowPlayingListener::class.java)) }
             .onFailure { Log.w(TAG, "SelfHeal.run: requestRebind failed: ${it.message}") }
         // Sessions can be read without the listener being bound, so the widget does not wait for the rebind.

@@ -415,4 +415,14 @@ object TrackerHolder {
         tracker?.stop()
         tracker = null
     }
+
+    /** Notification access is off: drop the last song, so the widget and home screen stop showing one we cannot follow. */
+    fun forget(context: Context) {
+        val app = context.applicationContext
+        TidelineStore.init(app)
+        if (TidelineStore.nowPlaying == null && TidelineStore.lyrics == null) return
+        TidelineStore.setNowPlaying(null)
+        TidelineStore.setLyrics(null)
+        ArtProcessor.clear(app)
+    }
 }
