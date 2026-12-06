@@ -22,10 +22,10 @@ import com.priyanshu.tideline.core.LyricTimeline
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlayerStates
 import com.priyanshu.tideline.data.ArtProcessor
+import com.priyanshu.tideline.data.CoverDownload
 import com.priyanshu.tideline.data.LyricsLoader
 import com.priyanshu.tideline.data.LyricsRepository
 import com.priyanshu.tideline.data.TidelineStore
-import com.priyanshu.tideline.data.UserAgent
 import com.priyanshu.tideline.overlay.FloatingLyrics
 import com.priyanshu.tideline.widget.TidelineWidget
 import kotlinx.coroutines.CoroutineScope
@@ -36,8 +36,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 import android.media.session.PlaybackState as AndroidPlaybackState
 
 /**
@@ -60,6 +58,7 @@ class MediaTracker(context: Context) {
     }
     private val overlay = FloatingLyrics(app)
     private val artFollower = ArtFollower()
+    private val coverDownload = CoverDownload()
 
     private var controllers: List<MediaController> = emptyList()
     private var refreshWork: Runnable? = null
@@ -350,19 +349,14 @@ class MediaTracker(context: Context) {
         val uri = ART_URI_KEYS.firstNotNullOfOrNull { metadata.getString(it) } ?: return null
         return runCatching {
             val parsed = Uri.parse(uri)
-            val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
-                // A download tells a server what is playing here, so it waits for the disclosure like the lyrics do.
-                if (!Consent.coverDownload(Prefs.disclosureAccepted(app))) return null
-                // A player-supplied address on a server we do not control: never wait on it for long.
-                (URL(uri).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = ART_TIMEOUT_MS
-                    readTimeout = ART_TIMEOUT_MS
-                    setRequestProperty("User-Agent", UserAgent.value)
-                }.inputStream
-            } else {
-                app.contentResolver.openInputStream(parsed)
+            if (parsed.scheme == "content" || parsed.scheme == "file" || parsed.scheme == "android.resource") {
+                // On this phone: nothing is sent anywhere.
+                return@runCatching app.contentResolver.openInputStream(parsed)?.use(BitmapFactory::decodeStream)
             }
-            stream?.use(BitmapFactory::decodeStream)
+            // A download tells a server what is playing here, so it waits for the disclosure like the lyrics do.
+            if (!Consent.coverDownload(Prefs.disclosureAccepted(app))) return null
+            // A player-supplied address on a server we do not control: HTTPS only, size and time capped (CoverDownload).
+            coverDownload.fetch(uri)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         }.getOrNull()
     }
 
@@ -419,7 +413,6 @@ class MediaTracker(context: Context) {
     private companion object {
         const val TAG = "Tideline"
         const val HOLD_TIMEOUT_MS = 500L
-        const val ART_TIMEOUT_MS = 10_000
         const val TRAILING_REFRESH_MS = 80L
         const val LEADING_GAP_MS = 100L
         const val CLEAR_DELAY_MS = 1500L
