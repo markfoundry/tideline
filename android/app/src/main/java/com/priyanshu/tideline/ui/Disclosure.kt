@@ -25,7 +25,7 @@ enum class Disclosure(val title: String, val paragraphs: List<String>) {
         "Notification access",
         listOf(
             "Tideline needs notification access to see which song is playing. It reads the title, artist, album and " +
-                "length that your music player puts in its media notification, and it uses the player's play, pause, " +
+                "length that your music player shares for its media controls, and it uses the player's play, pause, " +
                 "next and previous controls.",
             "Tideline does not read, keep or send your other notifications or messages.",
             "To find synced lyrics, the title, artist, album and length of the song are sent to the lyrics service " +
