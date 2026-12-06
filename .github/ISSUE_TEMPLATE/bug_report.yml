@@ -1,0 +1,79 @@
+name: Bug report
+description: Something does not work the way it should
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. A few details make it much quicker to fix.
+        Please do not include personal data (for example account tokens or private playlists). Use made-up values.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, as short as you can make them.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: "Platform"
+      description: "macOS widget, macOS lyrics panel or Android widget"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: "OS version"
+      description: "e.g. macOS 15.1 or Android 15 on a Pixel 8"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Tideline version"
+      description: "From the app's About or the release you installed"
+    validations:
+      required: true
+  - type: input
+    id: track
+    attributes:
+      label: "A track where it happens (optional)"
+      description: "Song and artist are fine to share. Lyrics come from a public source."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Which part is it about?"
+      options:
+        - "Widget"
+        - "Lyrics panel"
+        - "Playback controls"
+        - "Android notification access"
+        - "Settings or login"
+        - "Something else"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots or a screen recording help. Check they show no personal data.
+  - type: checkboxes
+    id: check
+    attributes:
+      label: Before you send
+      options:
+        - label: "I looked through the open issues and this is not a duplicate"
+          required: true
+        - label: "I removed personal data from everything I attached"
+          required: true
