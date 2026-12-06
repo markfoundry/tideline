@@ -32,7 +32,7 @@ Neither is on an app store. [Download](#download) a ready-built copy, or build a
 Get the latest build from the [Releases page](https://github.com/markfoundry/tideline/releases/latest). Each release has:
 
 - `Tideline-macOS-<version>.zip`, the Mac app (macOS 14 or later)
-- `Tideline-<version>.apk`, the Android app (Android 8 or later)
+- `TidelineAndroid-<version>.apk`, the Android app (Android 8 or later)
 - `SHA256SUMS.txt`, to check the downloads
 
 **macOS**

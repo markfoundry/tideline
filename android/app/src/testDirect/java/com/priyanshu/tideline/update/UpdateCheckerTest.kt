@@ -15,7 +15,7 @@ class UpdateCheckerTest {
     private fun release(tag: String = "v0.2.0"): String {
         val base = "https://github.com/markfoundry/tideline/releases/download/$tag"
         return """{"tag_name":"$tag","html_url":"https://github.com/markfoundry/tideline/releases/tag/$tag","draft":false,"prerelease":false,""" +
-            """"assets":[{"name":"Tideline-0.2.0.apk","browser_download_url":"$base/Tideline-0.2.0.apk"}]}"""
+            """"assets":[{"name":"TidelineAndroid-0.2.0.apk","browser_download_url":"$base/TidelineAndroid-0.2.0.apk"}]}"""
     }
 
     private class MemoryStore : UpdateStore {

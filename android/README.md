@@ -18,7 +18,7 @@ The Android version of Tideline: a Spotify home-screen widget with track info, c
 
 ## Install
 
-**Ready-built:** download `Tideline-<version>.apk` from the [Releases page](https://github.com/markfoundry/tideline/releases/latest) and open it on the phone. Allow your browser or file manager to install unknown apps when Android asks. Releases are signed with a release key and your own builds with the debug key, so Android will not update one over the other: remove a self-built Tideline once before installing the download (and the other way round).
+**Ready-built:** download `TidelineAndroid-<version>.apk` from the [Releases page](https://github.com/markfoundry/tideline/releases/latest) and open it on the phone. Allow your browser or file manager to install unknown apps when Android asks. Releases are signed with a release key and your own builds with the debug key, so Android will not update one over the other: remove a self-built Tideline once before installing the download (and the other way round).
 
 **Installed an early version?** The app id changed from `com.priyanshu.tideline` to `com.markfoundry.tideline`. Android sees a different app, so the old one will not update in place (and its in-app update would install the new app beside it). Uninstall the old Tideline once, then install the new one. There is no account: you only lose your widget placement and settings.
 

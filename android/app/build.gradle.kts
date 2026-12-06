@@ -112,6 +112,13 @@ android {
     }
 }
 
+// Some unit tests read files that are not on their classpath (the words in strings.xml, the asset name in the
+// release workflow). Declared as inputs so a change to either reruns the tests instead of reusing an old result.
+tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.file("../.github/workflows/release.yml"), fileTree("src") { include("**/res/values/*.xml") })
+        .withPropertyName("filesReadByTests")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17

@@ -35,7 +35,7 @@ data class ReleaseInfo(
         if (draft || prerelease) return UpdateStatus.UpToDate
         val latest = SemVer.parse(tag) ?: return UpdateStatus.Unknown
         if (latest.isPrerelease || latest <= current) return UpdateStatus.UpToDate
-        val apk = assets.firstOrNull { it.name.startsWith("Tideline-") && it.name.endsWith(".apk") } ?: return UpdateStatus.UpToDate
+        val apk = assets.firstOrNull { isUpdateApk(it.name) } ?: return UpdateStatus.UpToDate
         val sums = assets.firstOrNull { it.name == CHECKSUMS_NAME }
         val links = listOfNotNull(pageUrl, apk.url, sums?.url)
         if (links.any { !it.startsWith("https://") }) return UpdateStatus.Unknown
@@ -44,6 +44,19 @@ data class ReleaseInfo(
 
     companion object {
         const val CHECKSUMS_NAME = "SHA256SUMS.txt"
+
+        /**
+         * The release asset this app updates from: `TidelineAndroid-<version>.apk`.
+         *
+         * Up to v0.2.0 the app id was com.priyanshu.tideline and the asset was `Tideline-<version>.apk`; that
+         * updater offers any asset that starts with "Tideline-" and ends with ".apk". The new app id is a different
+         * app to Android, so an old install that downloaded the new APK would end up with two Tidelines. The new
+         * name deliberately does not start with "Tideline-": old installs find no APK, stay on 0.2.0 and are
+         * uninstalled by hand. Do not rename the asset back. See docs/RELEASING.md.
+         */
+        const val APK_PREFIX = "TidelineAndroid-"
+
+        fun isUpdateApk(name: String): Boolean = name.startsWith(APK_PREFIX) && name.endsWith(".apk")
 
         fun parse(text: String): ReleaseInfo? = runCatching {
             val root = JSONObject(text)

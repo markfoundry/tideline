@@ -139,7 +139,9 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           echo "TIDELINE_KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
 
-      # The GitHub release is the direct flavour (the one with the in-app updater). The play flavour is built by hand
+      # The GitHub release is the direct flavour (the one with the in-app updater). It is published as
+      # TidelineAndroid-<version>.apk on purpose: the v0.2.0 app (old app id) offers any "Tideline-*.apk", and must
+      # not find this one. See docs/RELEASING.md, "The APK name". The play flavour is built by hand
       # for Google Play: see docs/play/RELEASING.md.
       # -PrequireReleaseSigning makes a missing key an error instead of a silent fall back to the debug key.
       - name: Unit tests and signed release APK
@@ -159,7 +161,7 @@ jobs:
       - name: Check the APK
         run: |
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          apk="Tideline-$VERSION.apk"
+          apk="TidelineAndroid-$VERSION.apk"
           cp android/app/build/outputs/apk/direct/release/app-direct-release.apk "$apk"
           badging=$("$tools/aapt2" dump badging "$apk" | sed -n 1p)
           echo "$badging"
@@ -176,7 +178,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
-          path: Tideline-${{ needs.version.outputs.version }}.apk
+          path: TidelineAndroid-${{ needs.version.outputs.version }}.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -207,7 +209,7 @@ jobs:
       - name: Create the release
         working-directory: dist
         run: |
-          files=("Tideline-macOS-$VERSION.zip" "Tideline-$VERSION.apk")
+          files=("Tideline-macOS-$VERSION.zip" "TidelineAndroid-$VERSION.apk")
           sha256sum "${files[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           flags=(--draft --verify-tag --title "Tideline $TAG" --generate-notes)

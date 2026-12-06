@@ -11,7 +11,7 @@ import java.io.IOException
 class UpdateVerifierTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val apk = "Tideline-0.3.0.apk"
+    private val apk = "TidelineAndroid-0.3.0.apk"
     private val url = "https://github.com/markfoundry/tideline/releases/download/v0.3.0/SHA256SUMS.txt"
 
     // SHA-256 of "abc", from the FIPS 180-2 test vectors.

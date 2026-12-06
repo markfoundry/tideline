@@ -11,23 +11,23 @@ class Sha256SumsTest {
 
     @Test
     fun findsTheHashForAFileInEitherFormat() {
-        val text = "$zip  Tideline-macOS-0.2.0.zip\n$apk *Tideline-0.2.0.apk\n"
-        assertEquals(apk, Sha256Sums.find(text, "Tideline-0.2.0.apk"))
+        val text = "$zip  Tideline-macOS-0.2.0.zip\n$apk *TidelineAndroid-0.2.0.apk\n"
+        assertEquals(apk, Sha256Sums.find(text, "TidelineAndroid-0.2.0.apk"))
         assertEquals(zip, Sha256Sums.find(text, "Tideline-macOS-0.2.0.zip"))
     }
 
     @Test
     fun toleratesWindowsLineEndsDotSlashAndUpperCase() {
         val upper = "ABCDEF0123456789".repeat(4)
-        assertEquals(upper.lowercase(), Sha256Sums.find("$upper  ./Tideline-0.2.0.apk\r\n", "Tideline-0.2.0.apk"))
+        assertEquals(upper.lowercase(), Sha256Sums.find("$upper  ./TidelineAndroid-0.2.0.apk\r\n", "TidelineAndroid-0.2.0.apk"))
     }
 
     @Test
     fun missingOrMalformedEntriesGiveNull() {
-        assertNull(Sha256Sums.find("$zip  Tideline-macOS-0.2.0.zip\n", "Tideline-0.2.0.apk"))
-        assertNull(Sha256Sums.find("", "Tideline-0.2.0.apk"))
-        assertNull(Sha256Sums.find("abc123  Tideline-0.2.0.apk\n", "Tideline-0.2.0.apk"))
-        assertNull(Sha256Sums.find("$apk  Tideline-0.2.0.apk.sig\n", "Tideline-0.2.0.apk"))
+        assertNull(Sha256Sums.find("$zip  Tideline-macOS-0.2.0.zip\n", "TidelineAndroid-0.2.0.apk"))
+        assertNull(Sha256Sums.find("", "TidelineAndroid-0.2.0.apk"))
+        assertNull(Sha256Sums.find("abc123  TidelineAndroid-0.2.0.apk\n", "TidelineAndroid-0.2.0.apk"))
+        assertNull(Sha256Sums.find("$apk  TidelineAndroid-0.2.0.apk.sig\n", "TidelineAndroid-0.2.0.apk"))
     }
 
     @Test

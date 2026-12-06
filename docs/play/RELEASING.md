@@ -10,13 +10,13 @@ Tideline for Android ships two ways from one codebase. They share the applicatio
 | Home screen last group | Updates | About (version, privacy policy, not-affiliated notice) |
 | Built by | `.github/workflows/release.yml` on a `vX.Y.Z` tag | You, by hand, with the commands below |
 | Gradle task | `assembleDirectRelease` | `bundlePlayRelease` (the upload file is an `.aab`) |
-| Output | `android/app/build/outputs/apk/direct/release/app-direct-release.apk`, published as `Tideline-<version>.apk` | `android/app/build/outputs/bundle/playRelease/app-play-release.aab` |
+| Output | `android/app/build/outputs/apk/direct/release/app-direct-release.apk`, published as `TidelineAndroid-<version>.apk` | `android/app/build/outputs/bundle/playRelease/app-play-release.aab` |
 
 Run Gradle from `android/` with `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` and `ANDROID_HOME="$HOME/Library/Android/sdk"`.
 
 ## The GitHub (direct) release is unchanged
 
-A tag `vX.Y.Z` still builds the Mac app and the direct APK, signs it with the GitHub release key from the repository secrets and publishes `Tideline-X.Y.Z.apk`, `Tideline-macOS-X.Y.Z.zip` and `SHA256SUMS.txt`. Only the Gradle task name and the path the workflow copies from changed (`assembleDirectRelease`, `apk/direct/release/app-direct-release.apk`); the published file name is the same, so the in-app updater's asset matching still works. See `docs/RELEASING.md`.
+A tag `vX.Y.Z` still builds the Mac app and the direct APK, signs it with the GitHub release key from the repository secrets and publishes `TidelineAndroid-X.Y.Z.apk`, `Tideline-macOS-X.Y.Z.zip` and `SHA256SUMS.txt`. The Gradle task name and the path the workflow copies from changed (`assembleDirectRelease`, `apk/direct/release/app-direct-release.apk`), and so did the published APK name (it was `Tideline-X.Y.Z.apk`): the old app id's updater must not find the new APK. See `docs/RELEASING.md`, "The APK name".
 
 ## One-time setup
 
@@ -52,7 +52,7 @@ When you create the first release, Play Console asks how to handle the app signi
 
 ### 3. The app id changed
 
-The application id used to be `com.priyanshu.tideline` and is now `com.markfoundry.tideline` in both flavours. Android treats them as two different apps. A phone with the old one installed gets **no in-place update**, and the old app's in-app updater would install the new app beside it, giving two Tidelines, two notification listeners and two widgets. Whoever has the old one must uninstall it once (there is no account: they lose only widget placement and settings). Put a line like this in the first GitHub release notes:
+The application id used to be `com.priyanshu.tideline` and is now `com.markfoundry.tideline` in both flavours. Android treats them as two different apps. A phone with the old one installed gets **no in-place update**. The old app's updater (v0.2.0) would have installed the new app beside it, giving two Tidelines, two notification listeners and two widgets, so the new APK is published under a name that updater does not match (`TidelineAndroid-<version>.apk`; see `docs/RELEASING.md`, "The APK name"). Old installs therefore stay on 0.2.0 and are told nothing. Whoever has the old one must uninstall it by hand once (there is no account: they lose only widget placement and settings). Put a line like this in the first GitHub release notes:
 
 > Tideline's Android app id changed (`com.priyanshu.tideline` is now `com.markfoundry.tideline`). This release installs as a new app. Uninstall the old Tideline once, then install this one; your widget placement and settings start fresh.
 

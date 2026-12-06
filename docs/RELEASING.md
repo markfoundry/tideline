@@ -15,12 +15,24 @@ git push markfoundry v0.2.0
 Watch the **Release** workflow in the Actions tab. When it is green, the release is on the Releases page with the notes generated from the merged pull requests and these files:
 
 - `Tideline-macOS-0.2.0.zip`
-- `Tideline-0.2.0.apk`
+- `TidelineAndroid-0.3.0.apk` (up to v0.2.0 it was `Tideline-0.2.0.apk`; see "The APK name" below)
 - `SHA256SUMS.txt`
 
 A tag with a hyphen (`v0.2.0-rc1`) is published as a **prerelease**. The apps' update check ignores prereleases.
 
 The apps find their updates by the file names above and by `releases/latest`, so do not rename the files.
+
+### The APK name
+
+Up to v0.2.0 the Android app id was `com.priyanshu.tideline` and the APK was published as `Tideline-<version>.apk`. The app id is now `com.markfoundry.tideline`, which Android treats as a different app. The v0.2.0 updater offers any asset whose name starts with `Tideline-` and ends with `.apk`, so under the old name it would have downloaded the new APK and installed a second Tideline beside itself (two icons, two notification listeners, two widgets), and offered it again on every launch.
+
+So the APK is now published as `TidelineAndroid-<version>.apk`. The old updater does not match that name, and the new updater matches only that name (`ReleaseInfo.isUpdateApk`, with tests for both).
+
+What this means, plainly: **installs with the old app id stay on 0.2.0 for good.** Their update check finds no APK and says they are up to date. Nothing tells them to move. Whoever has the old app uninstalls it by hand and installs the new one (there is no account: only widget placement and settings start fresh). Say so in the notes of the first release with the new id.
+
+Do not rename the APK back, and do not add any other asset that starts with `Tideline-` and ends with `.apk`.
+
+The site's download button (`site/app.js`) still looks for `Tideline-*.apk` and has to be changed to the new name before the first release with it, or the button finds no Android download.
 
 ## Version numbers
 
@@ -52,8 +64,8 @@ To check the artifacts, unzip them in a fresh folder and look, without running a
 codesign -dv Tideline.app                              # Signature=adhoc
 plutil -extract CFBundleShortVersionString raw Tideline.app/Contents/Info.plist
 ls Tideline.app/Contents/PlugIns                       # TidelineWidget.appex
-apksigner verify --print-certs Tideline-0.2.3-dryrun.apk   # the release key, not "Android Debug"
-aapt2 dump badging Tideline-0.2.3-dryrun.apk | head -1      # versionCode and versionName
+apksigner verify --print-certs TidelineAndroid-0.2.3-dryrun.apk   # the release key, not "Android Debug"
+aapt2 dump badging TidelineAndroid-0.2.3-dryrun.apk | head -1      # versionCode and versionName
 ```
 
 ## The Android release key
