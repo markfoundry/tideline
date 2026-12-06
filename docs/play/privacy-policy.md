@@ -39,7 +39,7 @@ Nothing is sent to the developer. Tideline has no server of its own.
 
 ## What is stored on your phone
 
-Everything below is in Tideline's private storage and is not included in Android backups.
+Everything below is in Tideline's private storage. Tideline tells Android to leave all of it out of cloud backups and out of phone-to-phone transfers, so it is not copied to a backup or to a new phone.
 
 - The song that is playing now: title, artist, album, length, position, player name, plus the cover image and a blurred copy of it, so the widget can draw them. This is removed when the player stops or when notification access is taken away.
 - The lyrics of the current song, and a cache of lyrics already looked up (so a song is not looked up twice). The cache can be cleared in Android settings.

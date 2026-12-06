@@ -12,7 +12,7 @@ Tideline reads the title, artist, album and length of the current song from the 
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** (song details, sent to LRCLIB) | `main/java/com/priyanshu/tideline/data/LyricsRepository.kt`: `lyrics()` builds `track_name`, `artist_name`, `album_name`, `duration` from `NowPlaying` and calls `request()` |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | The only hosts are `https://lrclib.net/api/...` (hard-coded in `LyricsRepository.request`) and a player-supplied cover address (`media/MediaTracker.kt` `artBitmap`). There is no `networkSecurityConfig` and `targetSdk` is 36, so cleartext HTTP is blocked by the platform default. |
-| Do you provide a way for users to request that their data be deleted? | `[owner to confirm]`. Suggested: **No**, with the explanation that the developer holds no data; users clear local data in Android settings or uninstall | There is no account and no developer server. Local data is in app storage only: `data/TidelineStore.kt`, `data/LyricsRepository.kt` (cache), `Prefs.kt`. `AndroidManifest.xml` has `allowBackup="false"`. |
+| Do you provide a way for users to request that their data be deleted? | `[owner to confirm]`. Suggested: **No**, with the explanation that the developer holds no data; users clear local data in Android settings or uninstall | There is no account and no developer server. Local data is in app storage only: `data/TidelineStore.kt`, `data/LyricsRepository.kt` (cache), `Prefs.kt`. `AndroidManifest.xml` has `allowBackup="false"`, and `res/xml/data_extraction_rules.xml` (Android 12 and later) and `res/xml/backup_rules.xml` (older) exclude every storage area from cloud backup and device-to-device transfer. |
 | Has the app committed to the Play Families Policy? | No. Not aimed at children | `[owner to confirm]` target audience |
 | Independent security review | No | none done |
 
@@ -72,7 +72,7 @@ Note for the answer above: with **Any player** switched on, whatever title and a
 | Claim | Evidence |
 |---|---|
 | No analytics or ads | No such dependency in `app/build.gradle.kts`; no ad id read |
-| Settings and now-playing data are not in cloud backups | `AndroidManifest.xml`: `android:allowBackup="false"` |
+| Settings and now-playing data are not in cloud backups or phone-to-phone transfers | `AndroidManifest.xml`: `android:allowBackup="false"`, `android:dataExtractionRules` and `android:fullBackupContent`, both excluding every domain (`BackupRulesTest`). `allowBackup="false"` alone does not stop device-to-device transfer on every phone. |
 | Now-playing data removed when access is revoked | `media/NowPlayingListener.kt` `onListenerDisconnected` and `media/MediaTracker.kt` `TrackerHolder.forget` |
 | Cover images fetched from a player-supplied address use HTTPS and a 10 s timeout | `media/MediaTracker.kt` `artBitmap` |
 | The GitHub (direct) build also contacts `api.github.com` when you check for updates | `direct/java/.../update/GithubReleaseFetcher.kt`. **The Play build has no such code**: see `docs/play/RELEASING.md` for the dex check. |
