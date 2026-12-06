@@ -8,7 +8,7 @@ Tick each box when it is done in Play Console. Section names and their order cha
 - [ ] Decide the Play App Signing option (Play-generated key or import the GitHub release key). See `RELEASING.md` step 2.
 - [ ] Create the upload key, back it up twice, record its fingerprint (`RELEASING.md` step 1).
 - [ ] Fill in the contact email everywhere `[contact email]` appears in `docs/play/`.
-- [ ] Publish the privacy policy at a public address (not a PDF) and set that address as `privacy_policy_url` in `android/app/src/play/res/values/play_strings.xml`. It currently points at the file on GitHub.
+- [ ] Publish the privacy policy at https://markfoundry.github.io/tideline/privacy/ (a public page, not a PDF). That is the address `privacy_policy_url` in `android/app/src/play/res/values/play_strings.xml` already points at, and the one to enter in Play Console. The page must be live, with the `[owner to confirm]` items of `docs/play/privacy-policy.md` filled in, before the upload.
 - [ ] Fill every other `[owner to confirm]` in `docs/play/`.
 - [ ] Export the 512 x 512 icon, make the 1024 x 500 feature graphic, take phone screenshots (`store-listing.md`).
 - [ ] Decide the notice for people on the old app id (`RELEASING.md` step 3) and put it in the next GitHub release notes.

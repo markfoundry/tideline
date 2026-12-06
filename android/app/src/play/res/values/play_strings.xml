@@ -1,6 +1,6 @@
 <resources>
     <!-- Must be the public address of the privacy policy that is also entered in Play Console. -->
-    <string name="privacy_policy_url" translatable="false">https://github.com/markfoundry/tideline/blob/main/docs/play/privacy-policy.md</string>
+    <string name="privacy_policy_url" translatable="false">https://markfoundry.github.io/tideline/privacy/</string>
 
     <!-- The About group (Google Play build only) -->
     <string name="group_about">About</string>

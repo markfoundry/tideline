@@ -14,7 +14,7 @@ Text and facts for the Google Play listing. Limits are the ones Play Console enf
 | Tags | `[owner to pick from Play's list]` |
 | Contact email | `[contact email]` |
 | Website | https://github.com/markfoundry/tideline |
-| Privacy policy | `[public address of docs/play/privacy-policy.md, owner to confirm]` (the app links to the address in `android/app/src/play/res/values/play_strings.xml`) |
+| Privacy policy | https://markfoundry.github.io/tideline/privacy/ (the same address the app links to, `privacy_policy_url` in `android/app/src/play/res/values/play_strings.xml`; the page must be live before the upload) |
 
 ## Short description (80 characters max)
 
