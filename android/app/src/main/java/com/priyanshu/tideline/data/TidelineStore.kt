@@ -63,6 +63,18 @@ object TidelineStore {
         persist(NOW_FILE, value?.let(Json::encode))
     }
 
+    /**
+     * Records a new cover for [trackId] and nothing else. The cover is processed off the main thread, and the track
+     * may have been paused, moved on or cleared meanwhile: this changes only the art field of whatever is current
+     * now, and does nothing (false) when that is no longer the same track.
+     */
+    @Synchronized
+    fun setArtVersion(trackId: String, version: Long): Boolean {
+        val current = nowPlaying?.takeIf { it.trackId == trackId } ?: return false
+        setNowPlaying(current.copy(artVersion = version))
+        return true
+    }
+
     @Synchronized
     fun setLyrics(value: LyricsFile?) {
         lyrics = value

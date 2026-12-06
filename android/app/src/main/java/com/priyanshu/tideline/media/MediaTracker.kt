@@ -245,6 +245,7 @@ class MediaTracker(context: Context) {
         if (TidelineStore.nowPlaying == null) return
         holding = false
         tickerJob?.cancel()
+        artJob?.cancel()
         artFollower.reset()
         TidelineStore.setNowPlaying(null)
         TidelineStore.setLyrics(null)
@@ -312,17 +313,18 @@ class MediaTracker(context: Context) {
             val bitmap = withContext(Dispatchers.IO) { artBitmap(metadata) }
             if (TidelineStore.nowPlaying?.trackId != track.trackId) return@launch
             awaitingArt = false
-            val current = TidelineStore.nowPlaying ?: return@launch
+            // Only the art field is written back, to the state as it is then: a copy taken here would undo a pause
+            // or bring back a cleared track once the cover is processed.
             if (bitmap != null) {
                 val version = withContext(Dispatchers.IO) {
                     // Writing the files cannot be interrupted. If the song was forgotten meanwhile (access taken
                     // away), the files just written belong to nothing and are removed again.
                     ArtProcessor.process(app, bitmap).also { if (TidelineStore.nowPlaying == null) ArtProcessor.clear(app) }
                 }
-                TidelineStore.setNowPlaying(current.copy(artVersion = version))
+                TidelineStore.setArtVersion(track.trackId, version)
             } else if (!late) {
                 ArtProcessor.clear(app)
-                TidelineStore.setNowPlaying(current.copy(artVersion = 0))
+                TidelineStore.setArtVersion(track.trackId, 0)
             }
             publishWhenReady()
         }

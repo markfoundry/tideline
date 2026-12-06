@@ -42,6 +42,27 @@ class TidelineStoreTest {
         assertEquals(track("one"), Json.decodeNowPlaying(nowFile.readText()))
     }
 
+    @Test fun aLateCoverChangesOnlyTheArtOfTheStateAsItIsNow() {
+        TidelineStore.open(folder.root, Held())
+        TidelineStore.setNowPlaying(track("one").copy(state = PlaybackState.PLAYING))
+        // While the cover was being processed the user paused.
+        TidelineStore.setNowPlaying(track("one"))
+        assertTrue(TidelineStore.setArtVersion("t1", 7))
+        assertEquals("the pause must survive the cover", track("one").copy(artVersion = 7), TidelineStore.nowPlaying)
+    }
+
+    @Test fun aLateCoverNeverBringsBackAClearedOrReplacedTrack() {
+        TidelineStore.open(folder.root, Held())
+        TidelineStore.setNowPlaying(track("one"))
+        TidelineStore.setNowPlaying(null)
+        assertFalse(TidelineStore.setArtVersion("t1", 7))
+        assertEquals(null, TidelineStore.nowPlaying)
+        val other = track("two").copy(trackId = "t2")
+        TidelineStore.setNowPlaying(other)
+        assertFalse(TidelineStore.setArtVersion("t1", 7))
+        assertEquals(other, TidelineStore.nowPlaying)
+    }
+
     @Test fun writesLandInTheOrderTheyWereMade() {
         val held = Held()
         TidelineStore.open(folder.root, held)
