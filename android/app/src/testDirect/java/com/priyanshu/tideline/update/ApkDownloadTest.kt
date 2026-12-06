@@ -92,6 +92,15 @@ class ApkDownloadTest {
         }
     }
 
+    @Test fun anErrorWhileAskingForProgressStillRemovesTheDownloadAndThePartialFile() = runTest {
+        val file = folder.root.resolve("update.apk")
+        val queue = FakeQueue(file) { ms -> if (ms < 2_000) running(ms) else throw IllegalStateException("download provider died") }
+        val thrown = runCatching { download(file, queue).run { } }.exceptionOrNull()
+        assertTrue("the caller still hears about the error", thrown is IllegalStateException)
+        assertEquals(listOf(7L), queue.removed)
+        assertFalse(file.exists())
+    }
+
     @Test fun cancellingRemovesTheDownloadAndThePartialFile() = runTest {
         val file = folder.root.resolve("update.apk")
         val queue = FakeQueue(file) { ms -> running(ms) }

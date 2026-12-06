@@ -1,6 +1,5 @@
 package com.priyanshu.tideline.update
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -26,7 +25,7 @@ data class DownloadLimits(val pollMs: Long = 400, val stallMs: Long = 60_000, va
 
 /**
  * Runs one download to the end. Anything but success (failure, no new bytes for [DownloadLimits.stallMs], longer
- * than [DownloadLimits.overallMs] in total, or the caller cancelling) removes the download from the queue and
+ * than [DownloadLimits.overallMs] in total, the caller cancelling, or the queue throwing) removes the download from the queue and
  * deletes the partial [file], so a stuck download never lingers and a half-written APK is never left behind.
  */
 class ApkDownload(
@@ -61,7 +60,9 @@ class ApkDownload(
                 if (now - startedAt >= limits.overallMs) return abandon(id, DownloadOutcome.TIMED_OUT)
                 delay(limits.pollMs)
             }
-        } catch (e: CancellationException) {
+        } catch (e: Throwable) {
+            // Cancelled by the caller, or the queue itself threw (the system download provider can): either way the
+            // download must not keep running behind an error message, with its partial file left on disk.
             abandon(id, DownloadOutcome.FAILED)
             throw e
         }
