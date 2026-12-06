@@ -1,0 +1,4 @@
+<resources>
+    <!-- Must be the public address of the privacy policy that is also entered in Play Console. -->
+    <string name="privacy_policy_url" translatable="false">https://github.com/markfoundry/tideline/blob/main/docs/play/privacy-policy.md</string>
+</resources>

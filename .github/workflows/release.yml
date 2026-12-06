@@ -139,6 +139,8 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           echo "TIDELINE_KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
 
+      # The GitHub release is the direct flavour (the one with the in-app updater). The play flavour is built by hand
+      # for Google Play: see docs/play/RELEASING.md.
       # -PrequireReleaseSigning makes a missing key an error instead of a silent fall back to the debug key.
       - name: Unit tests and signed release APK
         working-directory: android
@@ -147,7 +149,7 @@ jobs:
           TIDELINE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           TIDELINE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew --console=plain testDebugUnitTest assembleRelease \
+          ./gradlew --console=plain testDirectDebugUnitTest testPlayDebugUnitTest assembleDirectRelease \
             -PrequireReleaseSigning -PversionName="$VERSION" -PversionCode="$BUILD"
 
       - name: Delete the keystore
@@ -158,7 +160,7 @@ jobs:
         run: |
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           apk="Tideline-$VERSION.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk "$apk"
           badging=$("$tools/aapt2" dump badging "$apk" | sed -n 1p)
           echo "$badging"
           case "$badging" in

@@ -22,18 +22,14 @@ import com.priyanshu.tideline.ui.SettingsActions
 import com.priyanshu.tideline.ui.SettingsScreen
 import com.priyanshu.tideline.ui.SettingsState
 import com.priyanshu.tideline.ui.TidelineTheme
-import com.priyanshu.tideline.ui.UpdateUiState
-import com.priyanshu.tideline.update.CheckUi
-import com.priyanshu.tideline.update.DownloadUi
-import com.priyanshu.tideline.update.UpdateStatus
 import kotlinx.coroutines.flow.first
 
 /**
  * Debug only. The real home screen with made-up state, one scenario per launch, for screenshots:
  *   adb shell am start -n com.markfoundry.tideline/com.priyanshu.tideline.debug.HomePreviewActivity --es scenario playing [--ef scroll 1.0]
  * Scenarios: setup-needed, setup-partial, idle, idle-any, playing, paused, playing-no-lyrics, playing-any,
- * playing-long, playing-pale, floating-on, update-available, preparing, downloading, downloading-unknown, verifying,
- * ready, ready-needs-permission, failed, check-checking, check-up-to-date, check-failed.
+ * playing-long, playing-pale, floating-on. The direct flavour also has update-available, preparing, downloading,
+ * downloading-unknown, verifying, ready, ready-needs-permission, failed, check-checking, check-up-to-date, check-failed.
  * Extras: --ef scroll 0..1 (fraction of the page), --ez restrictedHelp false (as below Android 13),
  * --ez canPin false (launcher cannot pin), --es style CLEAN.
  */
@@ -59,30 +55,12 @@ class HomePreviewActivity : ComponentActivity() {
                         scroll.scrollTo((max * scrollTo.coerceAtMost(1f)).toInt())
                     }
                 }
-                SettingsScreen(state, NO_ACTIONS, scroll)
+                SettingsScreen(state, NO_ACTIONS, previewHomeFlavor(scenario), scroll)
             }
         }
     }
 
     private fun scenarioState(scenario: String, restrictedHelp: Boolean, canPin: Boolean, style: WidgetStyle): SettingsState {
-        val update = UpdateStatus.Available("0.2.0", "https://example.invalid/notes", "https://example.invalid/app.apk", "tideline-0.2.0.apk", null)
-        val download = when (scenario) {
-            "preparing" -> DownloadUi.Preparing
-            "downloading" -> DownloadUi.Downloading(42)
-            "downloading-unknown" -> DownloadUi.Downloading(-1)
-            "verifying" -> DownloadUi.Verifying
-            "ready" -> DownloadUi.Ready(needsInstallPermission = false)
-            "ready-needs-permission" -> DownloadUi.Ready(needsInstallPermission = true)
-            "failed" -> DownloadUi.Failed("The download did not finish. The release page is open in your browser.")
-            else -> DownloadUi.None
-        }
-        val updateScenarios = setOf("update-available", "preparing", "downloading", "downloading-unknown", "verifying", "ready", "ready-needs-permission", "failed")
-        val check = when (scenario) {
-            "check-checking" -> CheckUi.CHECKING
-            "check-up-to-date" -> CheckUi.UP_TO_DATE
-            "check-failed" -> CheckUi.FAILED
-            else -> CheckUi.IDLE
-        }
         val access = scenario != "setup-needed"
         val lyricsOn = scenario != "playing-no-lyrics"
         val anyPlayer = scenario.endsWith("-any")
@@ -111,7 +89,6 @@ class HomePreviewActivity : ComponentActivity() {
             style = style,
             showRestrictedHelp = restrictedHelp,
             canPinWidget = canPin,
-            updates = UpdateUiState("0.1.0", autoCheck = true, check = check, available = update.takeIf { scenario in updateScenarios }, download = download),
             hero = HeroState(
                 track = track, art = art.asImageBitmap(), backdrop = blurred(art).asImageBitmap(), hasLyrics = lyricsOn,
                 lyric = { if (lyricsOn) lyric else null }, progress = { 0.38f },
@@ -158,8 +135,7 @@ class HomePreviewActivity : ComponentActivity() {
     private companion object {
         val NO_ACTIONS = SettingsActions(
             onOpenAccess = {}, onOpenAppInfo = {}, onOpenBattery = {}, onAnyPlayer = {}, onLyrics = {}, onFloating = {},
-            onStyle = {}, onAddWidget = {}, onOpenLyrics = {}, onAutoCheckUpdates = {}, onCheckUpdates = {},
-            onDownloadUpdate = {}, onInstallUpdate = {}, onOpenReleasePage = {}, onPlayPause = {}, onNext = {},
+            onStyle = {}, onAddWidget = {}, onOpenLyrics = {}, onPlayPause = {}, onNext = {},
             onPrevious = {}, onOpenSpotify = {},
         )
     }

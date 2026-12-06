@@ -31,7 +31,7 @@ import com.priyanshu.tideline.update.UpdateStatus
 
 /** A newer release: download, then install, with the release page always one tap away. */
 @Composable
-internal fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, actions: SettingsActions, dark: Boolean) {
+internal fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, actions: UpdateActions, dark: Boolean) {
     val ui = bannerUi(download)
     Column(
         Modifier.fillMaxWidth().clip(GroupShape).background(Glass.surface(dark)).padding(18.dp),
@@ -63,7 +63,7 @@ internal fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(
                 if (ui.install) "Install" else "Download",
-                if (ui.install) actions.onInstallUpdate else actions.onDownloadUpdate,
+                if (ui.install) actions.onInstall else actions.onDownload,
                 container = Glass.accent(dark), content = Glass.onAccent(dark),
                 modifier = Modifier.weight(1f), enabled = !ui.busy,
             )

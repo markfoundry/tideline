@@ -83,7 +83,8 @@ jobs:
         with:
           cache-provider: basic
 
-      # No keystore here, so the release APK is signed with the debug key, as a local build is.
-      - name: Unit tests and release APK
+      # Both flavours (direct and play). No keystore here, so the release APKs are signed with the debug key, as a
+      # local build is.
+      - name: Unit tests and release APKs
         working-directory: android
-        run: ./gradlew --console=plain testDebugUnitTest assembleRelease
+        run: ./gradlew --console=plain testDirectDebugUnitTest testPlayDebugUnitTest assembleRelease

@@ -37,7 +37,7 @@ The build number is `major * 10000 + minor * 100 + patch`, so it only goes up wh
 
 1. **version**: turns the tag into version, build number and prerelease flag, and stops on a bad tag.
 2. **macos** (`macos-26`, Xcode 26.5): runs `swift test`, builds Release ad-hoc signed like `scripts/install.sh`, checks the bundle (widget extension present, ad-hoc signature, version in both Info.plists), and packs it with `ditto -c -k --keepParent`. A plain `zip` would damage the bundle.
-3. **android** (`ubuntu-24.04`, JDK 17): decodes the release keystore from the secrets into the runner's temp folder, runs the unit tests and `assembleRelease` with the version, deletes the keystore, then checks the APK (version, signed, not with the debug key).
+3. **android** (`ubuntu-24.04`, JDK 17): decodes the release keystore from the secrets into the runner's temp folder, runs the unit tests and `assembleDirectRelease` with the version, deletes the keystore, then checks the APK (version, signed, not with the debug key).
 4. **publish**: writes `SHA256SUMS.txt`, creates the release as a draft with the three files, then publishes it, so nobody sees a release without its files. Only this job can write to the repository.
 
 If a release fails halfway, delete the draft or release (`gh release delete vX.Y.Z --repo markfoundry/tideline`) and run the failed workflow again from the Actions tab. If a published release is bad, delete it and its tag and cut a new version. Do not reuse a version number.
@@ -70,7 +70,7 @@ Android updates an installed app only when the new APK is signed with the same k
 - To rotate the key, create a new keystore with `keytool -genkeypair -keystore new.jks -alias tideline -keyalg RSA -keysize 4096 -validity 10000`, then replace the four secrets. Phones with the old key must uninstall once. Android 9 and later can follow a key rotation made with `apksigner rotate`, but Android 8 (the minimum here) cannot.
 - Print the fingerprint of the key in use with `keytool -list -v -keystore tideline-release.jks`, and compare it with `apksigner verify --print-certs` on a downloaded APK.
 
-To build a release-signed APK on your own machine, set these before `./gradlew assembleRelease` (and add `-PrequireReleaseSigning` to make a missing value an error instead of falling back to the debug key):
+To build a release-signed APK on your own machine, set these before `./gradlew assembleDirectRelease` (and add `-PrequireReleaseSigning` to make a missing value an error instead of falling back to the debug key):
 
 ```sh
 export TIDELINE_KEYSTORE_FILE=/path/to/tideline-release.jks

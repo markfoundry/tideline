@@ -12,7 +12,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -25,14 +24,14 @@ import com.priyanshu.tideline.media.NotificationAccess
 import com.priyanshu.tideline.media.PlayerControls
 import com.priyanshu.tideline.media.TrackerHolder
 import com.priyanshu.tideline.media.Transport
+import com.priyanshu.tideline.ui.HomeFlavor
 import com.priyanshu.tideline.ui.LyricsActivity
 import com.priyanshu.tideline.ui.SettingsActions
 import com.priyanshu.tideline.ui.SettingsScreen
 import com.priyanshu.tideline.ui.SettingsState
 import com.priyanshu.tideline.ui.TidelineTheme
-import com.priyanshu.tideline.ui.UpdateUiState
+import com.priyanshu.tideline.ui.createHomeFlavor
 import com.priyanshu.tideline.ui.rememberHeroState
-import com.priyanshu.tideline.update.UpdateViewModel
 import com.priyanshu.tideline.widget.TidelineWidget
 import com.priyanshu.tideline.widget.TidelineWidgetReceiver
 import androidx.lifecycle.lifecycleScope
@@ -52,19 +51,18 @@ class MainActivity : ComponentActivity() {
     private var floating by mutableStateOf(false)
     private var awaitingOverlayPermission = false
     private var style by mutableStateOf(WidgetStyle.CARD)
-    private var autoUpdates by mutableStateOf(true)
-    private val updates: UpdateViewModel by viewModels()
+    private lateinit var flavor: HomeFlavor
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         TidelineStore.init(this)
+        flavor = createHomeFlavor(this)
         anyPlayer = Prefs.anyPlayer(this)
         lyrics = Prefs.lyricsEnabled(this)
         floating = Prefs.floatingLyrics(this) && Settings.canDrawOverlays(this)
         style = Prefs.widgetStyle(this)
-        autoUpdates = Prefs.checkForUpdates(this)
-        updates.checkOnOpen()
+        flavor.onCreate()
         val actions = SettingsActions(
             onOpenAccess = { NotificationAccess.openSettings(this) },
             onOpenAppInfo = { startActivity(appInfoIntent()) },
@@ -87,14 +85,6 @@ class MainActivity : ComponentActivity() {
             },
             onAddWidget = ::pinWidget,
             onOpenLyrics = { startActivity(Intent(this, LyricsActivity::class.java)) },
-            onAutoCheckUpdates = { value ->
-                autoUpdates = value
-                Prefs.setCheckForUpdates(this, value)
-            },
-            onCheckUpdates = updates::checkNow,
-            onDownloadUpdate = updates::startDownload,
-            onInstallUpdate = updates::continueInstall,
-            onOpenReleasePage = updates::openReleasePage,
             onPlayPause = { lifecycleScope.launch { PlayerControls.togglePlayPause(applicationContext) } },
             onNext = { Transport.next(applicationContext) },
             onPrevious = { Transport.previous(applicationContext) },
@@ -120,13 +110,13 @@ class MainActivity : ComponentActivity() {
                         style = style,
                         showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported,
-                        updates = UpdateUiState(BuildConfig.VERSION_NAME, autoUpdates, updates.check, updates.available, updates.download),
                         hero = hero,
                         canOpenSpotify = canOpenSpotify,
                         widgetAdded = widgetAdded,
                         batteryUnrestricted = batteryUnrestricted,
                     ),
                     actions,
+                    flavor,
                 )
             }
         }
@@ -134,7 +124,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        updates.onScreenChanged(true)
+        flavor.onScreenChanged(true)
         ticker = lifecycleScope.launch {
             while (true) {
                 now.longValue = System.currentTimeMillis()
@@ -145,7 +135,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         ticker?.cancel()
-        updates.onScreenChanged(false)
+        flavor.onScreenChanged(false)
         super.onStop()
     }
 

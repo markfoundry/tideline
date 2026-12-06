@@ -14,7 +14,7 @@ The Android version of Tideline: a Spotify home-screen widget with track info, c
 - **Tap the widget** to open Spotify (or whichever player it is showing).
 - **Floating lyrics** (optional): one lyric line that floats over other apps while a song plays, so lyrics stay in view when you use something else. Drag it anywhere, tap the cross to close it. It appears only while a song plays and has synced lyrics, and hides when paused, when the screen is off, or when lyrics are off.
 - **Lyrics screen**: open it from the app. Lyrics glide so the current line stays near the top, tap a line to jump to it, drag the bar to seek.
-- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), **Floating lyrics** switch, battery hint, add-widget button, **Check for updates** with its daily-check switch, and the version number.
+- **Settings** (the app icon): widget style, notification access status, "any player" switch (Spotify only by default), **Show lyrics** switch (off: nothing is fetched and the cover art fills the widget), **Floating lyrics** switch, battery hint, add-widget button, **Check for updates** with its daily-check switch (direct build only), and the version number.
 
 ## Install
 
@@ -51,7 +51,7 @@ Then on the phone, once:
 - `ArtProcessor` prepares a sharp cover and a pre-blurred backdrop, because widgets cannot blur and have a hard bitmap memory cap.
 - `FloatingLyrics` adds a small window of type `TYPE_APPLICATION_OVERLAY` (the `SYSTEM_ALERT_WINDOW` permission) holding a Compose pill. It has its own 100 ms clock so the line stays in step, and the tracker asks it to show or hide whenever playback, lyrics, the screen or the setting change.
 - The widget (Jetpack Glance) redraws on each lyric line and every few seconds for the progress bar, only while playing and the screen is on. Play/pause flips the stored state first and redraws, then tells Spotify, so the button changes at once.
-- The update check (`update/`) asks GitHub's `releases/latest` (no token, ETag cached) on **Check for updates** and at most once a day when the app opens. It offers the `Tideline-*.apk` of a newer release that is not a prerelease. **Download** uses DownloadManager into the app's own Download folder, checks the file against the release's `SHA256SUMS.txt` when there is one, and opens the system installer through a FileProvider (Android asks once to allow installs from Tideline). If anything is missing it opens the release page in the browser instead.
+- The update check (`update/`, direct build only: the Play build has none) asks GitHub's `releases/latest` (no token, ETag cached) on **Check for updates** and at most once a day when the app opens. It offers the `Tideline-*.apk` of a newer release that is not a prerelease. **Download** uses DownloadManager into the app's own Download folder, checks the file against the release's `SHA256SUMS.txt` when there is one, and opens the system installer through a FileProvider (Android asks once to allow installs from Tideline). If anything is missing it opens the release page in the browser instead.
 - Lyric timing is the same as the Mac app: lines show 250 ms early (a late line reads as lag, an early one does not).
 
 ## Limits
@@ -67,9 +67,10 @@ Then on the phone, once:
 ```bash
 cd android
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-./gradlew assembleDebug testDebugUnitTest lintDebug
+./gradlew assembleDebug testDirectDebugUnitTest testPlayDebugUnitTest lintDirectDebug lintPlayDebug
 ```
 
+- Two flavours. `direct` is the GitHub release and sideload build, with the in-app updater and the `REQUEST_INSTALL_PACKAGES` permission. `play` is the Google Play build: no updater, no install permission, an About group instead of the Updates group. Their code lives in `app/src/direct` and `app/src/play`, behind `HomeFlavor` (`ui/HomeFlavor.kt`); everything else is shared. `assembleDirectRelease` builds the APK the release workflow publishes (`app/build/outputs/apk/direct/release/app-direct-release.apk`), `bundlePlayRelease` builds the Play bundle. See [`docs/play/RELEASING.md`](../docs/play/RELEASING.md).
 - Version and signing come from the build: `-PversionName=1.2.3 -PversionCode=10203` set the version, and the `TIDELINE_KEYSTORE_FILE`, `TIDELINE_KEYSTORE_PASSWORD`, `TIDELINE_KEY_ALIAS` and `TIDELINE_KEY_PASSWORD` environment variables (or `-P` properties) switch the release build to a release key. Without them it is version 0.1.0 signed with the debug key. GitHub Actions does this for releases: see [`docs/RELEASING.md`](../docs/RELEASING.md).
 - `core/` is plain Kotlin (models, LRC parser, lyric timeline, JSON) with JVM tests. Everything else depends on it.
 - The debug build has `FakePlayerActivity`, which publishes a fake media session so you can see the widget with no Spotify:

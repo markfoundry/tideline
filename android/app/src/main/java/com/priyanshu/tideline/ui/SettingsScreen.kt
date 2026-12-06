@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,18 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.priyanshu.tideline.R
 import com.priyanshu.tideline.WidgetStyle
-import com.priyanshu.tideline.update.CheckUi
-import com.priyanshu.tideline.update.DownloadUi
-import com.priyanshu.tideline.update.UpdateStatus
-
-/** What the update rows and banner show. */
-class UpdateUiState(
-    val versionName: String,
-    val autoCheck: Boolean,
-    val check: CheckUi,
-    val available: UpdateStatus.Available?,
-    val download: DownloadUi,
-)
 
 class SettingsState(
     val accessGranted: Boolean,
@@ -64,7 +51,6 @@ class SettingsState(
     /** Android 13+ blocks notification access for sideloaded apps until "Allow restricted settings" is ticked. */
     val showRestrictedHelp: Boolean,
     val canPinWidget: Boolean,
-    val updates: UpdateUiState,
     val hero: HeroState,
     /** Spotify is installed, so the idle card can offer to open it. */
     val canOpenSpotify: Boolean,
@@ -84,20 +70,15 @@ class SettingsActions(
     val onStyle: (WidgetStyle) -> Unit,
     val onAddWidget: () -> Unit,
     val onOpenLyrics: () -> Unit,
-    val onAutoCheckUpdates: (Boolean) -> Unit,
-    val onCheckUpdates: () -> Unit,
-    val onDownloadUpdate: () -> Unit,
-    val onInstallUpdate: () -> Unit,
-    val onOpenReleasePage: () -> Unit,
     val onPlayPause: () -> Unit,
     val onNext: () -> Unit,
     val onPrevious: () -> Unit,
     val onOpenSpotify: () -> Unit,
 )
 
-/** Home: the update banner, what is playing, setup still to do, then four groups of settings. */
+/** Home: the flavour's banner, what is playing, setup still to do, then the settings groups and the flavour's last group. */
 @Composable
-fun SettingsScreen(state: SettingsState, actions: SettingsActions, scroll: ScrollState = rememberScrollState()) {
+fun SettingsScreen(state: SettingsState, actions: SettingsActions, flavor: HomeFlavor, scroll: ScrollState = rememberScrollState()) {
     val dark = isSystemInDarkTheme()
     Box(Modifier.fillMaxSize().background(Glass.base(dark))) {
         DuskGlow(dark)
@@ -109,13 +90,13 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, scroll: Scrol
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Header(dark)
-            state.updates.available?.let { UpdateBanner(it, state.updates.download, actions, dark) }
+            flavor.Banner(dark)
             NowPlayingCard(heroMode(state.accessGranted, state.hero.track, state.anyPlayer), state.hero, state.canOpenSpotify, actions)
             SetupChecklist(state, actions, dark)
             LyricsGroup(state, actions, dark)
             WidgetGroup(state, actions, dark)
             PlayerGroup(state, actions, dark)
-            UpdatesGroup(state.updates, actions, dark)
+            flavor.LastGroup(dark)
         }
     }
 }
@@ -193,23 +174,4 @@ private fun PlayerGroup(state: SettingsState, actions: SettingsActions, dark: Bo
         if (state.batteryUnrestricted) "On. Battery is set to Unrestricted." else "Widget freezing? Set battery to Unrestricted.",
         dark, actions.onOpenBattery,
     )
-}
-
-@Composable
-private fun UpdatesGroup(updates: UpdateUiState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Updates", dark) {
-    SwitchRow("Check automatically", "Once a day. You approve every install.", updates.autoCheck, actions.onAutoCheckUpdates, dark)
-    RowDivider(dark)
-    val checking = updates.check == CheckUi.CHECKING
-    ActionRow(
-        "Check for updates", checkMessage(updates.check) ?: "Look for a newer release on GitHub.", dark,
-        actions.onCheckUpdates, enabled = !checking,
-        trailing = {
-            if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = Glass.accent(dark), strokeWidth = 2.dp)
-            else Chevron(dark)
-        },
-    )
-    RowDivider(dark)
-    ActionRow("Version", null, dark, onClick = null, trailing = {
-        Text(updates.versionName, color = Glass.fg2(dark), fontSize = 15.sp)
-    })
 }

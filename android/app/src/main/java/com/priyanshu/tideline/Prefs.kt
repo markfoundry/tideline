@@ -16,9 +16,9 @@ object Prefs {
     private const val FLOATING = "floatingLyrics"
     private const val OVERLAY_X = "overlayX"
     private const val OVERLAY_Y = "overlayY"
-    private const val UPDATE_CHECK = "checkForUpdates"
 
-    private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    /** The one preferences file. The direct flavour keeps its update switch in it too. */
+    internal fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Spotify only by default, like the macOS app. On, any media session (YouTube Music, a browser, ...) is used. */
     fun anyPlayer(context: Context): Boolean = prefs(context).getBoolean(ANY_PLAYER, false)
@@ -55,13 +55,6 @@ object Prefs {
 
     fun setWidgetStyle(context: Context, style: WidgetStyle) {
         prefs(context).edit().putString(STYLE, style.name).apply()
-    }
-
-    /** Look for a newer release at most once a day when the app opens. On by default. */
-    fun checkForUpdates(context: Context): Boolean = prefs(context).getBoolean(UPDATE_CHECK, true)
-
-    fun setCheckForUpdates(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean(UPDATE_CHECK, value).apply()
     }
 
     fun setAnyPlayer(context: Context, value: Boolean) {

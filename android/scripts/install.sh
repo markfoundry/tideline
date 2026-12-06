@@ -6,9 +6,9 @@ cd "$(dirname "$0")/.."
 
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"
-APK=app/build/outputs/apk/release/app-release.apk
+APK=app/build/outputs/apk/direct/release/app-direct-release.apk
 
-./gradlew assembleRelease --console=plain
+./gradlew assembleDirectRelease --console=plain
 echo "Built $(pwd)/$APK"
 
 devices=$("$ADB" devices | awk 'NR>1 && $2=="device" {print $1}')

@@ -37,6 +37,14 @@ android {
         versionName = appVersionName
     }
 
+    // direct: the GitHub release APK and sideloading, with the in-app updater. play: the Google Play build, which
+    // must not update itself or ask to install packages (Play does the updating). Both keep one application id.
+    flavorDimensions += "channel"
+    productFlavors {
+        create("direct") { dimension = "channel" }
+        create("play") { dimension = "channel" }
+    }
+
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {

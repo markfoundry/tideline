@@ -16,7 +16,6 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.priyanshu.tideline.BuildConfig
-import com.priyanshu.tideline.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,7 +64,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
 
     /** At most once a day, and only with the switch on. Shows an update found earlier, and stays quiet otherwise. */
     fun checkOnOpen() {
-        if (!Prefs.checkForUpdates(context)) return
+        if (!UpdatePrefs.checkForUpdates(context)) return
         viewModelScope.launch {
             (checker.cachedStatus() as? UpdateStatus.Available)?.let { available = it }
             val result = withContext(Dispatchers.IO) { runCatching { checker.checkIfDue(enabled = true) }.getOrNull() }
