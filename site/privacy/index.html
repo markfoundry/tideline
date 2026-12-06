@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy: Tideline</title>
+<meta name="description" content="What Tideline reads, what leaves your phone, what stays on it, and how to remove it.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eaf1ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0a24" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://markfoundry.github.io/tideline/privacy/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="policy.css">
+</head>
+<body class="policy-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="../"><img class="mark" src="../favicon.svg" width="32" height="32" alt=""><span translate="no">Tideline</span></a>
+    <nav class="nav-links" aria-label="Main"><a class="nl" href="../">Back to the site</a></nav>
+  </div>
+</header>
+<main id="main">
+<div class="wrap">
+<article class="doc">
+<h1>Privacy policy</h1>
+<p><strong>Last updated:</strong> 6 December 2026<br />
+<strong>Applies to:</strong> Tideline for Android (package <code>com.markfoundry.tideline</code>), from Google Play. The build offered on GitHub is the same app plus an update check: it also asks GitHub (<code>api.github.com</code>) whether a newer version exists, at most once a day and when you ask, and downloads an update from GitHub when you choose to. The Google Play build has no such code.<br />
+<strong>Developer:</strong> Priyanshu Garg</p>
+<p>Tideline shows what is playing in your music app as a home-screen widget, a lyrics screen and an optional floating lyric line. It has no accounts, no ads and no analytics. This page says exactly what it reads, what leaves your phone, what stays on it, and how to remove it.</p>
+<h2 id="what-tideline-reads">What Tideline reads</h2>
+<p>Tideline reads the media session of your music player. Android only shares media sessions with apps that have <strong>notification access</strong>, which is why Tideline asks for it. From the media session it reads:</p>
+<ul>
+<li>the song title, artist, album and length,</li>
+<li>whether the song is playing or paused, and where it is in the song,</li>
+<li>the cover art the player supplies (an image, or the web address of an image),</li>
+<li>the name of the player app,</li>
+<li>the identifier the player gives the song (for example Spotify's track id). It is used on the phone to remember which lyrics belong to which song, and is never sent anywhere.</li>
+</ul>
+<p>Tideline also sends play, pause, next, previous and seek commands to the player when you tap the widget or the lyrics screen.</p>
+<p>Tideline does <strong>not</strong> read, keep or send the content of your other notifications. The notification access it holds is used only to reach the media session. By default only Spotify is followed. If you turn on <strong>Any player</strong> in the settings, other apps that show media controls (a video app or a browser, for example) are followed too, and what they report is treated in the same way as described here.</p>
+<h2 id="what-leaves-your-phone">What leaves your phone</h2>
+<p>Tideline makes these network requests, all over HTTPS:</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>When</th>
+<th>What is sent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LRCLIB (<code>lrclib.net</code>), a free public lyrics service run by someone else</td>
+<td>A new song starts and <strong>Show lyrics</strong> is on</td>
+<td>The song title, artist, album and length in seconds, as query parameters. If that finds nothing, a second request with the title and artist.</td>
+</tr>
+<tr>
+<td>The server a cover image comes from</td>
+<td>A new song starts and the player supplies a web address for the cover instead of the image itself. This does not depend on <strong>Show lyrics</strong>.</td>
+<td>A plain request for that image</td>
+</tr>
+</tbody>
+</table>
+<p>Every request carries an app name and version in the User-Agent header (<code>Tideline/&lt;version&gt; (https://github.com/markfoundry/tideline)</code>), as LRCLIB asks, and, as for any internet request, the server can see your IP address. Tideline sends no account, device identifier, advertising identifier, location or contact detail, because it has none of them. Advertisements in Spotify are skipped and are not looked up.</p>
+<p>Lyrics are looked up for the song you are listening to, so the title, artist and album of what you listen to reach LRCLIB. You can stop this at any time with <strong>Show lyrics</strong> off: nothing is then sent to LRCLIB. What LRCLIB does with the requests it receives is governed by LRCLIB, not by Tideline. LRCLIB is an independent service, found at <a href="https://lrclib.net">https://lrclib.net</a>.</p>
+<p>Nothing is sent to the developer. Tideline has no server of its own.</p>
+<h2 id="what-is-stored-on-your-phone">What is stored on your phone</h2>
+<p>Everything below is in Tideline's private storage. Tideline tells Android to leave all of it out of cloud backups and out of phone-to-phone transfers, so it is not copied to a backup or to a new phone.</p>
+<ul>
+<li>The song that is playing now: title, artist, album, length, position, player name, plus the cover image and a blurred copy of it, so the widget can draw them. This is removed when the player stops or when notification access is taken away.</li>
+<li>The lyrics of the current song, and a cache of lyrics already looked up (so a song is not looked up twice). The cache can be cleared in Android settings.</li>
+<li>Your settings: widget style, Show lyrics, Any player, Floating lyrics and where you dragged the floating line.</li>
+</ul>
+<h2 id="what-tideline-does-not-do">What Tideline does not do</h2>
+<ul>
+<li>No account, sign-in or profile.</li>
+<li>No analytics, crash-reporting or advertising software, and no advertising identifier.</li>
+<li>No sale of data, and no sharing of data except the lyrics lookups described above. The cover download sends no song details, only the request for the image.</li>
+<li>It does not read your screen, other apps, your messages, contacts, location, photos or files.</li>
+</ul>
+<h2 id="permissions">Permissions</h2>
+<ul>
+<li><strong>Notification access:</strong> to read the media session, as above. You switch it on in Android settings after Tideline explains it, and can switch it off there at any time. Without it Tideline shows nothing playing.</li>
+<li><strong>Display over other apps:</strong> only for the optional floating lyric line. It draws that one line and does not read or record what is on the screen. Off by default.</li>
+<li><strong>Internet:</strong> for the requests in the table above.</li>
+</ul>
+<h2 id="your-choices-and-deleting-your-data">Your choices and deleting your data</h2>
+<ul>
+<li>Turn off <strong>Show lyrics</strong> to stop all lyrics lookups. A cover that the player supplies as a web address is still downloaded; players that hand over the image itself cause no download. Turn off <strong>Floating lyrics</strong> or remove the permission in Android settings to stop the floating line. Take back notification access in Android settings to stop Tideline seeing what plays.</li>
+<li>Everything Tideline stores is on your phone. To delete it, open Android Settings, Apps, Tideline, Storage, and choose <strong>Clear data</strong> (or uninstall Tideline). Tideline holds no data about you anywhere else, so there is nothing for the developer to delete.</li>
+<li>To ask LRCLIB about requests it has received, contact LRCLIB through <a href="https://lrclib.net">https://lrclib.net</a>.</li>
+</ul>
+<h2 id="children">Children</h2>
+<p>Tideline is not aimed at children.</p>
+<h2 id="changes">Changes</h2>
+<p>If this policy changes, the new version is published at this address with a new date.</p>
+<h2 id="contact">Contact</h2>
+<p>Questions or requests: open an issue at <a href="https://github.com/markfoundry/tideline/issues">https://github.com/markfoundry/tideline/issues</a>.</p>
+<hr />
+<p>Tideline is an independent project and is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.</p>
+</article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <div>
+      <p class="foot-line"><strong>Source available. Not in an app store.</strong></p>
+      <p>Tideline is an independent project and is not affiliated with or endorsed by Spotify.</p>
+    </div>
+    <p class="foot-links"><a href="https://github.com/markfoundry/tideline">Source on GitHub</a> <a href="https://github.com/markfoundry/tideline/issues">Issues</a> <a href="../">Home</a></p>
+  </div>
+</footer>
+</body>
+</html>
