@@ -4,8 +4,10 @@
   const REPO = "markfoundry/tideline";
   const RELEASES = `https://github.com/${REPO}/releases`;
   const root = document.documentElement;
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   // Release links: the buttons start on the releases page and are upgraded to the real files.
+  // This is the page's only network request (a read of the latest release). Without it the buttons keep the releases link.
   const CACHE_KEY = "tideline-latest-release";
 
   async function latestRelease() {
@@ -35,63 +37,81 @@
     return data;
   }
 
+  const size = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
+  const text = (sel, value) => $$(sel).forEach((el) => { el.textContent = value; });
+
   function showRelease(data) {
     if (data.none) {
       root.dataset.state = "none";
-      document.querySelectorAll("[data-dl]").forEach((a) => { a.href = RELEASES; });
+      $$("[data-dl]").forEach((a) => { a.href = RELEASES; });
       return;
     }
     const pick = (re) => data.assets.find((a) => re.test(a.name));
     const files = { mac: pick(/^Tideline-macOS-.*\.zip$/), android: pick(/^Tideline-.*\.apk$/) };
-    document.querySelectorAll("[data-dl]").forEach((a) => {
+    $$("[data-dl]").forEach((a) => {
       const file = files[a.dataset.dl];
       a.href = file ? file.url : data.page;
     });
+    Object.entries(files).forEach(([k, f]) => { if (f) text(`[data-size="${k}"]`, size(f.size)); });
     const version = String(data.tag || "").replace(/^v/, "");
     if (version) {
       const when = data.published
-        ? new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(data.published))
+        ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(data.published))
         : "";
-      document.querySelectorAll("[data-release]").forEach((el) => {
-        el.textContent = `Version ${version}${when ? `, ${when}` : ""}.`;
-      });
-      document.querySelectorAll("[data-release-note]").forEach((el) => {
-        el.textContent = `The latest is ${version}.`;
-      });
+      text("[data-release]", `Version ${version}${when ? `, ${when}` : ""}.`);
+      text("[data-release-note]", `The latest is ${version}.`);
+      text("[data-version]", version);
+      if (when) text("[data-date]", when);
     }
   }
 
   latestRelease().then(showRelease).catch(() => { /* keep the releases page links */ });
 
   // The macOS | Android switch. head-init.js already picked the tab before first paint.
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const tabs = $$('[role="tab"]');
 
-  function selectTab(id, { focus = false, remember = false } = {}) {
-    if (!tabs.some((t) => t.id === id)) return;
-    root.dataset.tab = id;
+  function selectTab(name, focus = false) {
+    const next = tabs.find((t) => t.dataset.tab === name);
+    if (!next) return;
+    root.dataset.tab = name;
     tabs.forEach((t) => {
-      const on = t.id === id;
+      const on = t === next;
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on ? 0 : -1;
-      if (on && focus) t.focus();
     });
-    if (remember) history.replaceState(null, "", `#${id}`);
+    if (focus) next.focus();
+    updateDock();
+  }
+
+  // The bottom bar on phones offers the download for what is on screen: the Android section, the Mac sections, or else the chosen install tab.
+  const onScreen = new Map();
+  function updateDock() {
+    const mac = onScreen.get("top") || onScreen.get("preview") || onScreen.get("about");
+    root.dataset.dock = onScreen.get("android") ? "android" : mac ? "mac" : root.dataset.tab || "mac";
+  }
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => onScreen.set(e.target.id, e.isIntersecting));
+      updateDock();
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    $$("#top, #preview, #about, #android").forEach((s) => io.observe(s));
   }
 
   tabs.forEach((t, i) => {
-    t.addEventListener("click", () => selectTab(t.id, { remember: true }));
+    t.addEventListener("click", () => selectTab(t.dataset.tab));
     t.addEventListener("keydown", (e) => {
       const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
       if (to === undefined) return;
       e.preventDefault();
-      selectTab(tabs[(to + tabs.length) % tabs.length].id, { focus: true, remember: true });
+      selectTab(tabs[(to + tabs.length) % tabs.length].dataset.tab, true);
     });
   });
+  $$("[data-goto]").forEach((a) => a.addEventListener("click", () => selectTab(a.dataset.goto)));
   window.addEventListener("hashchange", () => selectTab(location.hash.slice(1)));
   selectTab(root.dataset.tab || "mac");
 
   // Copy buttons for the paste-in-Terminal blocks.
-  document.querySelectorAll("[data-copy]").forEach((btn) => {
+  $$("[data-copy]").forEach((btn) => {
     const source = document.getElementById(btn.dataset.copy);
     btn.addEventListener("click", async () => {
       try {
@@ -114,7 +134,7 @@
   const demo = document.querySelector("[data-demo]");
   if (!demo) return;
 
-  const lines = [...demo.querySelectorAll(".line")];
+  const lines = $$(".line", demo);
   const times = lines.map((l) => Number(l.dataset.t));
   const total = Number(demo.dataset.total);
   const end = Number(demo.dataset.end);
