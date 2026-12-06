@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 /**
  * Debug only. Draws the widget at the sizes a Galaxy S24 reports, scaled down the way One UI does it, so the
  * layouts can be checked on an emulator. Run the fake player first (it fills the store), then:
- *   adb shell am start -f 0x10008000 -n com.priyanshu.tideline/.debug.WidgetPreviewActivity [--ef ratio 1.0]
+ *   adb shell am start -f 0x10008000 -n com.markfoundry.tideline/com.priyanshu.tideline.debug.WidgetPreviewActivity [--ef ratio 1.0]
  * Optional: --es style CARD|ART|CLEAN, --es sizes 2x2,4x2,4x4 (default: all).
  */
 class WidgetPreviewActivity : ComponentActivity() {

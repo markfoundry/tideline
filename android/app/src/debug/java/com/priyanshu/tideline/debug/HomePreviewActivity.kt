@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Debug only. The real home screen with made-up state, one scenario per launch, for screenshots:
- *   adb shell am start -n com.priyanshu.tideline/.debug.HomePreviewActivity --es scenario playing [--ef scroll 1.0]
+ *   adb shell am start -n com.markfoundry.tideline/com.priyanshu.tideline.debug.HomePreviewActivity --es scenario playing [--ef scroll 1.0]
  * Scenarios: setup-needed, setup-partial, idle, idle-any, playing, paused, playing-no-lyrics, playing-any,
  * playing-long, playing-pale, floating-on, update-available, preparing, downloading, downloading-unknown, verifying,
  * ready, ready-needs-permission, failed, check-checking, check-up-to-date, check-failed.

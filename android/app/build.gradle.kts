@@ -30,7 +30,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.priyanshu.tideline"
+        applicationId = "com.markfoundry.tideline"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode

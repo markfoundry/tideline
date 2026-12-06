@@ -29,12 +29,12 @@ import com.priyanshu.tideline.widget.TidelineWidgetReceiver
  * Debug-only stand-in for Spotify: publishes a media session with invented metadata and lyrics, so the
  * tracker, widget and lyrics screen can be tested on an emulator that has no Spotify.
  *
- *   adb shell am start -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode lyrics
- *   adb shell am start -n com.priyanshu.tideline/.debug.FakePlayerActivity --es mode nolyrics
+ *   adb shell am start -n com.markfoundry.tideline/com.priyanshu.tideline.debug.FakePlayerActivity --es mode lyrics
+ *   adb shell am start -n com.markfoundry.tideline/com.priyanshu.tideline.debug.FakePlayerActivity --es mode nolyrics
  * Optional: --es art pale (a light cover), --es title "..." and --es artist "..." (long names).
  *
  * Once it runs, drive it like a player would (the session gets no media-button routing on an emulator):
- *   adb shell am broadcast -a com.priyanshu.tideline.FAKE --es act toggle   (or play, pause, next)
+ *   adb shell am broadcast -a com.markfoundry.tideline.FAKE --es act toggle   (or play, pause, next)
  */
 class FakePlayerActivity : Activity() {
     private lateinit var session: MediaSession
@@ -76,7 +76,7 @@ class FakePlayerActivity : Activity() {
             isActive = true
         }
         publishState()
-        registerReceiver(driver, IntentFilter("com.priyanshu.tideline.FAKE"), RECEIVER_EXPORTED)
+        registerReceiver(driver, IntentFilter("com.markfoundry.tideline.FAKE"), RECEIVER_EXPORTED)
         if (intent.hasExtra("lyrics")) {
             Prefs.setLyricsEnabled(this, intent.getBooleanExtra("lyrics", true))
             com.priyanshu.tideline.media.TrackerHolder.tracker?.onLyricsSettingChanged()

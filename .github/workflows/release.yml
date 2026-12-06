@@ -162,7 +162,7 @@ jobs:
           badging=$("$tools/aapt2" dump badging "$apk" | sed -n 1p)
           echo "$badging"
           case "$badging" in
-            *"name='com.priyanshu.tideline' versionCode='$BUILD' versionName='$VERSION'"*) ;;
+            *"name='com.markfoundry.tideline' versionCode='$BUILD' versionName='$VERSION'"*) ;;
             *) echo "::error::the APK does not have the expected version"; exit 1 ;;
           esac
           "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
