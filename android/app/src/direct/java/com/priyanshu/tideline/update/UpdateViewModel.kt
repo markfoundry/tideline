@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -19,7 +20,6 @@ import com.priyanshu.tideline.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -41,8 +41,10 @@ sealed interface DownloadUi {
 
 /**
  * Checks GitHub for a newer release and, on request, downloads the APK with DownloadManager, checks it against the
- * release's SHA256SUMS.txt when there is one, and hands it to the system installer. Whatever goes wrong, the release
- * page opens in the browser instead. It lives in a ViewModel so a screen rotation does not cancel a download.
+ * release's SHA256SUMS.txt and hands it to the system installer. The check is mandatory ([UpdateVerifier]): without
+ * a hash to compare with, nothing is installed. A download that fails, stalls or takes too long is cancelled and
+ * its partial file removed ([ApkDownload]), and the release page opens in the browser instead. It lives in a
+ * ViewModel so a screen rotation does not cancel a download.
  */
 class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private val fetcher = GithubReleaseFetcher(BuildConfig.VERSION_NAME)
@@ -118,36 +120,40 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun downloadAndInstall(target: UpdateStatus.Available) {
-        val manager = context.getSystemService(DownloadManager::class.java)
-        var id = -1L
         try {
             download = DownloadUi.Preparing
-            val expected = target.checksumsUrl?.let { url ->
-                withContext(Dispatchers.IO) { runCatching { Sha256Sums.find(fetcher.fetchText(url), target.apkName) }.getOrNull() }
+            val expected = withContext(Dispatchers.IO) {
+                UpdateVerifier.expected(target.checksumsUrl, target.apkName, fetcher::fetchText)
             }
+            if (expected !is Checksum.Known) {
+                Log.e(TAG, "UpdateViewModel.downloadAndInstall: no checksum for ${target.apkName}, refusing to install")
+                download = DownloadUi.Failed((expected as Checksum.Unavailable).message)
+                return
+            }
+            val manager = context.getSystemService(DownloadManager::class.java)
             val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
             if (manager == null || dir == null) return fallBack(target, "This phone cannot download the update here.")
             dir.listFiles { file -> file.name.endsWith(".apk") }?.forEach { it.delete() }
             val file = File(dir, target.apkName)
 
-            val request = DownloadManager.Request(Uri.parse(target.apkUrl))
-                .setTitle("Tideline ${target.version}")
-                .setMimeType(APK_MIME)
-                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, target.apkName)
-            id = manager.enqueue(request)
             download = DownloadUi.Downloading(-1)
-            if (!waitFor(manager, id)) return fallBack(target, "The download did not finish.")
+            val outcome = ApkDownload(SystemDownloads(manager, target), file, SystemClock::elapsedRealtime)
+                .run { percent -> download = DownloadUi.Downloading(percent) }
+            when (outcome) {
+                DownloadOutcome.DONE -> Unit
+                DownloadOutcome.FAILED -> return fallBack(target, "The download did not finish.")
+                DownloadOutcome.STALLED -> return fallBack(target, "The download stopped making progress, so it was cancelled.")
+                DownloadOutcome.TIMED_OUT -> return fallBack(target, "The download took too long, so it was cancelled.")
+            }
 
             download = DownloadUi.Verifying
-            if (expected != null && !withContext(Dispatchers.IO) { Sha256Sums.hex(file) }.equals(expected, ignoreCase = true)) {
-                file.delete()
-                download = DownloadUi.Failed("The download did not match its checksum, so it was not installed.")
+            if (!withContext(Dispatchers.IO) { UpdateVerifier.accept(file, expected) }) {
+                download = DownloadUi.Failed(UpdateVerifier.MISMATCH)
                 return
             }
             verifiedApk = file
             if (onScreen) install(file, target) else download = DownloadUi.Ready(needsInstallPermission = false)
         } catch (e: CancellationException) {
-            if (id >= 0) manager?.remove(id)
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "UpdateViewModel.downloadAndInstall: ${e.message}")
@@ -155,35 +161,36 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Polls DownloadManager. True when the file is complete, false when it failed or stalled for a minute. */
-    private suspend fun waitFor(manager: DownloadManager, id: Long): Boolean {
-        var waiting = 0
-        while (true) {
-            val progress = withContext(Dispatchers.IO) { query(manager, id) } ?: return false
-            when (progress.status) {
-                DownloadManager.STATUS_SUCCESSFUL -> return true
-                DownloadManager.STATUS_FAILED -> return false
-                DownloadManager.STATUS_RUNNING -> {
-                    waiting = 0
-                    download = DownloadUi.Downloading(if (progress.total > 0) (progress.done * 100 / progress.total).toInt() else -1)
+    /** The real DownloadManager behind [DownloadQueue]. */
+    private inner class SystemDownloads(private val manager: DownloadManager, private val target: UpdateStatus.Available) : DownloadQueue {
+        override fun enqueue(): Long = manager.enqueue(
+            DownloadManager.Request(Uri.parse(target.apkUrl))
+                .setTitle("Tideline ${target.version}")
+                .setMimeType(APK_MIME)
+                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, target.apkName),
+        )
+
+        override suspend fun query(id: Long): DownloadProgress? = withContext(Dispatchers.IO) {
+            manager.query(DownloadManager.Query().setFilterById(id))?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                val state = when (cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
+                    DownloadManager.STATUS_SUCCESSFUL -> DownloadState.DONE
+                    DownloadManager.STATUS_FAILED -> DownloadState.FAILED
+                    DownloadManager.STATUS_RUNNING -> DownloadState.RUNNING
+                    else -> DownloadState.WAITING
                 }
-                else -> if (++waiting > STALL_POLLS) return false
+                DownloadProgress(
+                    state,
+                    cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
+                    cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)),
+                )
             }
-            delay(POLL_MS)
+        }
+
+        override fun remove(id: Long) {
+            manager.remove(id)
         }
     }
-
-    private class Progress(val status: Int, val done: Long, val total: Long)
-
-    private fun query(manager: DownloadManager, id: Long): Progress? =
-        manager.query(DownloadManager.Query().setFilterById(id))?.use { cursor ->
-            if (!cursor.moveToFirst()) return@use null
-            Progress(
-                cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
-                cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
-                cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)),
-            )
-        }
 
     private fun install(apk: File, target: UpdateStatus.Available) {
         if (!context.packageManager.canRequestPackageInstalls()) {
@@ -223,7 +230,5 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val TAG = "Tideline"
         const val APK_MIME = "application/vnd.android.package-archive"
-        const val POLL_MS = 400L
-        const val STALL_POLLS = 150
     }
 }
