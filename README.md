@@ -51,7 +51,7 @@ Get the latest build from the [Releases page](https://github.com/markfoundry/tid
 3. Releases are signed with a release key. A copy you built yourself is signed with your debug key, and Android will not update one over the other, so remove a self-built Tideline once before installing the download.
 4. **Installed an early version?** The Android app id changed from `com.priyanshu.tideline` to `com.markfoundry.tideline`, so Android treats the new app as a different app and will not update the old one in place. Uninstall the old Tideline once, then install the new one. There is no account: you only lose your widget placement and settings.
 
-**Updates**: both apps look for a newer release at most once a day (switch it off in settings) and have a **Check for updates** button. The Mac app opens the release page. The Android app downloads the APK, checks it against `SHA256SUMS.txt` and hands it to the Android installer, which still asks you. In-place updates work only between builds signed with the release key.
+**Updates**: both apps look for a newer release at most once a day (switch it off in settings) and have a **Check for updates** button. The Mac app opens the release page. The Android app from GitHub downloads the APK, checks it against `SHA256SUMS.txt` and hands it to the Android installer, which still asks you (the Google Play build has no updater: Play updates it). In-place updates work only between builds signed with the release key.
 
 ## Use it on macOS
 
