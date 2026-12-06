@@ -58,6 +58,8 @@ aapt2 dump badging Tideline-0.2.3-dryrun.apk | head -1      # versionCode and ve
 
 ## The Android release key
 
+This is the key for the GitHub APK (the `direct` flavour). The Google Play build (`play` flavour) has its own upload key and steps: see [`docs/play/RELEASING.md`](play/RELEASING.md). The Android application id is `com.markfoundry.tideline` in both.
+
 Android updates an installed app only when the new APK is signed with the same key. **If the key is lost, nobody can update in place any more**: everyone must uninstall Tideline and install it fresh.
 
 - The key and its passwords are in a folder outside any repository on the maintainer's Mac, with a `README.txt` that says the same. Keep a second, private copy (a password manager attachment or an encrypted drive). Never commit it. `*.jks`, `*.keystore`, `*.p12` and `*.env` are git-ignored.
