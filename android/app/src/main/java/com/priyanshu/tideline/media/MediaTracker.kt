@@ -25,6 +25,7 @@ import com.priyanshu.tideline.core.PlaybackState
 import com.priyanshu.tideline.data.ArtProcessor
 import com.priyanshu.tideline.data.LyricsRepository
 import com.priyanshu.tideline.data.TidelineStore
+import com.priyanshu.tideline.data.UserAgent
 import com.priyanshu.tideline.overlay.FloatingLyrics
 import com.priyanshu.tideline.widget.TidelineWidget
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
 import java.net.URL
 import android.media.session.PlaybackState as AndroidPlaybackState
 
@@ -330,7 +332,12 @@ class MediaTracker(context: Context) {
         return runCatching {
             val parsed = Uri.parse(uri)
             val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
-                URL(uri).openStream()
+                // A player-supplied address on a server we do not control: never wait on it for long.
+                (URL(uri).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = ART_TIMEOUT_MS
+                    readTimeout = ART_TIMEOUT_MS
+                    setRequestProperty("User-Agent", UserAgent.value)
+                }.inputStream
             } else {
                 app.contentResolver.openInputStream(parsed)
             }
@@ -382,6 +389,7 @@ class MediaTracker(context: Context) {
     private companion object {
         const val TAG = "Tideline"
         const val HOLD_TIMEOUT_MS = 500L
+        const val ART_TIMEOUT_MS = 10_000
         const val TRAILING_REFRESH_MS = 80L
         const val LEADING_GAP_MS = 100L
         const val CLEAR_DELAY_MS = 1500L

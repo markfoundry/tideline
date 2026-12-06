@@ -86,7 +86,8 @@ class LyricsRepository(context: Context) {
         val connection = URL("https://lrclib.net/api/$path?$qs").openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 10_000
-        connection.setRequestProperty("User-Agent", "Tideline/0.1")
+        connection.setRequestProperty("User-Agent", UserAgent.value)
+        connection.setRequestProperty("Accept", "application/json")
         return try {
             val status = connection.responseCode
             val body = if (status == 200) connection.inputStream.bufferedReader().use { it.readText() } else ""
