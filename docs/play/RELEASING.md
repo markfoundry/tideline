@@ -37,7 +37,9 @@ Print its fingerprint and write it next to the backup, so you can recognise it l
 keytool -list -v -keystore tideline-upload.jks | grep SHA256
 ```
 
-Then tell Gradle about it. Either copy `android/keystore.properties.example` to `android/keystore.properties` (git-ignored) and fill in the four values, or export `TIDELINE_KEYSTORE_FILE`, `TIDELINE_KEYSTORE_PASSWORD`, `TIDELINE_KEY_ALIAS` and `TIDELINE_KEY_PASSWORD`. A `-P` Gradle property of the same name wins over the environment, which wins over the file. A relative `TIDELINE_KEYSTORE_FILE` is relative to `android/`.
+Then tell Gradle about it, under the play build's own four names: `TIDELINE_PLAY_KEYSTORE_FILE`, `TIDELINE_PLAY_KEYSTORE_PASSWORD`, `TIDELINE_PLAY_KEY_ALIAS` and `TIDELINE_PLAY_KEY_PASSWORD`. Put them in `android/keystore.properties` (git-ignored; start from `android/keystore.properties.example`) or export them. A `-P` Gradle property of the same name wins over the environment, which wins over the file. A relative keystore path is relative to `android/`.
+
+The GitHub (direct) build reads a different set of names (`TIDELINE_KEYSTORE_FILE` and so on, without `PLAY_`), so the two keys cannot be mixed up: with only the GitHub key set, the play bundle is **not** signed with it (it falls back to the debug key and warns, or fails with `-PrequireReleaseSigning`), and the other way round. Every release build prints one line saying which key and alias signed it, for example `Signing: bundlePlayRelease with the Google Play upload key (alias 'upload', ...)`. Read that line before you upload.
 
 A release build without a key still succeeds, signed with the debug key, and prints a loud `WARNING ... signed with the DEBUG key` banner. Google Play rejects such a file. Add `-PrequireReleaseSigning` to make a missing key an error.
 

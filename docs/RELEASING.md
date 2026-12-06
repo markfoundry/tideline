@@ -93,6 +93,8 @@ export TIDELINE_KEY_ALIAS=tideline
 export TIDELINE_KEY_PASSWORD=...
 ```
 
+These four names are the direct build's only. The play build reads its upload key from `TIDELINE_PLAY_...` names and never from these, so exporting the GitHub key cannot sign a Play bundle by accident (and `android/keystore.properties` with only the upload key cannot sign the GitHub APK). The build prints which key and alias signed each release output.
+
 ## The Mac build
 
 It is ad-hoc signed, with no Apple account, exactly like `scripts/install.sh`. People who download it have to get past Gatekeeper once (see the README), and macOS may ask again for the Spotify Automation permission after an update, because that grant is tied to the signature. Signing and notarizing with a Developer ID would fix both, and would only need new secrets and a different `CODE_SIGN_IDENTITY` in the workflow.
