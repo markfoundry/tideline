@@ -15,14 +15,16 @@ import kotlinx.coroutines.launch
 class NowPlayingListener : NotificationListenerService() {
     override fun onListenerConnected() {
         Log.i(TAG, "NowPlayingListener.onListenerConnected: connected")
-        TrackerHolder.start(applicationContext)
+        // After a disconnect this makes a new tracker: the old one's session listener is dead (FollowLifecycle).
+        TrackerHolder.connected(applicationContext)
     }
 
     override fun onListenerDisconnected() {
         Log.i(TAG, "NowPlayingListener.onListenerDisconnected: disconnected")
         // Sessions stay readable while access is granted, so only stop following when it was taken away.
-        if (!NotificationAccess.isGranted(this)) {
-            TrackerHolder.stop()
+        val granted = NotificationAccess.isGranted(this)
+        TrackerHolder.disconnected(granted)
+        if (!granted) {
             TrackerHolder.forget(applicationContext)
             CoroutineScope(Dispatchers.Main).launch { runCatching { TidelineWidget.refresh(applicationContext) } }
         }

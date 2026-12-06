@@ -433,22 +433,31 @@ class MediaTracker(context: Context) {
     }
 }
 
-/** One tracker per process, started and stopped by the notification listener. */
+/** One tracker per process, started and stopped by the notification listener ([FollowLifecycle] holds the rules). */
 object TrackerHolder {
     @Volatile
-    var tracker: MediaTracker? = null
-        private set
+    private var app: Context? = null
+    private val lifecycle = FollowLifecycle(
+        create = { MediaTracker(checkNotNull(app)) },
+        start = { it.start() },
+        stop = { it.stop() },
+    )
 
-    @Synchronized
+    val tracker: MediaTracker? get() = lifecycle.current
+
+    /** The process started with access on (SelfHeal). */
     fun start(context: Context) {
-        if (tracker == null) tracker = MediaTracker(context).also { it.start() }
+        app = context.applicationContext
+        lifecycle.ensure()
     }
 
-    @Synchronized
-    fun stop() {
-        tracker?.stop()
-        tracker = null
+    /** The notification listener is bound: a new tracker when it is the first, or when a disconnect came before. */
+    fun connected(context: Context) {
+        app = context.applicationContext
+        lifecycle.connected()
     }
+
+    fun disconnected(accessGranted: Boolean) = lifecycle.disconnected(accessGranted)
 
     /**
      * Notification access is off: drop the last song, so the widget and home screen stop showing one we cannot follow.
