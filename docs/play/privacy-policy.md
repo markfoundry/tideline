@@ -1,10 +1,8 @@
-# Tideline privacy policy (draft)
+# Tideline privacy policy
 
-Draft for Google Play. Items in `[owner to confirm]` need the owner's answer before this is published. Publish it at a public web address that is not a PDF, and use that same address in Play Console and in the app (`privacy_policy_url` in `android/app/src/play/res/values/play_strings.xml`).
-
-**Last updated:** [date, owner to confirm]
+**Last updated:** 6 December 2026
 **Applies to:** Tideline for Android (package `com.markfoundry.tideline`), from Google Play. The build offered on GitHub is the same app plus an update check: it also asks GitHub (`api.github.com`) whether a newer version exists, at most once a day and when you ask, and downloads an update from GitHub when you choose to. The Google Play build has no such code.
-**Developer:** [developer name as it will appear on Google Play, owner to confirm]
+**Developer:** Priyanshu Garg
 
 Tideline shows what is playing in your music app as a home-screen widget, a lyrics screen and an optional floating lyric line. It has no accounts, no ads and no analytics. This page says exactly what it reads, what leaves your phone, what stays on it, and how to remove it.
 
@@ -33,7 +31,7 @@ Tideline makes these network requests, all over HTTPS:
 
 Every request carries an app name and version in the User-Agent header (`Tideline/<version> (https://github.com/markfoundry/tideline)`), as LRCLIB asks, and, as for any internet request, the server can see your IP address. Tideline sends no account, device identifier, advertising identifier, location or contact detail, because it has none of them. Advertisements in Spotify are skipped and are not looked up.
 
-Lyrics are looked up for the song you are listening to, so the title, artist and album of what you listen to reach LRCLIB. You can stop this at any time with **Show lyrics** off: nothing is then sent to LRCLIB. What LRCLIB does with the requests it receives is governed by LRCLIB, not by Tideline. [owner to confirm: link to LRCLIB's own privacy statement, if it has one]
+Lyrics are looked up for the song you are listening to, so the title, artist and album of what you listen to reach LRCLIB. You can stop this at any time with **Show lyrics** off: nothing is then sent to LRCLIB. What LRCLIB does with the requests it receives is governed by LRCLIB, not by Tideline. LRCLIB is an independent service, found at https://lrclib.net.
 
 Nothing is sent to the developer. Tideline has no server of its own.
 
@@ -62,11 +60,11 @@ Everything below is in Tideline's private storage. Tideline tells Android to lea
 
 - Turn off **Show lyrics** to stop all lyrics lookups. A cover that the player supplies as a web address is still downloaded; players that hand over the image itself cause no download. Turn off **Floating lyrics** or remove the permission in Android settings to stop the floating line. Take back notification access in Android settings to stop Tideline seeing what plays.
 - Everything Tideline stores is on your phone. To delete it, open Android Settings, Apps, Tideline, Storage, and choose **Clear data** (or uninstall Tideline). Tideline holds no data about you anywhere else, so there is nothing for the developer to delete.
-- To ask LRCLIB about requests it has received, contact LRCLIB. [owner to confirm: LRCLIB contact or policy link]
+- To ask LRCLIB about requests it has received, contact LRCLIB through https://lrclib.net.
 
 ## Children
 
-Tideline is not aimed at children. [owner to confirm: target audience answer in Play Console]
+Tideline is not aimed at children.
 
 ## Changes
 
@@ -74,7 +72,7 @@ If this policy changes, the new version is published at this address with a new 
 
 ## Contact
 
-Questions or requests: open an issue at https://github.com/markfoundry/tideline/issues, or write to [contact email].
+Questions or requests: open an issue at https://github.com/markfoundry/tideline/issues.
 
 ---
 
