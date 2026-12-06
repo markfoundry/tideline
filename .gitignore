@@ -18,3 +18,4 @@ captures/
 *.pfx
 *.pem
 *.env
+keystore.properties
