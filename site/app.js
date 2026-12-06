@@ -47,7 +47,7 @@
       return;
     }
     const pick = (re) => data.assets.find((a) => re.test(a.name));
-    const files = { mac: pick(/^Tideline-macOS-.*\.zip$/), android: pick(/^Tideline-.*\.apk$/) };
+    const files = { mac: pick(/^Tideline-macOS-.*\.zip$/), android: pick(/^Tideline(?:Android)?-.*\.apk$/) };
     $$("[data-dl]").forEach((a) => {
       const file = files[a.dataset.dl];
       a.href = file ? file.url : data.page;
