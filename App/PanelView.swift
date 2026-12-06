@@ -113,11 +113,12 @@ private struct LyricsArea: View {
     }
 
     private var mode: Mode {
-        if !model.lyricsEnabled { return .cover("Lyrics are off") }
-        guard let lyrics = model.lyrics else { return .cover("Looking for lyrics…") }
-        if lyrics.instrumental { return .cover("Instrumental") }
-        if lyrics.lines.isEmpty { return .cover("No lyrics for this track") }
-        return lyrics.synced ? .synced : .plain
+        let display = LyricsDisplay.resolve(enabled: model.lyricsEnabled, lyrics: model.lyrics, failed: model.lyricsFailed)
+        switch display {
+        case .synced: return .synced
+        case .plain: return .plain
+        default: return .cover(display.caption ?? "")
+        }
     }
 
     var body: some View {

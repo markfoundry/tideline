@@ -18,11 +18,11 @@ import android.os.SystemClock
 import android.util.Log
 import com.priyanshu.tideline.Prefs
 import com.priyanshu.tideline.core.LyricTimeline
-import com.priyanshu.tideline.core.LyricsFile
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlayerStates
 import com.priyanshu.tideline.core.PlaybackState
 import com.priyanshu.tideline.data.ArtProcessor
+import com.priyanshu.tideline.data.LyricsLoader
 import com.priyanshu.tideline.data.LyricsRepository
 import com.priyanshu.tideline.data.TidelineStore
 import com.priyanshu.tideline.data.UserAgent
@@ -52,6 +52,12 @@ class MediaTracker(context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lyricsRepository = LyricsRepository(app)
+    private val lyricsLoader = LyricsLoader(
+        scope, lyricsRepository::lyrics, isCurrent = { TidelineStore.nowPlaying?.trackId == it },
+    ) { file ->
+        TidelineStore.setLyrics(file)
+        publishWhenReady()
+    }
     private val overlay = FloatingLyrics(app)
 
     private var controllers: List<MediaController> = emptyList()
@@ -59,7 +65,6 @@ class MediaTracker(context: Context) {
     private var settleWork: List<Runnable> = emptyList()
     private var tickerJob: Job? = null
     private var artJob: Job? = null
-    private var lyricsJob: Job? = null
     private var lastPublish = 0L
     private var lastRefreshAt = 0L
     private var clearWork: Runnable? = null
@@ -200,6 +205,9 @@ class MediaTracker(context: Context) {
         // The widget's own play/pause flips the stored state first, so the player's confirmation is no "change" below.
         overlay.sync()
 
+        // Same track but no answer for it yet (the lookup failed and gave up, or this process just started): ask again.
+        if (sameTrack && Prefs.lyricsEnabled(app)) lyricsLoader.ensure(next, TidelineStore.lyrics)
+
         when {
             !sameTrack -> beginTrack(next, metadata)
             holding -> Unit
@@ -274,25 +282,20 @@ class MediaTracker(context: Context) {
         if (Prefs.lyricsEnabled(app) && track != null) {
             loadLyrics(track)
         } else {
-            lyricsJob?.cancel()
+            lyricsLoader.cancel()
             TidelineStore.setLyrics(null)
             updateWidget()
         }
     }
 
     private fun loadLyrics(track: NowPlaying) {
-        lyricsJob?.cancel()
         if (!Prefs.lyricsEnabled(app)) {
+            lyricsLoader.cancel()
             TidelineStore.setLyrics(null)
             publishWhenReady()
             return
         }
-        lyricsJob = scope.launch {
-            val file: LyricsFile = lyricsRepository.lyrics(track)
-            if (TidelineStore.nowPlaying?.trackId != track.trackId) return@launch
-            TidelineStore.setLyrics(file)
-            publishWhenReady()
-        }
+        lyricsLoader.load(track)
     }
 
     private fun loadArt(track: NowPlaying, metadata: MediaMetadata) {

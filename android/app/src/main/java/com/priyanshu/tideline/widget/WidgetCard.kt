@@ -31,7 +31,6 @@ import com.priyanshu.tideline.R
 import com.priyanshu.tideline.core.LyricsMode
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlaybackState
-import com.priyanshu.tideline.core.WidgetLyrics
 import com.priyanshu.tideline.ui.Glass
 import kotlin.math.min
 
@@ -50,7 +49,8 @@ private const val TINT_FLOOR = 0.3f
 internal fun CardContent(track: NowPlaying, data: WidgetData, visibleWidth: Float, visibleHeight: Float) {
     val playing = track.state == PlaybackState.PLAYING
     // While the lookup for a new track is out, keep the lyric layout (with an empty line) so it does not flip twice.
-    val lyricLines = data.lyricsMode == LyricsMode.SYNCED || data.lyricsMode == LyricsMode.PENDING
+    // A failed lookup keeps it too, with a line saying so, because it is being tried again.
+    val lyricLines = data.lyricsMode == LyricsMode.SYNCED || data.lyricsMode == LyricsMode.PENDING || data.lyricsMode == LyricsMode.FAILED
     val variant = cardVariant(visibleWidth, visibleHeight, lyricLines)
     if (variant == CardVariant.SMALL || variant == CardVariant.COVER) {
         CoverBackdrop(data.art, R.drawable.scrim_bottom, scrimLayers = coverScrimLayers(data.brightness))
@@ -142,7 +142,7 @@ private fun CardMedium(track: NowPlaying, data: WidgetData, playing: Boolean, vi
             Text(track.title, modifier = GlanceModifier.padding(end = dp(28f)), style = text(CardFg, 16f, FontWeight.Bold), maxLines = 1)
             Text(track.artist, modifier = GlanceModifier.padding(end = dp(28f)), style = text(CardFg2, 12.5f), maxLines = 1)
             Spacer(GlanceModifier.defaultWeight())
-            Text(WidgetLyrics.headline(data.lyrics).orEmpty(), style = text(CardFg, 14f, FontWeight.Bold), maxLines = 2)
+            Text(data.lyricLine.orEmpty(), style = text(CardFg, 14f, FontWeight.Bold), maxLines = 2)
             Spacer(GlanceModifier.defaultWeight())
             CardProgress(track, data.nowMs)
             Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -169,7 +169,9 @@ private fun CardTall(track: NowPlaying, data: WidgetData, playing: Boolean, visi
         Column(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
             val lyrics = data.lyrics
             val current = lyrics.current
-            if (current != null) {
+            if (data.lyricsMode == LyricsMode.FAILED) {
+                LyricRow(data.lyricLine.orEmpty(), NEXT_FADE[0])
+            } else if (current != null) {
                 if (room.previous && lyrics.previous != null) LyricRow(lyrics.previous, 0.45f)
                 Text(current, style = text(CardFg, 18f, FontWeight.Bold), maxLines = room.currentLines)
                 lyrics.next.take(room.next).forEachIndexed { i, line -> LyricRow(line, NEXT_FADE[i]) }
@@ -231,7 +233,7 @@ private fun CardSmall(track: NowPlaying, data: WidgetData, playing: Boolean) {
 /** About 4x1: cover card, title with the lyric line or the artist, controls, and the bar along the bottom. */
 @Composable
 private fun CardStrip(track: NowPlaying, data: WidgetData, playing: Boolean, visibleHeight: Float) {
-    val lyric = if (data.lyricsMode == LyricsMode.SYNCED) WidgetLyrics.headline(data.lyrics) else null
+    val lyric = data.lyricLine
     Column(GlanceModifier.fillMaxSize().padding(horizontal = dp(12f), vertical = dp(9f))) {
         Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
             ArtImage(data.art, (visibleHeight - 34f).coerceIn(40f, 60f), 12f)

@@ -1,4 +1,11 @@
 <resources>
     <string name="app_name">Tideline</string>
     <string name="widget_description">Now playing, controls and synced lyrics for Spotify.</string>
+
+    <!-- Lyrics states -->
+    <string name="lyrics_load_failed">Couldn\'t load lyrics</string>
+    <string name="lyrics_load_failed_retrying">Couldn\'t load lyrics. Trying again.</string>
+    <string name="lyrics_none_for_track">No synced lyrics for this track</string>
+    <string name="lyrics_loading">Looking for lyrics</string>
+    <string name="lyrics_off_hint">Lyrics are off. Turn them on in Tideline settings.</string>
 </resources>

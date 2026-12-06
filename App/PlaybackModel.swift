@@ -8,6 +8,8 @@ import WidgetKit
 final class PlaybackModel: ObservableObject {
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var lyrics: LyricsFile?
+    /// The lookup for the current track got no answer (offline, timeout, server error). It is tried again while playing.
+    @Published private(set) var lyricsFailed = false
     @Published private(set) var art: NSImage?
     @Published private(set) var accessDenied = false
     @Published private(set) var lyricsEnabled = Store.readSettings().lyricsEnabled
@@ -21,6 +23,8 @@ final class PlaybackModel: ObservableObject {
     private var pollTimer: Timer?
     private var commandObserver: DarwinCommandObserver?
     private var lyricsTask: Task<Void, Never>?
+    private var lyricsLoading = false
+    private var lyricsRetry = LyricsRetrySchedule()
     private var artTask: Task<Void, Never>?
     private var refreshWork: DispatchWorkItem?
     private var settleWork: [DispatchWorkItem] = []
@@ -125,7 +129,10 @@ final class PlaybackModel: ObservableObject {
             if let track = nowPlaying { loadLyrics(for: track) }
         } else {
             lyricsTask?.cancel()
+            lyricsLoading = false
             lyrics = nil
+            lyricsFailed = false
+            lyricsRetry.reset()
             awaitingLyrics = false
             try? FileManager.default.removeItem(at: TidelinePaths.lyricsFile)
             if holding { publishWhenReady() }
@@ -204,11 +211,15 @@ final class PlaybackModel: ObservableObject {
         } else if drift > 600, Date().timeIntervalSince(lastPublish) > 1 {
             publish()
         }
+        retryLyricsIfDue(for: next)
         restoreSharedFilesIfMissing()
     }
 
     private func beginTrack(_ track: NowPlaying, artworkURL: URL?) {
         lyrics = nil
+        lyricsFailed = false
+        lyricsLoading = false
+        lyricsRetry.reset()
         art = track.artFile.flatMap { NSImage(contentsOf: TidelinePaths.artFile(named: $0)) }
         awaitingLyrics = lyricsEnabled
         awaitingArt = artworkURL != nil && track.artFile == nil
@@ -239,6 +250,8 @@ final class PlaybackModel: ObservableObject {
         guard nowPlaying != nil else { return }
         nowPlaying = nil
         lyrics = nil
+        lyricsFailed = false
+        lyricsRetry.reset()
         art = nil
         holding = false
         updatePolling(for: .stopped)
@@ -280,19 +293,42 @@ final class PlaybackModel: ObservableObject {
 
     private func loadLyrics(for track: NowPlaying) {
         lyricsTask?.cancel()
+        lyricsLoading = true
         lyricsTask = Task { [weak self, lyricsService] in
-            let file = await lyricsService.lyrics(for: track)
-            await self?.finishLyrics(file, trackID: track.trackID)
+            let result = await lyricsService.lyrics(for: track)
+            await self?.finishLyrics(result, trackID: track.trackID)
         }
     }
 
     @MainActor
-    private func finishLyrics(_ file: LyricsFile, trackID: String) {
+    private func finishLyrics(_ result: LyricsResult, trackID: String) {
         guard !Task.isCancelled, lyricsEnabled, nowPlaying?.trackID == trackID else { return }
+        lyricsLoading = false
         awaitingLyrics = false
-        lyrics = file
-        try? Store.write(file, to: TidelinePaths.lyricsFile)
-        publishWhenReady()
+        switch result {
+        case .found(let file):
+            lyricsFailed = false
+            lyricsRetry.reset()
+            lyrics = file
+            try? Store.write(file, to: TidelinePaths.lyricsFile)
+            publishWhenReady()
+        case .failed:
+            // Not "no lyrics": nothing is written for the widget, the panel says it could not load, and the
+            // next poll after the wait asks again. Only the first failure needs a redraw.
+            let alreadyFailed = lyricsFailed
+            lyricsFailed = true
+            lyricsRetry.recordFailure(at: Date())
+            log.notice("PlaybackModel.finishLyrics: lookup failed, failures=\(self.lyricsRetry.failures)")
+            if holding || !alreadyFailed { publishWhenReady() }
+        }
+    }
+
+    /// Called on every read of Spotify (the 5 s poll while playing, and every Spotify event). Asks for lyrics again
+    /// once the wait after a failed lookup is over, so a track that started offline gets its lyrics when the
+    /// connection is back.
+    private func retryLyricsIfDue(for track: NowPlaying) {
+        guard lyricsEnabled, lyricsFailed, !lyricsLoading, !holding, lyricsRetry.isDue(at: Date()) else { return }
+        loadLyrics(for: track)
     }
 }
 

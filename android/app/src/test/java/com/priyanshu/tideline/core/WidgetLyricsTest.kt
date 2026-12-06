@@ -30,6 +30,25 @@ class WidgetLyricsTest {
         assertEquals(LyricsMode.NONE, WidgetLyrics.mode(true, track, LyricsFile("t1", synced = false, lines = listOf(LyricLine(0, "plain")))))
     }
 
+    @Test fun failedWhenTheLookupGotNoAnswer() {
+        assertEquals(LyricsMode.FAILED, WidgetLyrics.mode(true, track, LyricsFile.failed("t1")))
+        assertEquals(LyricsMode.PENDING, WidgetLyrics.mode(true, track, LyricsFile.failed("other")))
+        assertEquals(LyricsMode.OFF, WidgetLyrics.mode(false, track, LyricsFile.failed("t1")))
+    }
+
+    @Test fun slotTextSaysSoWhenTheLookupFailedAndIsEmptyWhenThereAreNoLyrics() {
+        val window = LyricWindow(current = "now")
+        assertEquals("now", WidgetLyrics.slotText(LyricsMode.SYNCED, window, "could not load"))
+        assertEquals("could not load", WidgetLyrics.slotText(LyricsMode.FAILED, LyricWindow.EMPTY, "could not load"))
+        assertNull(WidgetLyrics.slotText(LyricsMode.NONE, window, "could not load"))
+        assertNull(WidgetLyrics.slotText(LyricsMode.PENDING, window, "could not load"))
+    }
+
+    @Test fun aFailedLookupSurvivesTheStoreFile() {
+        assertEquals(LyricsFile.failed("t1"), Json.decodeLyrics(Json.encode(LyricsFile.failed("t1"))))
+        assertEquals(false, Json.decodeLyrics(Json.encode(LyricsFile.none("t1")))?.failed)
+    }
+
     @Test fun syncedWhenTheTrackHasTimedWords() {
         assertEquals(LyricsMode.SYNCED, WidgetLyrics.mode(true, track, synced("", "Hold it slow")))
     }

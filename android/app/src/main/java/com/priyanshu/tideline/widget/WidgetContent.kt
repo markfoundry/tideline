@@ -49,10 +49,8 @@ import androidx.glance.unit.ColorProvider
 import com.priyanshu.tideline.MainActivity
 import com.priyanshu.tideline.R
 import com.priyanshu.tideline.WidgetStyle
-import com.priyanshu.tideline.core.LyricsMode
 import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.PlaybackState
-import com.priyanshu.tideline.core.WidgetLyrics
 import com.priyanshu.tideline.media.ControllerPicker
 
 private enum class Layout { SMALL, MEDIUM, LARGE }
@@ -233,7 +231,7 @@ private fun NothingPlaying(fg: ColorProvider, fg2: ColorProvider) {
 @Composable
 private fun ArtContent(track: NowPlaying, data: WidgetData, layout: Layout, visibleHeight: Float) {
     val playing = track.state == PlaybackState.PLAYING
-    val lyric = if (data.lyricsMode == LyricsMode.SYNCED) WidgetLyrics.headline(data.lyrics) else null
+    val lyric = data.lyricLine
     when (layout) {
         Layout.SMALL -> ArtSmall(track, data, playing)
         Layout.MEDIUM -> ArtShort(track, data, playing, lyric)
@@ -360,7 +358,7 @@ private fun CleanControls(playing: Boolean, p: CleanPalette, side: Float, middle
 @Composable
 private fun CleanContent(track: NowPlaying, data: WidgetData, layout: Layout, visibleWidth: Float, visibleHeight: Float, p: CleanPalette) {
     val playing = track.state == PlaybackState.PLAYING
-    val lyric = if (data.lyricsMode == LyricsMode.SYNCED) WidgetLyrics.headline(data.lyrics) else null
+    val lyric = data.lyricLine
     if (layout == Layout.MEDIUM) {
         CleanShort(track, data, playing, p)
         return

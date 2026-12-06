@@ -59,9 +59,12 @@ data class LyricsFile(
     val synced: Boolean,
     val instrumental: Boolean = false,
     val lines: List<LyricLine>,
+    /** The lookup did not get an answer (no network, timeout, server error). Not "no lyrics": it is tried again and never cached. */
+    val failed: Boolean = false,
 ) {
     companion object {
         fun none(trackId: String) = LyricsFile(trackId, synced = false, lines = emptyList())
+        fun failed(trackId: String) = LyricsFile(trackId, synced = false, lines = emptyList(), failed = true)
     }
 }
 

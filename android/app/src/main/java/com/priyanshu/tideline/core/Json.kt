@@ -42,6 +42,7 @@ object Json {
         .put("trackId", value.trackId)
         .put("synced", value.synced)
         .put("instrumental", value.instrumental)
+        .put("failed", value.failed)
         .put(
             "lines",
             JSONArray().also { array ->
@@ -61,6 +62,7 @@ object Json {
                 val line = array.getJSONObject(i)
                 LyricLine(line.getLong("startMs"), line.getString("text"))
             },
+            failed = o.optBoolean("failed", false),
         )
     }.getOrNull()
 }

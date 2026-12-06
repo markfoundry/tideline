@@ -11,6 +11,9 @@ enum class LyricsMode {
     /** Switched on, but this track has no synced lyrics. */
     NONE,
 
+    /** Switched on, but the lookup got no answer (offline, timeout, server error). It is being tried again. */
+    FAILED,
+
     SYNCED,
 }
 
@@ -21,10 +24,18 @@ object WidgetLyrics {
     fun mode(enabled: Boolean, track: NowPlaying?, file: LyricsFile?): LyricsMode = when {
         !enabled || track == null -> LyricsMode.OFF
         file == null || file.trackId != track.trackId -> LyricsMode.PENDING
+        file.failed -> LyricsMode.FAILED
         file.synced && sung(file.lines).isNotEmpty() -> LyricsMode.SYNCED
         else -> LyricsMode.NONE
     }
 
     /** The line for a one-line slot: the current one, or the one coming up before the first line is sung. */
     fun headline(window: LyricWindow): String? = window.current ?: window.next.firstOrNull()
+
+    /** What a one-line slot says: the lyric line, [failedText] when the lookup failed, nothing otherwise. */
+    fun slotText(mode: LyricsMode, window: LyricWindow, failedText: String): String? = when (mode) {
+        LyricsMode.SYNCED -> headline(window)
+        LyricsMode.FAILED -> failedText
+        else -> null
+    }
 }

@@ -22,6 +22,7 @@ import com.priyanshu.tideline.core.NowPlaying
 import com.priyanshu.tideline.core.WidgetLyrics
 import com.priyanshu.tideline.BuildConfig
 import com.priyanshu.tideline.Prefs
+import com.priyanshu.tideline.R
 import com.priyanshu.tideline.WidgetStyle
 import com.priyanshu.tideline.data.TidelineStore
 import com.priyanshu.tideline.media.SelfHeal
@@ -33,6 +34,8 @@ data class WidgetData(
     val backdrop: Bitmap?,
     val lyrics: LyricWindow,
     val lyricsMode: LyricsMode,
+    /** The text for a one-line lyric slot: the line being sung, or the "could not load" message. Null for none. */
+    val lyricLine: String?,
     val lyricsEnabled: Boolean,
     /** Brightness of the cover, 0 to 1, for the veil behind white text. */
     val brightness: Float,
@@ -97,12 +100,15 @@ internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, back
     val lines = WidgetLyrics.sung(TidelineStore.syncedLines())
     val lyricsEnabled = Prefs.lyricsEnabled(context)
     val index = track?.let { LyricTimeline.indexAt(it, lines, nowMs) }
+    val window = LyricTimeline.window(lines, index, 3)
+    val mode = WidgetLyrics.mode(lyricsEnabled, track, TidelineStore.lyrics)
     return WidgetData(
         track = track,
         art = art,
         backdrop = backdrop,
-        lyrics = LyricTimeline.window(lines, index, 3),
-        lyricsMode = WidgetLyrics.mode(lyricsEnabled, track, TidelineStore.lyrics),
+        lyrics = window,
+        lyricsMode = mode,
+        lyricLine = WidgetLyrics.slotText(mode, window, context.getString(R.string.lyrics_load_failed)),
         lyricsEnabled = lyricsEnabled,
         brightness = ArtTone.brightness(backdrop),
         style = Prefs.widgetStyle(context),
