@@ -158,6 +158,7 @@ public struct PlayFace: View {
             .frame(width: diameter, height: diameter)
             .foregroundStyle(filled ? palette.onFg : palette.fg)
             .background(Circle().fill(filled ? palette.fg : palette.chip))
+            .accessibilityLabel(playing ? "Pause" : "Play")
     }
 }
 

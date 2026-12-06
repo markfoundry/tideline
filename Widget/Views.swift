@@ -89,8 +89,10 @@ private struct Controls: View {
     var body: some View {
         HStack(spacing: 24) {
             Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").font(.system(size: 17)) }
+                .accessibilityLabel("Previous track")
             PlayButton(playing: playing, palette: palette)
             Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").font(.system(size: 17)) }
+                .accessibilityLabel("Next track")
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.fg)
@@ -106,8 +108,10 @@ struct ControlPill: View {
     var body: some View {
         HStack(spacing: 14) {
             Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").font(.system(size: 15)) }
+                .accessibilityLabel("Previous track")
             PlayButton(playing: playing, palette: palette, diameter: 36)
             Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").font(.system(size: 15)) }
+                .accessibilityLabel("Next track")
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.fg)

@@ -10,6 +10,7 @@ import android.os.Environment
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.priyanshu.tideline.BuildConfig
+import com.priyanshu.tideline.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -127,12 +129,20 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (expected !is Checksum.Known) {
                 Log.e(TAG, "UpdateViewModel.downloadAndInstall: no checksum for ${target.apkName}, refusing to install")
-                download = DownloadUi.Failed((expected as Checksum.Unavailable).message)
+                download = DownloadUi.Failed(
+                    context.getString(
+                        when ((expected as Checksum.Unavailable).problem) {
+                            ChecksumProblem.NO_CHECKSUM_FILE -> R.string.update_no_checksums
+                            ChecksumProblem.FETCH_FAILED -> R.string.update_checksum_fetch_failed
+                            ChecksumProblem.NOT_LISTED -> R.string.update_checksum_not_listed
+                        },
+                    ),
+                )
                 return
             }
             val manager = context.getSystemService(DownloadManager::class.java)
             val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-            if (manager == null || dir == null) return fallBack(target, "This phone cannot download the update here.")
+            if (manager == null || dir == null) return fallBack(target, R.string.update_cannot_download_here)
             dir.listFiles { file -> file.name.endsWith(".apk") }?.forEach { it.delete() }
             val file = File(dir, target.apkName)
 
@@ -141,14 +151,14 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
                 .run { percent -> download = DownloadUi.Downloading(percent) }
             when (outcome) {
                 DownloadOutcome.DONE -> Unit
-                DownloadOutcome.FAILED -> return fallBack(target, "The download did not finish.")
-                DownloadOutcome.STALLED -> return fallBack(target, "The download stopped making progress, so it was cancelled.")
-                DownloadOutcome.TIMED_OUT -> return fallBack(target, "The download took too long, so it was cancelled.")
+                DownloadOutcome.FAILED -> return fallBack(target, R.string.update_download_failed)
+                DownloadOutcome.STALLED -> return fallBack(target, R.string.update_download_stalled)
+                DownloadOutcome.TIMED_OUT -> return fallBack(target, R.string.update_download_timed_out)
             }
 
             download = DownloadUi.Verifying
             if (!withContext(Dispatchers.IO) { UpdateVerifier.accept(file, expected) }) {
-                download = DownloadUi.Failed(UpdateVerifier.MISMATCH)
+                download = DownloadUi.Failed(context.getString(R.string.update_checksum_mismatch))
                 return
             }
             verifiedApk = file
@@ -157,7 +167,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "UpdateViewModel.downloadAndInstall: ${e.message}")
-            fallBack(target, "The update could not be downloaded here.")
+            fallBack(target, R.string.update_download_error)
         }
     }
 
@@ -165,7 +175,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private inner class SystemDownloads(private val manager: DownloadManager, private val target: UpdateStatus.Available) : DownloadQueue {
         override fun enqueue(): Long = manager.enqueue(
             DownloadManager.Request(Uri.parse(target.apkUrl))
-                .setTitle("Tideline ${target.version}")
+                .setTitle(context.getString(R.string.update_download_title, target.version))
                 .setMimeType(APK_MIME)
                 .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, target.apkName),
         )
@@ -196,7 +206,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         if (!context.packageManager.canRequestPackageInstalls()) {
             download = DownloadUi.Ready(needsInstallPermission = true)
             val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-            if (!open(settings)) fallBack(target, "Allow Tideline to install apps in Settings, then try again.")
+            if (!open(settings)) fallBack(target, R.string.update_allow_installs)
             return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", apk)
@@ -207,12 +217,12 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
             verifiedApk = null
             download = DownloadUi.None
         } else {
-            fallBack(target, "This phone has no installer for the update.")
+            fallBack(target, R.string.update_no_installer)
         }
     }
 
-    private fun fallBack(target: UpdateStatus.Available, message: String) {
-        download = DownloadUi.Failed("$message The release page is open in your browser.")
+    private fun fallBack(target: UpdateStatus.Available, @StringRes message: Int) {
+        download = DownloadUi.Failed(context.getString(R.string.update_release_page_opened, context.getString(message)))
         open(Intent(Intent.ACTION_VIEW, Uri.parse(target.notesUrl)))
     }
 

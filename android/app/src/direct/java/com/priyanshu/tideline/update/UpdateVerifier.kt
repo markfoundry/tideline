@@ -7,9 +7,11 @@ sealed interface Checksum {
     /** The SHA-256 the release lists for the APK, lower case. */
     data class Known(val sha256: String) : Checksum
 
-    /** The check cannot be done, so the update must not be installed. [message] says why, for the banner. */
-    data class Unavailable(val message: String) : Checksum
+    /** The check cannot be done, so the update must not be installed. [problem] says why, for the banner. */
+    data class Unavailable(val problem: ChecksumProblem) : Checksum
 }
+
+enum class ChecksumProblem { NO_CHECKSUM_FILE, FETCH_FAILED, NOT_LISTED }
 
 /**
  * The SHA-256 check is mandatory: the hash must be known before anything is downloaded, and the downloaded file
@@ -17,16 +19,11 @@ sealed interface Checksum {
  * list the APK all end the update with a message instead of installing an unchecked file.
  */
 object UpdateVerifier {
-    const val NO_CHECKSUMS = "This release has no checksum file, so the update cannot be verified and was not installed."
-    const val FETCH_FAILED = "The checksum file could not be fetched, so the update cannot be verified and was not installed."
-    const val NOT_LISTED = "The checksum file does not list this update, so it cannot be verified and was not installed."
-    const val MISMATCH = "The download did not match its checksum, so it was not installed."
-
     /** [fetchText] downloads a small text file and throws when it cannot. */
     fun expected(checksumsUrl: String?, apkName: String, fetchText: (url: String) -> String): Checksum {
-        if (checksumsUrl.isNullOrBlank()) return Checksum.Unavailable(NO_CHECKSUMS)
-        val text = runCatching { fetchText(checksumsUrl) }.getOrElse { return Checksum.Unavailable(FETCH_FAILED) }
-        val hash = Sha256Sums.find(text, apkName) ?: return Checksum.Unavailable(NOT_LISTED)
+        if (checksumsUrl.isNullOrBlank()) return Checksum.Unavailable(ChecksumProblem.NO_CHECKSUM_FILE)
+        val text = runCatching { fetchText(checksumsUrl) }.getOrElse { return Checksum.Unavailable(ChecksumProblem.FETCH_FAILED) }
+        val hash = Sha256Sums.find(text, apkName) ?: return Checksum.Unavailable(ChecksumProblem.NOT_LISTED)
         return Checksum.Known(hash)
     }
 

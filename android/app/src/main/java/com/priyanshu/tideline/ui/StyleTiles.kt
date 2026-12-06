@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,14 +42,14 @@ import com.priyanshu.tideline.WidgetStyle
 @Composable
 internal fun StyleTiles(selected: WidgetStyle, onSelect: (WidgetStyle) -> Unit, dark: Boolean) {
     Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp)) {
-        Text("Style", color = Glass.fg(dark), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
+        Text(stringResource(R.string.style_title), color = Glass.fg(dark), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().selectableGroup()) {
-            StyleTile(WidgetStyle.CARD, "Card", "Cover beside the lyric", selected == WidgetStyle.CARD, onSelect, dark)
+            StyleTile(WidgetStyle.CARD, stringResource(R.string.style_card), stringResource(R.string.style_card_caption), selected == WidgetStyle.CARD, onSelect, dark)
             Spacer(Modifier.size(10.dp))
-            StyleTile(WidgetStyle.ART, "Art", "The cover fills it", selected == WidgetStyle.ART, onSelect, dark)
+            StyleTile(WidgetStyle.ART, stringResource(R.string.style_art), stringResource(R.string.style_art_caption), selected == WidgetStyle.ART, onSelect, dark)
             Spacer(Modifier.size(10.dp))
-            StyleTile(WidgetStyle.CLEAN, "Clean", "Plain, light or dark", selected == WidgetStyle.CLEAN, onSelect, dark)
+            StyleTile(WidgetStyle.CLEAN, stringResource(R.string.style_clean), stringResource(R.string.style_clean_caption), selected == WidgetStyle.CLEAN, onSelect, dark)
         }
     }
 }

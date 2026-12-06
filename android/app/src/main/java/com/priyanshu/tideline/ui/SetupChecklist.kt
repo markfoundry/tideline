@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,30 +38,28 @@ internal fun SetupChecklist(state: SettingsState, actions: SettingsActions, dark
     Column(Modifier.fillMaxWidth().clip(GroupShape).background(Glass.surface(dark)).padding(bottom = 4.dp)) {
         Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Finish setup", Modifier.weight(1f).semantics { heading() },
+                stringResource(R.string.finish_setup), Modifier.weight(1f).semantics { heading() },
                 color = Glass.fg(dark), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
             )
-            Text("${total - pending.size} of $total done", color = Glass.fg2(dark), fontSize = 13.sp)
+            Text(stringResource(R.string.setup_progress, total - pending.size, total), color = Glass.fg2(dark), fontSize = 13.sp)
         }
         Step(
             number = 1, done = state.accessGranted, dark = dark,
-            title = "Allow notification access",
-            summary = "So Tideline can see what's playing. It never reads your notifications.",
-            action = "Allow" to actions.onOpenAccess,
+            title = stringResource(R.string.setup_access_title),
+            summary = stringResource(R.string.setup_access_summary),
+            action = stringResource(R.string.action_allow) to actions.onOpenAccess,
         ) {
             if (!state.accessGranted && state.showRestrictedHelp) RestrictedHelp(dark, actions.onOpenAppInfo)
         }
         RowDivider(dark)
         Step(
             number = 2, done = state.widgetAdded, dark = dark,
-            title = "Add the widget",
-            summary = if (state.canPinWidget) "Put Tideline on your home screen." else HOW_TO_ADD_WIDGET,
-            action = if (state.canPinWidget) "Add" to actions.onAddWidget else null,
+            title = stringResource(R.string.setup_widget_title),
+            summary = stringResource(if (state.canPinWidget) R.string.setup_widget_summary else R.string.how_to_add_widget),
+            action = if (state.canPinWidget) stringResource(R.string.action_add) to actions.onAddWidget else null,
         )
     }
 }
-
-internal const val HOW_TO_ADD_WIDGET = "Touch and hold the home screen, tap Widgets, then Tideline."
 
 @Composable
 private fun Step(
@@ -82,7 +81,7 @@ private fun Step(
                     title, color = if (done) Glass.fg2(dark) else Glass.fg(dark),
                     fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium,
                 )
-                Text(if (done) "Done" else summary, Modifier.padding(top = 2.dp), color = Glass.fg2(dark), fontSize = 13.5.sp, lineHeight = 18.sp)
+                Text(if (done) stringResource(R.string.done) else summary, Modifier.padding(top = 2.dp), color = Glass.fg2(dark), fontSize = 13.5.sp, lineHeight = 18.sp)
             }
             if (!done && action != null) {
                 Spacer(Modifier.width(12.dp))
@@ -95,14 +94,15 @@ private fun Step(
 
 @Composable
 private fun StepMark(number: Int, done: Boolean, dark: Boolean, modifier: Modifier) {
-    val mark = modifier.size(26.dp).clip(CircleShape).semantics { contentDescription = if (done) "Done" else "To do" }
+    val state = stringResource(if (done) R.string.a11y_step_done else R.string.a11y_step_to_do)
+    val mark = modifier.size(26.dp).clip(CircleShape).semantics { contentDescription = state }
     if (done) {
         Box(mark.background(Glass.accent(dark)), contentAlignment = Alignment.Center) {
             Glyph(R.drawable.ic_check, Glass.onAccent(dark), 16.dp)
         }
     } else {
         Box(mark.border(1.5.dp, Glass.fg2(dark), CircleShape), contentAlignment = Alignment.Center) {
-            Text("$number", color = Glass.fg2(dark), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(number.toString(), color = Glass.fg2(dark), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -115,11 +115,11 @@ private fun RestrictedHelp(dark: Boolean, onOpenAppInfo: () -> Unit) {
             .background(Glass.hairline(dark)).padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 2.dp),
     ) {
         Text(
-            "Switch greyed out? Open App info, tap the three dots at the top, then Allow restricted settings.",
+            stringResource(R.string.restricted_help),
             Modifier.padding(end = 8.dp), color = Glass.fg2(dark), fontSize = 13.sp, lineHeight = 18.sp,
         )
         TextButton(onClick = onOpenAppInfo, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) {
-            Text("Open App info", color = Glass.accent(dark), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.open_app_info), color = Glass.accent(dark), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

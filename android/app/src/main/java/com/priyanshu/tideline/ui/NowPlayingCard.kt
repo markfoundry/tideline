@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +73,7 @@ fun NowPlayingCard(mode: HeroMode, hero: HeroState, canOpenSpotify: Boolean, act
     var box = modifier.fillMaxWidth()
         .shadow(20.dp, CardShape, ambientColor = Glass.dusk[1], spotColor = Glass.dusk[1])
         .clip(CardShape)
-    if (playing) box = box.clickable(onClickLabel = "Open lyrics", onClick = actions.onOpenLyrics)
+    if (playing) box = box.clickable(onClickLabel = stringResource(R.string.a11y_open_lyrics), onClick = actions.onOpenLyrics)
     Box(box) {
         Backdrop(if (playing) hero.backdrop else null)
         Column(Modifier.padding(20.dp)) {
@@ -110,21 +111,21 @@ private fun CardLabel(text: String, trailing: (@Composable () -> Unit)? = null) 
 
 @Composable
 private fun ColumnScope.NeedsAccess(actions: SettingsActions) {
-    CardLabel("Setup")
+    CardLabel(stringResource(R.string.card_setup))
     Spacer(Modifier.height(18.dp))
-    Text("Tideline can't see what's playing yet", color = OnCard, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.card_needs_access_title), color = OnCard, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-        "Allow notification access so it can follow your music. It only reads what's playing, never your notifications.",
+        stringResource(R.string.card_needs_access_body),
         color = OnCard2, fontSize = 14.5.sp, lineHeight = 20.sp,
     )
     Spacer(Modifier.height(18.dp))
-    PillButton("Grant access", actions.onOpenAccess, container = Color.White, content = Glass.ink)
+    PillButton(stringResource(R.string.grant_access), actions.onOpenAccess, container = Color.White, content = Glass.ink)
 }
 
 @Composable
 private fun ColumnScope.Idle(anyPlayer: Boolean, canOpenSpotify: Boolean, actions: SettingsActions) {
-    CardLabel("Now playing")
+    CardLabel(stringResource(R.string.now_playing))
     Spacer(Modifier.height(18.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
@@ -132,16 +133,16 @@ private fun ColumnScope.Idle(anyPlayer: Boolean, canOpenSpotify: Boolean, action
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text("Nothing playing", color = OnCard, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.nothing_playing), color = OnCard, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (anyPlayer) "Start a song in any player." else "Start a song in Spotify.",
+                stringResource(if (anyPlayer) R.string.start_song_any_player else R.string.start_song_spotify),
                 color = OnCard2, fontSize = 14.5.sp, lineHeight = 20.sp,
             )
         }
     }
     if (!anyPlayer && canOpenSpotify) {
         Spacer(Modifier.height(18.dp))
-        PillButton("Open Spotify", actions.onOpenSpotify, container = Color.White, content = Glass.ink)
+        PillButton(stringResource(R.string.open_spotify), actions.onOpenSpotify, container = Color.White, content = Glass.ink)
     }
 }
 
@@ -149,7 +150,7 @@ private fun ColumnScope.Idle(anyPlayer: Boolean, canOpenSpotify: Boolean, action
 private fun ColumnScope.Playing(mode: HeroMode.Playing, hero: HeroState, actions: SettingsActions) {
     val track = mode.track
     val isPlaying = track.state == PlaybackState.PLAYING
-    CardLabel(if (isPlaying) "Now playing" else "Paused") { mode.source?.let { SourceChip(it) } }
+    CardLabel(stringResource(if (isPlaying) R.string.now_playing else R.string.paused)) { mode.source?.let { SourceChip(it) } }
     Spacer(Modifier.height(16.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         val artModifier = Modifier.size(76.dp).clip(RoundedCornerShape(16.dp))
@@ -172,9 +173,9 @@ private fun ColumnScope.Playing(mode: HeroMode.Playing, hero: HeroState, actions
     if (hero.hasLyrics) HeroLyric(hero.lyric)
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundIcon(R.drawable.ic_prev, "Previous", actions.onPrevious)
+        RoundIcon(R.drawable.ic_prev, stringResource(R.string.a11y_previous), actions.onPrevious)
         ProgressLine(hero.progress, Modifier.weight(1f).height(18.dp))
-        RoundIcon(R.drawable.ic_next, "Next", actions.onNext)
+        RoundIcon(R.drawable.ic_next, stringResource(R.string.a11y_next), actions.onNext)
     }
 }
 
@@ -209,7 +210,7 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
         Modifier.size(56.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Glyph(if (playing) R.drawable.ic_pause else R.drawable.ic_play, Glass.ink, 28.dp, description = if (playing) "Pause" else "Play")
+        Glyph(if (playing) R.drawable.ic_pause else R.drawable.ic_play, Glass.ink, 28.dp, description = stringResource(if (playing) R.string.a11y_pause else R.string.a11y_play))
     }
 }
 

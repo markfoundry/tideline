@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,11 +44,11 @@ internal fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, 
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Update available", color = Glass.fg(dark), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text("Version ${update.version}", color = Glass.fg2(dark), fontSize = 13.5.sp)
+                Text(stringResource(R.string.update_available), color = Glass.fg(dark), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.update_version, update.version), color = Glass.fg2(dark), fontSize = 13.5.sp)
             }
         }
-        Text(ui.message, color = Glass.fg(dark), fontSize = 14.5.sp, lineHeight = 20.sp)
+        Text(ui.message.resolve(), color = Glass.fg(dark), fontSize = 14.5.sp, lineHeight = 20.sp)
         if (ui.busy) {
             val modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
             val progress = ui.progress
@@ -62,7 +63,7 @@ internal fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(
-                if (ui.install) "Install" else "Download",
+                stringResource(if (ui.install) R.string.action_install else R.string.action_download),
                 if (ui.install) actions.onInstall else actions.onDownload,
                 container = Glass.accent(dark), content = Glass.onAccent(dark),
                 modifier = Modifier.weight(1f), enabled = !ui.busy,
@@ -72,7 +73,7 @@ internal fun UpdateBanner(update: UpdateStatus.Available, download: DownloadUi, 
                 border = BorderStroke(1.dp, Glass.fg2(dark).copy(alpha = 0.5f)),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
-                Text("Release page", color = Glass.fg(dark), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.release_page), color = Glass.fg(dark), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

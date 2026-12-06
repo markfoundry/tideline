@@ -10,9 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.priyanshu.tideline.BuildConfig
+import com.priyanshu.tideline.R
 import com.priyanshu.tideline.update.CheckUi
 import com.priyanshu.tideline.update.UpdatePrefs
 import com.priyanshu.tideline.update.UpdateViewModel
@@ -58,12 +60,12 @@ private class DirectHomeFlavor(private val activity: ComponentActivity) : HomeFl
 
 @Composable
 internal fun UpdatesGroup(versionName: String, autoCheck: Boolean, check: CheckUi, actions: UpdateActions, dark: Boolean) =
-    SettingsGroup("Updates", dark) {
-        SwitchRow("Check automatically", "Once a day. You approve every install.", autoCheck, actions.onAutoCheck, dark)
+    SettingsGroup(stringResource(R.string.group_updates), dark) {
+        SwitchRow(stringResource(R.string.check_automatically), stringResource(R.string.check_automatically_summary), autoCheck, actions.onAutoCheck, dark)
         RowDivider(dark)
         val checking = check == CheckUi.CHECKING
         ActionRow(
-            "Check for updates", checkMessage(check) ?: "Look for a newer release on GitHub.", dark,
+            stringResource(R.string.check_for_updates), stringResource(checkMessage(check) ?: R.string.check_for_updates_summary), dark,
             actions.onCheck, enabled = !checking,
             trailing = {
                 if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = Glass.accent(dark), strokeWidth = 2.dp)
@@ -71,7 +73,7 @@ internal fun UpdatesGroup(versionName: String, autoCheck: Boolean, check: CheckU
             },
         )
         RowDivider(dark)
-        ActionRow("Version", null, dark, onClick = null, trailing = {
+        ActionRow(stringResource(R.string.version), null, dark, onClick = null, trailing = {
             Text(versionName, color = Glass.fg2(dark), fontSize = 15.sp)
         })
     }

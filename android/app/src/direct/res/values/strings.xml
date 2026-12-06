@@ -1,0 +1,41 @@
+<resources>
+
+    <!-- The Updates group (GitHub build only) -->
+    <string name="group_updates">Updates</string>
+    <string name="check_automatically">Check automatically</string>
+    <string name="check_automatically_summary">Once a day. You approve every install.</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="check_for_updates_summary">Look for a newer release on GitHub.</string>
+    <string name="check_checking">Checking...</string>
+    <string name="check_up_to_date">You\'re up to date.</string>
+    <string name="check_failed">Couldn\'t check for updates. Try again later.</string>
+
+    <!-- The update banner -->
+    <string name="update_available">Update available</string>
+    <string name="update_version">Version %1$s</string>
+    <string name="banner_idle">A newer Tideline is ready. Download it and Android asks before it installs.</string>
+    <string name="banner_preparing">Getting ready...</string>
+    <string name="banner_downloading_percent">Downloading %1$d%%</string>
+    <string name="banner_downloading">Downloading...</string>
+    <string name="banner_verifying">Checking the download...</string>
+    <string name="banner_ready_needs_permission">Allow Tideline to install apps in the screen that opened, then come back and tap Install.</string>
+    <string name="banner_ready">Downloaded. Tap Install to continue.</string>
+    <string name="action_install">Install</string>
+    <string name="action_download">Download</string>
+    <string name="release_page">Release page</string>
+    <string name="update_download_title">Tideline %1$s</string>
+
+    <!-- Why an update did not install -->
+    <string name="update_no_checksums">This release has no checksum file, so the update cannot be verified and was not installed.</string>
+    <string name="update_checksum_fetch_failed">The checksum file could not be fetched, so the update cannot be verified and was not installed.</string>
+    <string name="update_checksum_not_listed">The checksum file does not list this update, so it cannot be verified and was not installed.</string>
+    <string name="update_checksum_mismatch">The download did not match its checksum, so it was not installed.</string>
+    <string name="update_cannot_download_here">This phone cannot download the update here.</string>
+    <string name="update_download_failed">The download did not finish.</string>
+    <string name="update_download_stalled">The download stopped making progress, so it was cancelled.</string>
+    <string name="update_download_timed_out">The download took too long, so it was cancelled.</string>
+    <string name="update_download_error">The update could not be downloaded here.</string>
+    <string name="update_allow_installs">Allow Tideline to install apps in Settings, then try again.</string>
+    <string name="update_no_installer">This phone has no installer for the update.</string>
+    <string name="update_release_page_opened">%1$s The release page is open in your browser.</string>
+</resources>

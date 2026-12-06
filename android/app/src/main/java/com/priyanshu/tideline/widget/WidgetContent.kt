@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -24,6 +25,8 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -65,11 +68,11 @@ private fun playerIntent(context: Context, track: NowPlaying?): Intent {
 }
 
 /**
- * Samsung's launcher reports a widget bigger than it shows it (`hsResizeRatio`, 0.83 on a Galaxy S24) and
- * the user's font size shrinks sp text on top of that. Both are undone here so every size below is the size
- * the user actually sees.
+ * Samsung's launcher reports a widget bigger than it shows it (`hsResizeRatio`, 0.83 on a Galaxy S24). That is
+ * undone here so every dp below is the size the user actually sees. Text follows the user's text size setting,
+ * within the limits of [textScale]: [text] is the factor that turns the system's own scaling into that.
  */
-internal class UiScale(val k: Float, val fontScale: Float, val dark: Boolean)
+internal class UiScale(val k: Float, val text: Float, val dark: Boolean)
 
 internal val LocalScale = staticCompositionLocalOf { UiScale(1f, 1f, false) }
 
@@ -77,7 +80,14 @@ internal val LocalScale = staticCompositionLocalOf { UiScale(1f, 1f, false) }
 internal fun dp(visibleDp: Float): Dp = (visibleDp * LocalScale.current.k).dp
 
 @Composable
-internal fun sp(visibleSp: Float): TextUnit = (visibleSp * LocalScale.current.k / LocalScale.current.fontScale).sp
+internal fun sp(visibleSp: Float): TextUnit = (visibleSp * LocalScale.current.k * LocalScale.current.text).sp
+
+/**
+ * The only way a widget element becomes tappable: the action and what TalkBack says for it go together, so a
+ * button without a label cannot be written. WidgetAccessibilityTest fails on any other use of clickable here.
+ */
+internal fun GlanceModifier.tap(action: Action, label: String): GlanceModifier =
+    clickable(action).semantics { contentDescription = label }
 
 private const val HS_RESIZE_RATIO = "hsResizeRatio"
 
@@ -104,7 +114,7 @@ private val ArtButton = ColorProvider(Color.White.copy(alpha = 0.88f))
 fun TidelineContent(data: WidgetData) {
     val context = LocalContext.current
     val ratio = LocalAppWidgetOptions.current.getFloat(HS_RESIZE_RATIO, 1f).takeIf { it in 0.5f..1f } ?: 1f
-    val fontScale = context.resources.configuration.fontScale.coerceIn(0.5f, 1f)
+    val text = spCorrection(context.resources.configuration.fontScale)
     val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val width = LocalSize.current.width * ratio
     val height = LocalSize.current.height * ratio
@@ -117,12 +127,12 @@ fun TidelineContent(data: WidgetData) {
     val clean = data.style == WidgetStyle.CLEAN
     val palette = if (dark) CleanPalette.Dark else CleanPalette.Light
 
-    CompositionLocalProvider(LocalScale provides UiScale(1f / ratio, fontScale, dark)) {
+    CompositionLocalProvider(LocalScale provides UiScale(1f / ratio, text, dark)) {
         var root = GlanceModifier.fillMaxSize().appWidgetBackground()
         if (clean) root = root.background(palette.bgP)
         Box(
             modifier = root.cornerRadius(android.R.dimen.system_app_widget_background_radius)
-                .clickable(actionStartActivity(remember(track?.sourcePackage) { playerIntent(context, track) })),
+                .tap(actionStartActivity(remember(track?.sourcePackage) { playerIntent(context, track) }), data.summary),
         ) {
             when {
                 track == null -> {
@@ -182,18 +192,38 @@ internal fun Glyph(@DrawableRes icon: Int, tint: ColorProvider, side: Float) {
 private fun RoundPlayButton(playing: Boolean, diameter: Float) {
     Box(
         modifier = GlanceModifier.size(dp(diameter)).cornerRadius(dp(diameter / 2)).background(ArtButton)
-            .clickable(actionRunCallback<PlayPauseAction>()),
+            .tap(actionRunCallback<PlayPauseAction>(), playPauseLabel(playing)),
         contentAlignment = Alignment.Center,
     ) {
         Glyph(if (playing) R.drawable.ic_pause else R.drawable.ic_play, GlassColors.onArtDark, diameter * 0.5f)
     }
 }
 
-/** A plain glyph button with a bigger tap area than the icon. */
 @Composable
-internal fun GlyphButton(@DrawableRes icon: Int, tint: ColorProvider, action: Action, box: Float, glyph: Float) {
-    Box(GlanceModifier.size(dp(box)).clickable(action), contentAlignment = Alignment.Center) { Glyph(icon, tint, glyph) }
+internal fun playPauseLabel(playing: Boolean): String =
+    LocalContext.current.getString(if (playing) R.string.a11y_pause else R.string.a11y_play)
+
+/** A plain glyph button with a bigger tap area than the icon. [label] is what TalkBack reads. */
+@Composable
+internal fun GlyphButton(@DrawableRes icon: Int, @StringRes label: Int, tint: ColorProvider, action: Action, box: Float, glyph: Float) {
+    Box(GlanceModifier.size(dp(box)).tap(action, LocalContext.current.getString(label)), contentAlignment = Alignment.Center) {
+        Glyph(icon, tint, glyph)
+    }
 }
+
+@Composable
+internal fun PreviousButton(tint: ColorProvider, box: Float, glyph: Float) =
+    GlyphButton(R.drawable.ic_prev, R.string.a11y_previous, tint, actionRunCallback<PreviousAction>(), box, glyph)
+
+@Composable
+internal fun NextButton(tint: ColorProvider, box: Float, glyph: Float) =
+    GlyphButton(R.drawable.ic_next, R.string.a11y_next, tint, actionRunCallback<NextAction>(), box, glyph)
+
+@Composable
+private fun PlayPauseGlyphButton(playing: Boolean, tint: ColorProvider, box: Float, glyph: Float) = GlyphButton(
+    if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) R.string.a11y_pause else R.string.a11y_play,
+    tint, actionRunCallback<PlayPauseAction>(), box, glyph,
+)
 
 /**
  * The lyrics bubble in the top right corner: filled while lyrics are on, an outline while they are off. The tap
@@ -203,7 +233,8 @@ internal fun GlyphButton(@DrawableRes icon: Int, tint: ColorProvider, action: Ac
 internal fun LyricsBubble(on: Boolean, overCover: Boolean) {
     val chip = if (overCover) GlassColors.onArtPill else if (on) GlassColors.bubbleOn else GlassColors.bubbleOff
     Box(GlanceModifier.fillMaxSize().padding(dp(5f)), contentAlignment = Alignment.TopEnd) {
-        Box(GlanceModifier.size(dp(40f)).clickable(actionRunCallback<ToggleLyricsAction>()), contentAlignment = Alignment.Center) {
+        val label = LocalContext.current.getString(if (on) R.string.a11y_lyrics_turn_off else R.string.a11y_lyrics_turn_on)
+        Box(GlanceModifier.size(dp(40f)).tap(actionRunCallback<ToggleLyricsAction>(), label), contentAlignment = Alignment.Center) {
             Box(
                 GlanceModifier.size(dp(28f)).cornerRadius(dp(14f)).background(chip),
                 contentAlignment = Alignment.Center,
@@ -219,8 +250,9 @@ private fun NothingPlaying(fg: ColorProvider, fg2: ColorProvider) {
     Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
         Glyph(R.drawable.ic_note, fg, 28f)
         Spacer(GlanceModifier.height(dp(6f)))
-        Text("Nothing playing", style = text(fg, 14f, FontWeight.Medium))
-        Text("Open Spotify", style = text(fg2, 12f))
+        val context = LocalContext.current
+        Text(context.getString(R.string.nothing_playing), style = text(fg, 14f, FontWeight.Medium))
+        Text(context.getString(R.string.open_spotify), style = text(fg2, 12f))
     }
 }
 
@@ -247,14 +279,14 @@ private fun ArtContent(track: NowPlaying, data: WidgetData, layout: Layout, visi
 private fun ArtProgressRow(track: NowPlaying, nowMs: Long) {
     val line = Color.White.toArgb()
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(R.drawable.ic_prev, GlassColors.onArt, actionRunCallback<PreviousAction>(), 32f, 18f)
+        PreviousButton(GlassColors.onArt, 32f, 18f)
         Spacer(GlanceModifier.width(dp(6f)))
         Image(
             ImageProvider(progressLineBitmap(track.fraction(nowMs), line)), null,
             GlanceModifier.defaultWeight().height(dp(18f)), contentScale = ContentScale.FillBounds,
         )
         Spacer(GlanceModifier.width(dp(6f)))
-        GlyphButton(R.drawable.ic_next, GlassColors.onArt, actionRunCallback<NextAction>(), 32f, 18f)
+        NextButton(GlassColors.onArt, 32f, 18f)
     }
 }
 
@@ -313,9 +345,9 @@ private fun ArtShort(track: NowPlaying, data: WidgetData, playing: Boolean, lyri
                 if (lyric != null) Text(lyric, style = text(GlassColors.onArt2, 12f), maxLines = 1)
                 else Text(track.artist.uppercase(), style = text(GlassColors.onArt2, 11f), maxLines = 1)
             }
-            GlyphButton(R.drawable.ic_prev, GlassColors.onArt, actionRunCallback<PreviousAction>(), 34f, 20f)
+            PreviousButton(GlassColors.onArt, 34f, 20f)
             RoundPlayButton(playing, 38f)
-            GlyphButton(R.drawable.ic_next, GlassColors.onArt, actionRunCallback<NextAction>(), 34f, 20f)
+            NextButton(GlassColors.onArt, 34f, 20f)
         }
         Image(
             ImageProvider(progressLineBitmap(track.fraction(data.nowMs), Color.White.toArgb(), height = 24)), null,
@@ -347,11 +379,11 @@ private fun CleanProgress(track: NowPlaying, nowMs: Long, p: CleanPalette) {
 @Composable
 private fun CleanControls(playing: Boolean, p: CleanPalette, side: Float, middle: Float, gap: Float) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-        GlyphButton(R.drawable.ic_prev, p.fgP, actionRunCallback<PreviousAction>(), side, side * 0.56f)
+        PreviousButton(p.fgP, side, side * 0.56f)
         Spacer(GlanceModifier.width(dp(gap)))
-        GlyphButton(if (playing) R.drawable.ic_pause else R.drawable.ic_play, p.fgP, actionRunCallback<PlayPauseAction>(), middle, middle * 0.65f)
+        PlayPauseGlyphButton(playing, p.fgP, middle, middle * 0.65f)
         Spacer(GlanceModifier.width(dp(gap)))
-        GlyphButton(R.drawable.ic_next, p.fgP, actionRunCallback<NextAction>(), side, side * 0.56f)
+        NextButton(p.fgP, side, side * 0.56f)
     }
 }
 
@@ -399,9 +431,9 @@ private fun CleanShort(track: NowPlaying, data: WidgetData, playing: Boolean, p:
                 Text(track.title, style = text(p.fgP, 15f, FontWeight.Bold), maxLines = 1)
                 Text(track.artist, style = text(p.fg2P, 12f), maxLines = 1)
             }
-            GlyphButton(R.drawable.ic_prev, p.fgP, actionRunCallback<PreviousAction>(), 36f, 20f)
-            GlyphButton(if (playing) R.drawable.ic_pause else R.drawable.ic_play, p.fgP, actionRunCallback<PlayPauseAction>(), 40f, 26f)
-            GlyphButton(R.drawable.ic_next, p.fgP, actionRunCallback<NextAction>(), 36f, 20f)
+            PreviousButton(p.fgP, 36f, 20f)
+            PlayPauseGlyphButton(playing, p.fgP, 40f, 26f)
+            NextButton(p.fgP, 36f, 20f)
         }
         Image(
             ImageProvider(progressBitmap(track.fraction(data.nowMs), p.fill.toArgb(), p.track.toArgb(), height = 10)), null,

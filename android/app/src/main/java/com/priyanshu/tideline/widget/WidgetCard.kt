@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
@@ -106,7 +105,7 @@ private fun CardProgress(track: NowPlaying, nowMs: Long) {
 private fun CardPlayButton(playing: Boolean, diameter: Float) {
     Box(
         modifier = GlanceModifier.size(dp(diameter)).cornerRadius(dp(diameter / 2)).background(CardPlay)
-            .clickable(actionRunCallback<PlayPauseAction>()),
+            .tap(actionRunCallback<PlayPauseAction>(), playPauseLabel(playing)),
         contentAlignment = Alignment.Center,
     ) {
         Glyph(if (playing) R.drawable.ic_pause else R.drawable.ic_play, GlassColors.onArtDark, diameter * 0.54f)
@@ -117,11 +116,11 @@ private fun CardPlayButton(playing: Boolean, diameter: Float) {
 @Composable
 private fun CardControls(playing: Boolean, play: Float, gap: Float, side: Float = 40f) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(R.drawable.ic_prev, CardFg, actionRunCallback<PreviousAction>(), side, side * 0.62f)
+        PreviousButton(CardFg, side, side * 0.62f)
         Spacer(GlanceModifier.width(dp(gap)))
         CardPlayButton(playing, play)
         Spacer(GlanceModifier.width(dp(gap)))
-        GlyphButton(R.drawable.ic_next, CardFg, actionRunCallback<NextAction>(), side, side * 0.62f)
+        NextButton(CardFg, side, side * 0.62f)
     }
 }
 

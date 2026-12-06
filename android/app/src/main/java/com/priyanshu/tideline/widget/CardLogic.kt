@@ -39,6 +39,22 @@ internal fun cardVariant(visibleWidth: Float, visibleHeight: Float, lyricLines: 
     else -> CardVariant.MEDIUM
 }
 
+/** The largest text size setting the widget and the floating line follow. Past it the fixed layouts overflow. */
+internal const val MAX_TEXT_SCALE = 1.3f
+
+/** The smallest text size setting Android offers. */
+internal const val MIN_TEXT_SCALE = 0.85f
+
+/**
+ * How much of the user's text size setting ([fontScale], 1 is the default) the widget and the floating line apply.
+ * They follow it, smaller and larger, up to [MAX_TEXT_SCALE]: a widget cannot grow or scroll, so text bigger than
+ * that would be cut off instead of read.
+ */
+internal fun textScale(fontScale: Float): Float = fontScale.coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
+
+/** What sp sizes are multiplied by so that the system, which applies the whole [fontScale], ends up at [textScale]. */
+internal fun spCorrection(fontScale: Float): Float = if (fontScale > 0f) textScale(fontScale) / fontScale else 1f
+
 /** How many lyric rows the tall layout has room for. */
 internal data class LyricRoom(val previous: Boolean, val currentLines: Int, val next: Int)
 

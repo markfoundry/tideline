@@ -50,6 +50,7 @@ struct PanelView: View {
             }
             .buttonStyle(.plain)
             .help("Open Spotify")
+            .accessibilityHint("Opens Spotify")
             SourceTag(palette: palette)
             Button { model.setLyricsEnabled(!model.lyricsEnabled) } label: {
                 LyricsToggleFace(enabled: model.lyricsEnabled, palette: palette)
@@ -76,10 +77,12 @@ struct PanelView: View {
     private func controls(_ track: NowPlaying) -> some View {
         HStack(spacing: 24) {
             Button { model.skip("previous track") } label: { Image(systemName: "backward.fill").font(.system(size: 17)) }
+                .accessibilityLabel("Previous track")
             Button { model.togglePlayPause() } label: {
                 PlayFace(playing: track.state == .playing, palette: palette)
             }
             Button { model.skip("next track") } label: { Image(systemName: "forward.fill").font(.system(size: 17)) }
+                .accessibilityLabel("Next track")
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.fg)
@@ -243,6 +246,7 @@ private struct SyncedLyrics: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
+        .accessibilityHint("Jumps to this line")
         .background(GeometryReader { proxy in
             Color.clear.preference(key: RowHeights.self, value: [index: proxy.size.height])
         })

@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -121,57 +122,61 @@ private fun Header(dark: Boolean) {
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            "Tideline", Modifier.semantics { heading() },
+            stringResource(R.string.app_name), Modifier.semantics { heading() },
             color = Glass.fg(dark), fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
         )
     }
 }
 
 @Composable
-private fun LyricsGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Lyrics", dark) {
+private fun LyricsGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup(stringResource(R.string.group_lyrics), dark) {
     SwitchRow(
-        "Show lyrics",
-        if (state.lyrics) "Synced lyrics from LRCLIB." else "Off: the cover fills the widget.",
+        stringResource(R.string.show_lyrics),
+        stringResource(if (state.lyrics) R.string.show_lyrics_on else R.string.show_lyrics_off),
         state.lyrics, actions.onLyrics, dark,
     )
     RowDivider(dark)
     SwitchRow(
-        "Show over other apps",
-        if (state.lyrics) "One lyric line, floating over any app." else "Turn on Show lyrics first.",
+        stringResource(R.string.show_over_apps),
+        stringResource(if (state.lyrics) R.string.show_over_apps_on else R.string.show_over_apps_needs_lyrics),
         checked = state.floating && state.lyrics, onChange = actions.onFloating, dark = dark, enabled = state.lyrics,
     )
 }
 
 @Composable
-private fun WidgetGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Widget", dark) {
+private fun WidgetGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup(stringResource(R.string.group_widget), dark) {
     StyleTiles(state.style, actions.onStyle, dark)
     RowDivider(dark)
     if (state.canPinWidget) {
-        ActionRow("Add widget", if (state.widgetAdded) "Add another to your home screen." else "Put it on your home screen.", dark, actions.onAddWidget)
+        ActionRow(
+            stringResource(R.string.add_widget),
+            stringResource(if (state.widgetAdded) R.string.add_widget_another else R.string.add_widget_first),
+            dark, actions.onAddWidget,
+        )
     } else {
-        ActionRow("Add widget", HOW_TO_ADD_WIDGET, dark, onClick = null, trailing = null)
+        ActionRow(stringResource(R.string.add_widget), stringResource(R.string.how_to_add_widget), dark, onClick = null, trailing = null)
     }
     RowDivider(dark)
-    ActionRow("Open lyrics screen", "Full screen synced lyrics and controls.", dark, actions.onOpenLyrics)
+    ActionRow(stringResource(R.string.open_lyrics_screen), stringResource(R.string.open_lyrics_screen_summary), dark, actions.onOpenLyrics)
 }
 
 @Composable
-private fun PlayerGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup("Player", dark) {
+private fun PlayerGroup(state: SettingsState, actions: SettingsActions, dark: Boolean) = SettingsGroup(stringResource(R.string.group_player), dark) {
     SwitchRow(
-        "Any player",
-        if (state.anyPlayer) "Follows any app with media controls." else "Spotify only. Turn on to follow any app.",
+        stringResource(R.string.any_player),
+        stringResource(if (state.anyPlayer) R.string.any_player_on else R.string.any_player_off),
         state.anyPlayer, actions.onAnyPlayer, dark,
     )
     RowDivider(dark)
     ActionRow(
-        "Notification access",
-        if (state.accessGranted) "On. Used only to see what's playing." else "Off. Tideline can't see your player.",
+        stringResource(R.string.notification_access),
+        stringResource(if (state.accessGranted) R.string.notification_access_on else R.string.notification_access_off),
         dark, actions.onOpenAccess,
     )
     RowDivider(dark)
     ActionRow(
-        "Keep it running",
-        if (state.batteryUnrestricted) "On. Battery is set to Unrestricted." else "Widget freezing? Set battery to Unrestricted.",
+        stringResource(R.string.keep_running),
+        stringResource(if (state.batteryUnrestricted) R.string.keep_running_on else R.string.keep_running_off),
         dark, actions.onOpenBattery,
     )
 }

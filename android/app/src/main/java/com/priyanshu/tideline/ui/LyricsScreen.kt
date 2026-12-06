@@ -59,6 +59,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -234,7 +238,10 @@ private fun LyricLineText(line: LyricLine, distance: Int, dark: Boolean, onClick
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                onClickLabel = stringResource(R.string.a11y_seek_to_line), onClick = onClick,
+            )
             .padding(vertical = 8.dp)
             .graphicsLayer {
                 this.alpha = alpha
@@ -255,9 +262,15 @@ private fun Progress(track: NowPlaying, now: State<Long>, dark: Boolean, onSeek:
     var dragging by remember { mutableStateOf<Float?>(null) }
     val position = track.positionAt(now.value)
     val fraction = dragging ?: track.fraction(now.value)
+    val positionLabel = stringResource(R.string.a11y_playback_position)
     Column(Modifier.fillMaxWidth()) {
         Slider(
             value = fraction,
+            // TalkBack: "Playback position, 1:05", instead of an unnamed slider at 37 percent.
+            modifier = Modifier.semantics {
+                contentDescription = positionLabel
+                stateDescription = clock((fraction * track.durationMs).toLong())
+            },
             onValueChange = { dragging = it },
             onValueChangeFinished = {
                 dragging?.let { onSeek((it * track.durationMs).toLong()) }
@@ -279,27 +292,27 @@ private fun Progress(track: NowPlaying, now: State<Long>, dark: Boolean, onSeek:
 @Composable
 private fun Controls(track: NowPlaying, dark: Boolean, actions: LyricsActions) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        ControlIcon(R.drawable.ic_prev, dark, "Previous", actions.onPrevious)
+        ControlIcon(R.drawable.ic_prev, dark, stringResource(R.string.a11y_previous), actions.onPrevious)
         Spacer(Modifier.width(24.dp))
         Box(
-            Modifier.size(68.dp).clip(CircleShape).background(Glass.fg(dark)).clickable(onClick = actions.onPlayPause),
+            Modifier.size(68.dp).clip(CircleShape).background(Glass.fg(dark)).clickable(role = Role.Button, onClick = actions.onPlayPause),
             contentAlignment = Alignment.Center,
         ) {
             val playing = track.state == PlaybackState.PLAYING
             Image(
                 painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                if (playing) "Pause" else "Play", Modifier.size(34.dp),
+                stringResource(if (playing) R.string.a11y_pause else R.string.a11y_play), Modifier.size(34.dp),
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (dark) Glass.ink else Color.White),
             )
         }
         Spacer(Modifier.width(24.dp))
-        ControlIcon(R.drawable.ic_next, dark, "Next", actions.onNext)
+        ControlIcon(R.drawable.ic_next, dark, stringResource(R.string.a11y_next), actions.onNext)
     }
 }
 
 @Composable
 private fun ControlIcon(icon: Int, dark: Boolean, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(52.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(52.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Image(
             painterResource(icon), description, Modifier.size(30.dp),
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Glass.fg(dark)),
@@ -318,15 +331,15 @@ private fun NothingPlaying(accessGranted: Boolean, actions: LyricsActions, dark:
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Glass.fg(dark)),
         )
         Spacer(Modifier.height(12.dp))
-        Text("Nothing playing", color = Glass.fg(dark), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.nothing_playing), color = Glass.fg(dark), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         Text(
-            if (accessGranted) "Start a song in Spotify and it shows up here." else "Tideline needs notification access to see what is playing.",
+            stringResource(if (accessGranted) R.string.lyrics_idle_start else R.string.lyrics_idle_needs_access),
             color = Glass.fg2(dark), fontSize = 14.sp,
         )
         Spacer(Modifier.height(20.dp))
         Button(onClick = if (accessGranted) actions.onOpenSpotify else actions.onOpenSettings) {
-            Text(if (accessGranted) "Open Spotify" else "Grant access")
+            Text(stringResource(if (accessGranted) R.string.open_spotify else R.string.grant_access))
         }
     }
 }

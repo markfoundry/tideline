@@ -58,4 +58,21 @@ class CardLogicTest {
         }
         assertEquals(0.6f, veilAlpha(1f, cap = 0.6f), 0.001f)
     }
+
+    @Test fun textFollowsTheUsersSizeSettingUpToTheCap() {
+        assertEquals(1f, textScale(1f), 0f)
+        assertEquals(1.15f, textScale(1.15f), 0f)
+        assertEquals(1.3f, textScale(1.3f), 0f)
+        assertEquals("larger settings stop at the cap, so the widget does not overflow", 1.3f, textScale(2f), 0f)
+        assertEquals("a smaller setting is followed too", 0.85f, textScale(0.85f), 0f)
+    }
+
+    @Test fun theSystemsOwnScalingIsCorrectedToTheCappedScale() {
+        // The launcher multiplies sp by the whole setting; the correction leaves exactly textScale().
+        for (setting in listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 2f)) {
+            assertEquals("setting $setting", textScale(setting), setting * spCorrection(setting), 0.0001f)
+        }
+        assertEquals("nothing is cancelled inside the range", 1f, spCorrection(1.15f), 0f)
+        assertEquals(1f, spCorrection(0f), 0f)
+    }
 }

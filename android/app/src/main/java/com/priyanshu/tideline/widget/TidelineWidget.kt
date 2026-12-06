@@ -36,6 +36,8 @@ data class WidgetData(
     val lyricsMode: LyricsMode,
     /** The text for a one-line lyric slot: the line being sung, or the "could not load" message. Null for none. */
     val lyricLine: String?,
+    /** What TalkBack reads for the widget as a whole: the track, the lyric line, and what a tap opens. */
+    val summary: String,
     val lyricsEnabled: Boolean,
     /** Brightness of the cover, 0 to 1, for the veil behind white text. */
     val brightness: Float,
@@ -102,18 +104,30 @@ internal fun widgetData(context: Context, track: NowPlaying?, art: Bitmap?, back
     val index = track?.let { LyricTimeline.indexAt(it, lines, nowMs) }
     val window = LyricTimeline.window(lines, index, 3)
     val mode = WidgetLyrics.mode(lyricsEnabled, track, TidelineStore.lyrics)
+    val lyricLine = WidgetLyrics.slotText(mode, window, context.getString(R.string.lyrics_load_failed))
     return WidgetData(
         track = track,
         art = art,
         backdrop = backdrop,
         lyrics = window,
         lyricsMode = mode,
-        lyricLine = WidgetLyrics.slotText(mode, window, context.getString(R.string.lyrics_load_failed)),
+        lyricLine = lyricLine,
+        summary = widgetSummary(context, track, lyricLine),
         lyricsEnabled = lyricsEnabled,
         brightness = ArtTone.brightness(backdrop),
         style = Prefs.widgetStyle(context),
         nowMs = nowMs,
     )
+}
+
+/** The widget's own description for TalkBack. The whole widget is one tap target, so it has to say what is on it. */
+private fun widgetSummary(context: Context, track: NowPlaying?, lyricLine: String?): String {
+    val player = track?.source.orEmpty().ifEmpty { context.getString(R.string.default_player_name) }
+    return when {
+        track == null -> context.getString(R.string.a11y_widget_idle, player)
+        lyricLine.isNullOrBlank() -> context.getString(R.string.a11y_widget_playing, track.title, track.artist, player)
+        else -> context.getString(R.string.a11y_widget_playing_with_lyric, track.title, track.artist, lyricLine, player)
+    }
 }
 
 class TidelineWidgetReceiver : GlanceAppWidgetReceiver() {

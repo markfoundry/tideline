@@ -204,7 +204,7 @@ class MainActivity : ComponentActivity() {
 
     private fun pinWidget() {
         val requested = AppWidgetManager.getInstance(this).requestPinAppWidget(widgetComponent(), null, null)
-        if (!requested) Toast.makeText(this, "Could not add the widget. Try the Widgets list on your home screen.", Toast.LENGTH_LONG).show()
+        if (!requested) Toast.makeText(this, R.string.could_not_add_widget, Toast.LENGTH_LONG).show()
     }
 
     private companion object {

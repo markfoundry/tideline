@@ -19,6 +19,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.priyanshu.tideline.Prefs
+import com.priyanshu.tideline.R
 import com.priyanshu.tideline.core.PlaybackState
 import com.priyanshu.tideline.data.TidelineStore
 import kotlin.math.hypot
@@ -103,7 +104,7 @@ class FloatingLyrics(context: Context) {
             gravity = android.view.Gravity.TOP or android.view.Gravity.START
             this.x = x.coerceIn(0, (metrics.widthPixels - width).coerceAtLeast(0))
             this.y = y.coerceIn(0, (metrics.heightPixels - (PILL_HEIGHT_DP * metrics.density).toInt()).coerceAtLeast(0))
-            title = "Tideline lyrics"
+            title = app.getString(R.string.overlay_window_title)
         }
     }
 

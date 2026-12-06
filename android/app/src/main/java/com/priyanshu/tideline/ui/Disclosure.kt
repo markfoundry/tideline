@@ -1,5 +1,6 @@
 package com.priyanshu.tideline.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,41 +12,28 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.priyanshu.tideline.R
 
 /**
  * The sensitive accesses Tideline asks for. Each one is explained in plain words, with Continue and Not now, before
  * Android's own settings page opens, because Google Play requires an in-app disclosure for them. Keep the wording in
- * step with docs/play/permissions-declarations.md.
+ * step with docs/play/permissions-declarations.md. The text is in res/values/strings.xml (disclosure_*).
  */
-enum class Disclosure(val title: String, val paragraphs: List<String>) {
+enum class Disclosure(@StringRes val title: Int, val paragraphs: List<Int>) {
     NOTIFICATION_ACCESS(
-        "Notification access",
+        R.string.notification_access,
         listOf(
-            "Tideline needs notification access to see which song is playing. It reads the title, artist, album and " +
-                "length that your music player shares for its media controls, and it uses the player's play, pause, " +
-                "next and previous controls.",
-            "Tideline does not read, keep or send your other notifications or messages.",
-            "To find synced lyrics, the title, artist, album and length of the song are sent to the lyrics service " +
-                "LRCLIB (lrclib.net). Nothing else leaves your phone, and Tideline has no accounts and no analytics.",
-            "Only Spotify is followed unless you turn on Any player in the settings. With Any player on, other apps " +
-                "that show media controls are followed too.",
-            "On the next screen, switch Tideline on. You can switch it off in Android settings at any time. Tideline " +
-                "then shows nothing playing.",
+            R.string.disclosure_access_1, R.string.disclosure_access_2, R.string.disclosure_access_3,
+            R.string.disclosure_access_4, R.string.disclosure_access_5,
         ),
     ),
     OVERLAY(
-        "Show over other apps",
-        listOf(
-            "Tideline can float one line of lyrics over other apps while a song plays, so you can keep reading along. " +
-                "For that, Android asks you to allow Display over other apps.",
-            "Tideline uses this permission only to draw that one line. It does not read, record or capture what is on " +
-                "your screen or in other apps.",
-            "On the next screen, allow Tideline. You can turn the floating line off in Tideline, or take the " +
-                "permission back in Android settings, at any time.",
-        ),
+        R.string.show_over_apps,
+        listOf(R.string.disclosure_overlay_1, R.string.disclosure_overlay_2, R.string.disclosure_overlay_3),
     ),
 }
 
@@ -56,17 +44,17 @@ fun DisclosureDialog(disclosure: Disclosure, onContinue: () -> Unit, onDismiss: 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Glass.surface(dark),
-        title = { Text(disclosure.title, color = Glass.fg(dark), fontWeight = FontWeight.SemiBold) },
+        title = { Text(stringResource(disclosure.title), color = Glass.fg(dark), fontWeight = FontWeight.SemiBold) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                disclosure.paragraphs.forEach { Text(it, color = Glass.fg(dark), fontSize = 14.5.sp, lineHeight = 20.sp) }
+                disclosure.paragraphs.forEach { Text(stringResource(it), color = Glass.fg(dark), fontSize = 14.5.sp, lineHeight = 20.sp) }
             }
         },
         confirmButton = {
-            TextButton(onClick = onContinue) { Text("Continue", color = Glass.accent(dark), fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = onContinue) { Text(stringResource(R.string.action_continue), color = Glass.accent(dark), fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Not now", color = Glass.fg2(dark)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_not_now), color = Glass.fg2(dark)) }
         },
     )
 }

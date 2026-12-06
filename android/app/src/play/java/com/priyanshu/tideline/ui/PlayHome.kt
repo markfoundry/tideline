@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import com.priyanshu.tideline.BuildConfig
 import com.priyanshu.tideline.R
@@ -29,16 +30,16 @@ private class PlayHomeFlavor(private val activity: ComponentActivity) : HomeFlav
 }
 
 @Composable
-internal fun AboutGroup(versionName: String, onPrivacyPolicy: () -> Unit, dark: Boolean) = SettingsGroup("About", dark) {
-    ActionRow("Privacy policy", "What Tideline reads, sends and keeps.", dark, onPrivacyPolicy)
+internal fun AboutGroup(versionName: String, onPrivacyPolicy: () -> Unit, dark: Boolean) = SettingsGroup(stringResource(R.string.group_about), dark) {
+    ActionRow(stringResource(R.string.privacy_policy), stringResource(R.string.privacy_policy_summary), dark, onPrivacyPolicy)
     RowDivider(dark)
     ActionRow(
-        "Independent app",
-        "Tideline is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.",
+        stringResource(R.string.independent_app),
+        stringResource(R.string.independent_app_summary),
         dark, onClick = null, trailing = null,
     )
     RowDivider(dark)
-    ActionRow("Version", null, dark, onClick = null, trailing = {
+    ActionRow(stringResource(R.string.version), null, dark, onClick = null, trailing = {
         Text(versionName, color = Glass.fg2(dark), fontSize = 15.sp)
     })
 }

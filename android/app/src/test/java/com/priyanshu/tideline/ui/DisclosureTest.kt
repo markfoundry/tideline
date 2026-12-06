@@ -1,11 +1,12 @@
 package com.priyanshu.tideline.ui
 
+import com.priyanshu.tideline.AppStrings
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Google Play checks that the in-app disclosure says what is accessed and why. These words must stay in it. */
 class DisclosureTest {
-    private fun text(disclosure: Disclosure) = disclosure.paragraphs.joinToString(" ")
+    private fun text(disclosure: Disclosure) = disclosure.paragraphs.joinToString(" ") { AppStrings.text(it) }
 
     @Test
     fun notificationAccessSaysWhatIsReadWhereItGoesAndHowToUndo() {
@@ -26,7 +27,7 @@ class DisclosureTest {
     @Test
     fun bothAskForTheSettingsPageInPlainWords() {
         for (disclosure in Disclosure.entries) {
-            assertTrue(disclosure.title.isNotBlank())
+            assertTrue(AppStrings.text(disclosure.title).isNotBlank())
             assertTrue(text(disclosure).contains("On the next screen"))
         }
     }

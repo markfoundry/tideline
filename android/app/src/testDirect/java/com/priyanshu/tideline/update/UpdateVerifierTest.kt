@@ -24,25 +24,19 @@ class UpdateVerifierTest {
     @Test fun aReleaseWithoutAChecksumFileIsRefused() {
         var fetched = false
         val result = UpdateVerifier.expected(null, apk) { fetched = true; "" }
-        assertEquals(Checksum.Unavailable(UpdateVerifier.NO_CHECKSUMS), result)
+        assertEquals(Checksum.Unavailable(ChecksumProblem.NO_CHECKSUM_FILE), result)
         assertFalse(fetched)
     }
 
     @Test fun aChecksumFileThatCannotBeFetchedIsRefused() {
         val result = UpdateVerifier.expected(url, apk) { throw IOException("HTTP 503") }
-        assertEquals(Checksum.Unavailable(UpdateVerifier.FETCH_FAILED), result)
+        assertEquals(Checksum.Unavailable(ChecksumProblem.FETCH_FAILED), result)
     }
 
     @Test fun aChecksumFileThatDoesNotListTheApkIsRefused() {
         val result = UpdateVerifier.expected(url, apk) { "$abc  Tideline-macOS-0.3.0.zip\n" }
-        assertEquals(Checksum.Unavailable(UpdateVerifier.NOT_LISTED), result)
-        assertEquals(Checksum.Unavailable(UpdateVerifier.NOT_LISTED), UpdateVerifier.expected(url, apk) { "" })
-    }
-
-    @Test fun everyRefusalSaysTheUpdateWasNotInstalled() {
-        for (message in listOf(UpdateVerifier.NO_CHECKSUMS, UpdateVerifier.FETCH_FAILED, UpdateVerifier.NOT_LISTED, UpdateVerifier.MISMATCH)) {
-            assertTrue(message, message.contains("not installed"))
-        }
+        assertEquals(Checksum.Unavailable(ChecksumProblem.NOT_LISTED), result)
+        assertEquals(Checksum.Unavailable(ChecksumProblem.NOT_LISTED), UpdateVerifier.expected(url, apk) { "" })
     }
 
     @Test fun aMatchingFileIsAcceptedAndKept() {
