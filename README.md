@@ -1,4 +1,8 @@
-# Tideline
+<p align="center">
+  <img src="docs/brand/icon.png" width="120" alt="Tideline icon">
+</p>
+
+<h1 align="center">Tideline</h1>
 
 Spotify on your desktop and home screen: a widget with track info and controls, plus live, line-by-line synced lyrics. Runs on macOS and Android.
 
